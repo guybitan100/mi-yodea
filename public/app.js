@@ -267,7 +267,12 @@ async function openRoom() {
 const leaveAll = () => { awake(false); calmDown(); conn?.close(); hub?.stop(); conn = hub = view = null; store.set('seat', null); if (location.hash) history.replaceState(null, '', location.pathname); };
 const swap = (q, type) => { q.type = type; if (type === 'tf') { q.keep = q.options; q.options = ['נכון', 'לא נכון']; q.correct = Math.min(q.correct ?? 0, 1); } else { if (q.keep) { q.options = q.keep; delete q.keep; } while (q.options.length < 4) q.options.push(''); q.correct ??= 0; } };
 const cleanDraft = () => validateQuiz({ title: draft.title, questions: draft.questions.map(q => { const keep = q.options.map((o, i) => i).filter(i => q.options[i].trim()); return { ...q, options: keep.map(i => q.options[i]), correct: q.type === 'tf' ? q.correct : keep.indexOf(q.correct) }; }) });
-const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { toast('ההעתקה נחסמה בדפדפן'); } };
+/* ברשת ביתית בלי HTTPS אין navigator.clipboard, ולכן יש גם דרך ישנה */
+const copy = async (t, ok) => {
+  try { await navigator.clipboard.writeText(t); return toast(ok); } catch { }
+  const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(e); e.select();
+  let done = false; try { done = document.execCommand('copy'); } catch { } e.remove(); toast(done ? ok : 'ההעתקה נחסמה בדפדפן');
+};
 const blank = () => ({ type: 'choice', text: '', emoji: '', options: ['', '', '', ''], correct: 0, seconds: 20, explain: '', source: '' });
 
 const keepPick = () => { store.set('pick', pickq); draw(); }, shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = rnd(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };

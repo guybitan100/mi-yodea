@@ -66,7 +66,7 @@
       this.schedule = opts.schedule || ((fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); });
       this.onChange = opts.onChange || (() => {});
       this.players = new Map(); this.seq = 0;
-      this.phase = 'lobby'; this.index = -1; this.locked = false; this.report = [];
+      this.phase = 'lobby'; this.index = -1; this.locked = false; this.over = false; this.report = [];
       this.startsAt = this.endsAt = 0; this.cancel = null;
       this.touched = this.now();
     }
@@ -74,7 +74,8 @@
     get isSecond() { return this.index >= this.first; }
     active() { return [...this.players.values()].filter(p => p.status === 'in'); }
     /* only: מזהה משתתף שרק הוא והמארח צריכים עדכון. חוסך שידור לכל הכיתה על כל תשובה */
-    changed(only) { this.touched = this.now(); this.onChange(this, only); }
+    changed(only) { if (!this.over) this.touched = this.now(); this.over = this.phase === 'ended'; // אחרי הסיום הספירה למחיקה לא מתחילה מחדש
+      this.onChange(this, only); }
     after(ms, fn) { if (this.cancel) this.cancel(); this.cancel = this.schedule(() => { this.cancel = null; fn(); }, ms); }
     stop() { if (this.cancel) this.cancel(); this.cancel = null; }
 

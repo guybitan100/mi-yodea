@@ -72,3 +72,4 @@ test('קלט פסול נדחה', () => {
   const f = setup({ names: 'free' }, 0).room; assert.throws(() => f.join({ fruit: 0, name: '<b>x</b>' })); assert.equal(f.join({ fruit: 0, name: ' נועה  ל ' }).name, 'נועה ל');
 });
 test('כל החידונים המצורפים תקינים', () => { const d = path.join(__dirname, '../quizzes'); for (const f of fs.readdirSync(d)) validateQuiz(JSON.parse(fs.readFileSync(path.join(d, f)))); });
+test('אחרי הסיום, התנתקות לא דוחה את המחיקה', () => { const { room, tick, p } = setup(); tick(50); room.host('end'); const t = room.touched; tick(60000); room.setConnected(p[0], false); assert.equal(room.touched, t); });
