@@ -70,3 +70,17 @@ jobs:
           for i in $(seq 20); do curl -fsS "$URL/healthz" && break; sleep 1; done
           curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | grep -q 'נשמר?'
           ./home/start.sh stop
+  mac:
+    needs: test
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      # בשרתי Mac של GitHub אין Docker, ולכן כאן נבדקים הסקריפט עצמו, זיהוי הכתובת והשרת
+      - name: סקריפט ההתקנה והשרת על macOS
+        run: |
+          mkdir fake && printf '#!/bin/sh\nexit 0\n' > fake/docker && chmod +x fake/docker
+          PATH="$PWD/fake:$PATH" /bin/bash home/start.sh
+          PATH="$PWD/fake:$PATH" /bin/bash home/start.sh | grep caffeinate
+          URL=$(sed -n 's/^PUBLIC_URL=//p' home/.env); echo "$URL" | grep -E '^http://[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:3000$'
+          HOST_PASSWORD=x node server.js & sleep 3
+          curl -fsS "$URL/healthz"

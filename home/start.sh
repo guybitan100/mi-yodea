@@ -26,8 +26,11 @@ case "${1:-}" in
 esac
 
 lan_ip() {
-  if command -v ip >/dev/null; then ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1
-  else ipconfig getifaddr "$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')" 2>/dev/null; fi
+  if [ "$(uname)" = Darwin ]; then
+    # קודם כרטיסי הרשת עצמם, כי עם VPN ברירת המחדל מצביעה על המנהרה ולא על ה-Wi-Fi
+    for i in $(networksetup -listallhardwareports 2>/dev/null | awk '/^Device: en/{print $2}'); do ipconfig getifaddr "$i" 2>/dev/null && return; done; return 1
+  fi
+  ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -1
 }
 [ -n "$(get PORT)" ] || put PORT 3000
 [ -n "$(get HOST_PASSWORD)" ] || put HOST_PASSWORD "$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
@@ -57,3 +60,4 @@ echo "  מנהל:      $URL/#host"
 echo "  משתתפים:   $URL"
 echo "  סיסמה:     $(get HOST_PASSWORD)"
 echo
+if [ "$(uname)" = Darwin ]; then echo "ב-Mac: כדי שהמשחק לא ייעצר כשהמחשב נרדם, השאירו חלון פתוח עם: caffeinate -s"; echo; fi
