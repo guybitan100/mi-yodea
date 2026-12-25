@@ -1,5 +1,15 @@
 # מי יודע?
 
+[![בדיקות](https://github.com/guybitan100/mi-yodea/actions/workflows/ci.yml/badge.svg)](https://github.com/guybitan100/mi-yodea/actions/workflows/ci.yml)
+
+**[לשחק עכשיו בהדגמה](https://guybitan100.github.io/mi-yodea/)** · [קובץ ניסיון לאנדרואיד](https://github.com/guybitan100/mi-yodea/releases/tag/android-test)
+
+![מסך הבית](docs/og.png)
+
+| שאלה פתוחה | התשובה וההסבר |
+| --- | --- |
+| ![שאלה](docs/question.jpg) | ![תשובה](docs/reveal.jpg) |
+
 משחק חידון חי לכיתה ולמשפחה. המארח פותח חדר על המסך הגדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה ובלי אפליקציה.
 
 **English:** a live, Kahoot-style quiz game in Hebrew for classrooms, families and companies. Zero npm dependencies: run `node server.js`.

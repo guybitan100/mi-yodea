@@ -214,3 +214,5 @@ button.go{box-shadow:0 5px 0 #0003}button.go:not(:disabled):active{box-shadow:0 
 .home h1{width:auto;font-size:min(30vw,34vh,240px);white-space:nowrap}
 .home h1[style]{white-space:normal}
 .stall .fruit{width:min(19vw,26vh,230px)}
+.demo+.stage,.demo+.phone{min-height:0}
+.app body{padding-bottom:0}.app .phone,.app .stage,.app .maker,.app .setup{padding-bottom:max(16px,var(--b))}.app .home{min-height:calc(100dvh - var(--t))}.app .home .stall{border-bottom:var(--b) solid var(--red)}
