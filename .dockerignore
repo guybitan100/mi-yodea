@@ -1,0 +1,8 @@
+node_modules
+out
+.git
+data
+.github
+e2e
+test
+.env

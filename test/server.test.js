@@ -1,0 +1,30 @@
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const { createServer } = require('../server.js');
+const quiz = JSON.parse(fs.readFileSync(path.join(__dirname, '../quizzes/shemot.json')));
+async function up(opts) {
+  const s = createServer({ password: 'סוד', ...opts }); await new Promise(r => s.listen(0, r)); const base = 'http://127.0.0.1:' + s.address().port;
+  const post = async (p, b) => { const r = await fetch(base + '/api/' + p, { method: 'POST', body: JSON.stringify(b) }); return { status: r.status, ...(await r.json()) }; };
+  const listen = (pin, t) => { const c = new AbortController(), o = { views: [], stop: () => c.abort() }; (async () => { try { const r = await fetch(`${base}/api/rooms/${pin}/events?t=${t}`, { signal: c.signal }); let buf = ''; for await (const x of r.body.pipeThrough(new TextDecoderStream())) { buf += x; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, i).match(/^data: (.*)$/m); buf = buf.slice(i + 2); if (m) { o.last = JSON.parse(m[1]); o.at = Date.now(); o.views.push(m[1]); } } } } catch { } })(); return o; };
+  return { s, base, post, listen, down: () => { s.closeAllConnections(); return new Promise(r => s.close(r)); } };
+}
+const until = async (f, ms = 8000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error('timeout ' + f); await new Promise(r => setTimeout(r, 10)); } };
+test('100 משתתפים משחקים שאלה מלאה', async () => {
+  const a = await up(); const room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: true } }); assert.equal(room.status, 201);
+  const host = a.listen(room.pin, room.token), act = (token, action, data) => a.post(`rooms/${room.pin}/act`, { token, action, data });
+  const ps = []; for (let i = 0; i < 100; i++) { const r = await a.post(`rooms/${room.pin}/join`, { fruit: i % 8, trait: Math.floor(i / 8) }); assert.equal(r.status, 201); ps.push({ t: r.token, l: a.listen(room.pin, r.token) }); }
+  await until(() => host.last?.players?.length === 100 && ps.every(p => p.l.last)); assert.ok(!ps[0].l.views.join('').includes('players'));
+  await act(room.token, 'approveAll'); await act(room.token, 'next'); await until(() => ps.every(p => p.l.last.phase === 'active'));
+  assert.ok(!ps.some(p => p.l.views.join('').includes('"correct"')));
+  const spread = Math.max(...ps.map(p => p.l.at)) - Math.min(...ps.map(p => p.l.at)); console.log('הפרש הגעה בין 100 מכשירים (ms):', spread);
+  assert.equal((await act(ps[0].t, 'next')).status, 403);
+  await Promise.all(ps.map((p, i) => act(p.t, 'answer', i % 2 ? 2 : 0))); await until(() => ps.every(p => p.l.last.phase === 'reveal'));
+  assert.deepEqual(host.last.q.counts, [50, 0, 50, 0]); assert.equal(ps[1].l.last.me.last.ok, true); assert.equal(ps[0].l.last.me.last.ok, false);
+  ps[3].l.stop(); await until(() => host.last.players.some(p => !p.connected)); const back = a.listen(room.pin, ps[3].t); await until(() => back.last?.me?.score === 1000);
+  await act(room.token, 'close'); assert.equal(a.s.rooms.size, 0); await a.down();
+});
+test('סיסמה, קודים שגויים וקבצים', async () => {
+  const a = await up({ missLimit: 5 }); assert.equal((await a.post('host', { password: 'x' })).status, 401); assert.equal((await a.post('rooms', { quiz })).status, 401);
+  const st = []; for (let i = 0; i < 7; i++) st.push((await fetch(a.base + '/api/rooms/99999' + i)).status); assert.deepEqual(st, [404, 404, 404, 404, 404, 429, 429]);
+  for (const p of ['/../server.js', '/%2e%2e/server.js', '/quizzes/shemot.json', '/server.js']) assert.equal((await fetch(a.base + p)).status, 404);
+  await a.down();
+});

@@ -1,0 +1,60 @@
+1||מה זה dog?|כלב|חתול;דג;סוס||
+1||מה זה cat?|חתול|כלב;ציפור;פרה||
+1||איזו אות באה אחרי A?|B|D;M;S||
+1||איזה צבע הוא red?|אדום|כחול;ירוק;צהוב||
+1||איזה צבע הוא blue?|כחול|אדום;לבן;שחור||
+1||איזה מספר הוא one?|1|2;5;10||
+1||מה זה sun?|שמש|ירח;ענן;גשם||
+1||מי זאת mom?|אימא|אבא;אח;סבא||
+1||איך אומרים שלום כשפוגשים מישהו?|Hello|Dog;Red;Five||
+1||מה זה ball?|כדור|ספר;כיסא;נעל||
+2||מה זה apple?|תפוח|בננה;ענבים;לחם||
+2||מה זה house?|בית|סוס;עץ;מכונית|סוס הוא horse. המילים דומות!|
+2||איזה צבע הוא yellow?|צהוב|סגול;חום;ורוד||
+2||איזה מספר הוא seven?|7|6;8;11||
+2||איך אומרים תודה?|Thank you|Good night;Goodbye;Hello||
+2||באיזו אות מתחילה המילה fish?|F|P;V;S||
+2||מה זה bird?|ציפור|דוב;פרפר;ארנב|דוב הוא bear.|
+2||מה זה milk?|חלב|מים;מיץ;תה||
+2||מה זה book?|ספר|תיק;עיפרון;שולחן||
+2||מה ההפך של big?|small|tall;red;fast||
+3||איזה יום הוא Monday?|יום שני|יום ראשון;יום שלישי;יום שישי||
+3||השלימו: I ___ a student.|am|is;are;be|עם I משתמשים ב-am.|
+3||השלימו: She ___ my sister.|is|am;are;be|עם she משתמשים ב-is.|
+3||מה צורת הרבים של cat?|cats|cates;caties;catses||
+3||What color is the grass?|Green|Blue;Pink;Orange|שאלו איזה צבע יש לדשא.|
+3||מה פירוש happy?|שמח|עצוב;עייף;רעב||
+3||מה זה school?|בית ספר|בית חולים;חנות;גינה||
+3||מה ההפך של hot?|cold|warm;big;new||
+3||איזו חיה היא elephant?|פיל|אריה;קוף;ג'ירפה||
+3||How many legs does a cat have?|Four|Two;Six;Eight|שאלו כמה רגליים יש לחתול.|
+4||מה צורת הרבים של child?|children|childs;childes;childrens|זו צורת רבים יוצאת דופן.|
+4||השלימו: They ___ playing now.|are|is;am;be||
+4||איזה חודש בא אחרי March?|April|May;June;February||
+4||איזה חדר הוא kitchen?|מטבח|סלון;אמבטיה;חדר שינה||
+4||השלימו: He ___ football every day.|plays|play;playing;are play|עם he מוסיפים s לפועל בהווה פשוט.|
+4||מה ההפך של early?|late|soon;fast;first||
+4||מי עובד בבית ספר ומלמד ילדים?|teacher|doctor;driver;farmer||
+4||איזו עונה היא winter?|חורף|קיץ;אביב;סתיו||
+4||השלימו: There ___ two books on the table.|are|is;am;be|יש שני ספרים, ולכן are.|
+4||מה השעה half past three?|3:30|3:15;2:30;4:30||
+5||מה צורת העבר של go?|went|goed;goes;going||
+5||השלימו: Yesterday I ___ a cake.|made|make;makes;making|המילה yesterday מראה שזה בעבר.|
+5||השלימו: A horse is ___ than a dog.|bigger|big;biggest;more big||
+5||מה צורת הרבים של mouse (החיה)?|mice|mouses;mices;mouse||
+5||מה פירוש because?|כי|אבל;לכן;לפני||
+5||השלימו: Dan has a bike. ___ bike is red.|His|Her;Our;My||
+5||מה פירוש weather?|מזג אוויר|חופשה;נוצה;שבוע||
+5||מה צורת העבר של see?|saw|seed;sees;seeing||
+5||השלימו: ___ do you live? In Haifa.|Where|When;Who;Why||
+5||מה ההפך של buy?|sell|pay;bring;find||
+6||השלימו: She has ___ her homework.|finished|finish;finishing;finishes||
+6||השלימו: If it rains, we ___ at home.|will stay|stayed;staying;stays|זהו משפט תנאי על העתיד.|
+6||השלימו: This is the ___ movie I have ever seen.|best|better;good;well||
+6||מה פירוש environment?|סביבה|ממשלה;תחבורה;הזמנה||
+6||מה פירוש although?|אף על פי ש|בגלל ש;כדי ש;עד ש||
+6||השלימו: Look! The baby ___.|is sleeping|are sleeping;sleeping;sleep||
+6||השלימו: The book was ___ by a famous author.|written|wrote;write;writing||
+6||מה צורת העבר של buy?|bought|buyed;buys;buying||
+6||השלימו: There isn't ___ milk left.|any|many;a;few|במשפט שלילה משתמשים ב-any.|
+6||מה פירוש advice?|עצה|פרס;סכנה;תרגיל||

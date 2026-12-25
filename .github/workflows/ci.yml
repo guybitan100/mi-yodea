@@ -1,0 +1,48 @@
+name: בדיקות
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: bank.json תואם לקובצי המקור
+        run: node bank/build.js && git diff --exit-code bank.json
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: בנייה והפעלה
+        run: |
+          docker build -t mi-yodea .
+          docker run -d --name app -p 3000:3000 -e HOST_PASSWORD=test mi-yodea
+          for i in $(seq 20); do curl -fs localhost:3000/healthz && exit 0; sleep 1; done
+          docker logs app; exit 1
+      - if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name == 'push'
+        name: פרסום ה-image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker tag mi-yodea "$IMAGE:latest"
+          docker tag mi-yodea "$IMAGE:${GITHUB_SHA::7}"
+          docker push --all-tags "$IMAGE"
