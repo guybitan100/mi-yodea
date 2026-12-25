@@ -10,3 +10,6 @@ edit('ios/App/App/Info.plist', s => {
   return s.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)[^<]*/, '$1he');
 });
 edit('android/app/src/main/AndroidManifest.xml', s => s.includes('usesCleartextTraffic') ? s : s.replace('<application', '<application\n        android:usesCleartextTraffic="true"'));
+/* מראה של Maven Central אצל Google, כי ההורדות הישירות נחסמות לפעמים בשרתי בנייה */
+const MIRROR = "maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }";
+edit('android/build.gradle', s => s.includes('maven-central.storage') ? s : s.replace(/^(\s*)mavenCentral\(\)/gm, `$1${MIRROR}$1mavenCentral()`));

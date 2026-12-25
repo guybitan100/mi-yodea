@@ -208,3 +208,9 @@ button.go{box-shadow:0 5px 0 #0003}button.go:not(:disabled):active{box-shadow:0 
 .app body{padding-top:var(--t);padding-bottom:var(--b);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 .app input,.app textarea{-webkit-user-select:text;user-select:text}
 .app .phone,.app .home,.app .stage,.app .maker{min-height:calc(100dvh - var(--t) - var(--b))}
+/* מסך הבית: הכותרת בשורה אחת, והכול נכנס בגובה המסך */
+.home .in{width:min(760px,100% - 32px);justify-items:center;padding:20px 0}
+.home .in>*{width:min(460px,100%)}
+.home h1{width:auto;font-size:min(30vw,34vh,240px);white-space:nowrap}
+.home h1[style]{white-space:normal}
+.stall .fruit{width:min(19vw,26vh,230px)}
