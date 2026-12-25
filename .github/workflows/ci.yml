@@ -46,3 +46,21 @@ jobs:
           docker tag mi-yodea "$IMAGE:latest"
           docker tag mi-yodea "$IMAGE:${GITHUB_SHA::7}"
           docker push --all-tags "$IMAGE"
+  home:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: התקנה ביתית, עדכון, שמירת נתונים וגיבוי
+        run: |
+          ./home/start.sh
+          URL=$(sed -n 's/^PUBLIC_URL=//p' home/.env); PASS=$(sed -n 's/^HOST_PASSWORD=//p' home/.env)
+          curl -fsS "$URL/healthz"
+          QUIZ='{"title":"בדיקה","questions":[{"type":"tf","text":"נשמר?","correct":0}]}'
+          curl -fsS "$URL/api/quizzes" -d "{\"password\":\"$PASS\",\"op\":\"save\",\"quiz\":$QUIZ}"
+          curl -fsS "$URL/api/rooms" -d "{\"password\":\"$PASS\",\"quiz\":$QUIZ}" | grep -F "\"join\":\"$URL\""
+          ./home/start.sh
+          test "$PASS" = "$(sed -n 's/^HOST_PASSWORD=//p' home/.env)"
+          curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | grep -q 'נשמר?'
+          ./home/start.sh backup && tar tzf home/mi-yodea-*.tgz | grep quizzes.json
+          ./home/start.sh stop

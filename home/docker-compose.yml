@@ -1,0 +1,31 @@
+# המשחק על שרת ביתי. מפעילים דרך start.sh, שיוצר את קובץ ההגדרות .env
+name: mi-yodea
+services:
+  game:
+    build: ..
+    image: mi-yodea:home
+    restart: unless-stopped
+    ports: ["${PORT:-3000}:3000"]
+    environment:
+      PORT: 3000
+      HOST_PASSWORD: ${HOST_PASSWORD:?}
+      PUBLIC_URL: ${PUBLIC_URL:?}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_REFILL_HOURS: ${AI_REFILL_HOURS:-0}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-100}
+    volumes: ["data:/app/data"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  # גישה מהאינטרנט דרך Cloudflare Tunnel, בלי לפתוח פורט בנתב. פועל רק עם: ./start.sh internet
+  tunnel:
+    profiles: [internet]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [game]
+volumes:
+  data:
