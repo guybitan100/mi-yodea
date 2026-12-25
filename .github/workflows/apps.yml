@@ -52,6 +52,7 @@ jobs:
           path: |
             mi-yodea.apk
             android.png
+          if-no-files-found: error
   ios:
     runs-on: macos-26
     timeout-minutes: 40
@@ -87,3 +88,13 @@ jobs:
         run: |
           gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "גרסת ניסיון לאנדרואיד" --notes "קובץ התקנה לניסיון, לא מחנות האפליקציות. אם עדכון לא מותקן, מסירים קודם את הגרסה הקודמת."
           gh release upload android-test apk/mi-yodea.apk --clobber
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios
+          path: ios-shot
+      - name: צילומי המסך מהמכשירים, לענף screenshots
+        working-directory: .
+        run: |
+          mkdir shots && cp apk/android.png shots/android.png && cp ios-shot/ios.png shots/ios.png && cd shots
+          git init -q -b screenshots && git add . && git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "צילומי מסך מהבנייה האחרונה"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
