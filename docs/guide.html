@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מי יודע? המדריך המלא</title><style>
+@page{size:A4;margin:20mm 18mm 20mm}
+@page:first{margin:0}
+*{box-sizing:border-box}body{margin:0;font:11.2pt/1.6 "Open Sans",sans-serif;color:#2a1420}
+h1{font-size:25pt;line-height:1.15;font-weight:800;margin:0 0 5mm;padding-top:1mm;break-before:page;break-after:avoid}
+h2{font-size:14.5pt;font-weight:800;margin:7mm 0 2mm;break-after:avoid;color:#a3183a}
+p{margin:0 0 3mm}ul,ol{margin:0 0 4mm;padding-inline-start:6mm}li{margin-bottom:1.5mm}li::marker{font-weight:700;color:#a3183a}
+.cover{height:297mm;background:#ffc42e;display:flex;flex-direction:column;break-after:avoid}.cover img{width:210mm;display:block}
+.cover div{padding:16mm 20mm;flex:1;display:flex;flex-direction:column;justify-content:center}.cover b{font-size:44pt;line-height:1.1;font-weight:800;display:block}.cover p{font-size:15pt;margin-top:5mm;max-width:150mm}
+.cover small{font-size:11pt}
+.toc a{display:flex;gap:3mm;color:inherit;text-decoration:none;padding:2.1mm 0;border-bottom:.3mm solid #2a142022;font-weight:600}.toc a span{flex:1}.toc a i{font-style:normal}
+pre{background:#2a1420;color:#fff6dc;border-radius:3mm;padding:4mm 5mm;direction:ltr;text-align:left;font:10pt/1.55 "DejaVu Sans Mono",monospace;white-space:pre-wrap;margin:0 0 4mm;break-inside:avoid}
+code{font:9.6pt "DejaVu Sans Mono",monospace;direction:ltr;unicode-bidi:isolate;background:#fff0c4;padding:.2mm 1.2mm;border-radius:1mm}
+table{width:100%;border-collapse:collapse;margin:0 0 5mm;font-size:10.4pt;line-height:1.45}th{background:#ffc42e;text-align:start;padding:2mm 3mm}td{padding:2mm 3mm;border-bottom:.3mm solid #2a142025;vertical-align:top}tr{break-inside:avoid}td:first-child{font-weight:600;width:34%}
+figure{margin:3mm 0 5mm;break-inside:avoid;text-align:center}figure img{max-width:100%;border-radius:3mm;border:.4mm solid #2a142030}figcaption{font-size:9.8pt;margin-top:1.5mm;opacity:.85}
+.pair{display:flex;gap:7mm;align-items:flex-start}.pair>div{flex:1}.pair figure{flex:0 0 56mm;margin-top:0}
+.tip{background:#fff0c4;border-radius:3mm;padding:3.5mm 5mm;margin:0 0 5mm;break-inside:avoid}.tip b:first-child{color:#a3183a}
+.warn{background:#fbe1e6}
+.az{columns:2;column-gap:9mm;font-size:10.6pt}.az p{break-inside:avoid;margin-bottom:2.6mm}.az b{color:#a3183a}
+a{color:#a3183a}
+</style></head><body>
+<section class="cover"><img src="og.png" alt=""><div><b>המדריך המלא</b><p>איך מתקינים, איך משחקים, איך בונים חידון ואיך מתחזקים. מההתחלה ועד הסוף.</p><small>גרסה ראשונה, דצמבר 2026 · github.com/guybitan100/mi-yodea</small></div></section>
+<h1>תוכן העניינים</h1><nav class="toc">{{TOC}}</nav>
+
+<h1 id="what">מה זה "מי יודע?"</h1>
+<p>משחק חידון חי בעברית, לכיתה, למשפחה ולחברה. המנהל פותח חדר על מסך גדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה, ובלי צורך להתקין אפליקציה.</p>
+<figure><img src="question.jpg" style="height:82mm" alt=""><figcaption>המסך הגדול בזמן שאלה. הדמויות למטה הן מי שכבר ענו.</figcaption></figure>
+<h2>במה הוא שונה מ-Kahoot</h2>
+<table><tr><th>הקושי</th><th>מה קורה כאן</th></tr>
+<tr><td>לחץ זמן</td><td>ברירת המחדל היא קצב רגוע: כל תשובה נכונה שווה אותו ניקוד. אפשר גם לשחק בלי שעון.</td></tr>
+<tr><td>לחיצה בטעות</td><td>אפשר לשנות תשובה עד שהשאלה נסגרת.</td></tr>
+<tr><td>טעית ונשארת מאחור</td><td>סיבוב שני על השאלות שהכיתה התקשתה בהן, עם נקודות נוספות.</td></tr>
+<tr><td>פחד להפסיד מול כולם</td><td>יעד משותף לכולם. המקומות מתגלים רק בסוף.</td></tr>
+<tr><td>כינויים פוגעים</td><td>כינויים מרשימה סגורה, והמנהל מאשר כל משתתף.</td></tr>
+<tr><td>השאלה רק על המקרן</td><td>השאלה והתשובות מופיעות גם בטלפון. בדפדפנים שתומכים בכך יש גם הקראה.</td></tr></table>
+<p>ב-Kahoot עצמו קיימים היום מצב דיוק ומחולל כינויים. כאן אלה ברירות המחדל.</p>
+
+<h1 id="try">לנסות בלי להתקין</h1>
+<div class="pair"><div><p>ההדגמה פתוחה לכולם, ומשחקים בה מול שישה משתתפים ממוחשבים:</p><p><a href="https://guybitan100.github.io/mi-yodea/"><b>guybitan100.github.io/mi-yodea</b></a></p>
+<ol><li>לוחצים "פתיחת משחק", בוחרים חידון ולוחצים "פתיחת חדר".</li><li>למעלה עוברים בין "מסך המארח" ל"הטלפון שלי".</li><li>בטלפון בוחרים דמות וכינוי, ונכנסים.</li><li>לוחצים "המארח ממשיך" כדי להתחיל ולהתקדם.</li></ol>
+<div class="tip"><b>באייפון:</b> פותחים ב-Safari ובוחרים שיתוף ואז "הוספה למסך הבית". מקבלים אייקון ומסך מלא.</div>
+<p>בהדגמה אי אפשר לשחק יחד מכמה מכשירים, ואין כתיבת שאלות עם AI. חידונים שבונים בה נשמרים רק באותו דפדפן.</p></div><figure><img src="home-phone.jpg" alt=""></figure></div>
+
+<h1 id="install">התקנה על שרת ביתי</h1>
+<h2>מה צריך</h2><ul><li>מחשב שנשאר דלוק: Linux, Mac, שרת NAS או Raspberry Pi עם מערכת 64 ביט. ב-Windows מריצים מתוך WSL2.</li><li>Docker עם Docker Compose, ו-Git.</li><li>רשת Wi-Fi שכל הטלפונים מחוברים אליה.</li></ul>
+<h2>ההתקנה</h2><pre>git clone https://github.com/guybitan100/mi-yodea.git
+cd mi-yodea
+./home/start.sh</pre>
+<p>ההתקנה הראשונה מורידה ובונה, ולכן היא ארוכה יותר. בסוף מופיעים שלושה דברים:</p>
+<table><tr><th>מה מופיע</th><th>למה זה משמש</th></tr><tr><td>כתובת המנהל</td><td>פותחים במחשב שמחובר למסך הגדול, למשל <code>http://192.168.1.20:3000/#host</code></td></tr><tr><td>כתובת המשתתפים</td><td>לטלפונים. היא מופיעה גם כ-QR במסך ההמתנה.</td></tr><tr><td>סיסמה</td><td>רק למנהל. נוצרת פעם אחת ונשמרת גם אחרי עדכון.</td></tr></table>
+<div class="tip"><b>כתובת קבועה:</b> כדאי לקבוע לשרת כתובת קבועה בהגדרות ה-DHCP של הנתב. אם הכתובת השתנתה, מריצים שוב <code>./home/start.sh</code>.</div>
+<h2>התקנה בלי Docker</h2><p>אם מותקן Node 20 ומעלה, אפשר להריץ ישירות. הסיסמה מופיעה בחלון ומתחלפת בכל הפעלה, אלא אם מגדירים <code>HOST_PASSWORD</code>.</p><pre>node server.js</pre>
+
+<h1 id="play">המשחק הראשון, צעד אחר צעד</h1>
+<ol><li>פותחים את כתובת המנהל ומקלידים את הסיסמה.</li><li>בוחרים חידון. להתחלה מתאים "חידון לשולחן המשפחתי".</li><li>בוחרים איך משחקים. ברירות המחדל מתאימות לילדים.</li><li>לוחצים "פתיחת חדר". מופיעים QR וקוד בן 6 ספרות.</li><li>המשתתפים סורקים, בוחרים דמות וכינוי, ומחכים.</li><li>מאשרים כל אחד, או את כולם יחד, ולוחצים "מתחילים".</li><li>אחרי כל שאלה מופיעים התשובה וההסבר. לוחצים "הבא".</li><li>בסוף מופיעים הפודיום, אחוז ההצלחה של כולם ודוח למנהל.</li></ol>
+<figure><img src="reveal.jpg" style="height:80mm" alt=""><figcaption>אחרי השאלה: התשובה הנכונה, כמה בחרו בכל אפשרות, הסבר ומקור.</figcaption></figure>
+<h2>השליטה של המנהל</h2>
+<table><tr><th>כפתור</th><th>מה הוא עושה</th></tr><tr><td>הבא</td><td>מתקדם. אפשר גם עם מקש הרווח או החץ שמאלה.</td></tr><tr><td>סגירת השאלה</td><td>סוגר לפני שנגמר הזמן.</td></tr><tr><td>נעילת החדר</td><td>אף אחד חדש לא יכול להצטרף.</td></tr><tr><td>הסרה</td><td>במסך ההמתנה, מוציא משתתף מהמשחק.</td></tr><tr><td>סיום</td><td>מסיים את המשחק ועובר לתוצאות.</td></tr><tr><td>סגירה ומחיקה</td><td>מוחק את החדר מיד.</td></tr></table>
+
+<h1 id="players">מה רואים המשתתפים</h1>
+<div class="pair"><div><p>המשתתפים לא נרשמים ולא מוסרים אימייל או טלפון. הם בוחרים דמות פרי וכינוי, למשל "תמר סקרן", והמנהל מאשר אותם.</p><ul><li><b>בזמן שאלה:</b> השאלה והתשובות המלאות על הטלפון. התשובה נשמרת בנגיעה, ואפשר לשנות אותה.</li><li><b>שאלת סדר:</b> נוגעים בפריטים לפי הסדר. נגיעה נוספת מחזירה פריט.</li><li><b>אחרי השאלה:</b> אם צדקו, כמה נקודות קיבלו, וההסבר.</li><li><b>בסוף:</b> שלושת הראשונים רואים את המקום שלהם. האחרים רואים "כל הכבוד", הניקוד ומספר התשובות הנכונות.</li></ul>
+<div class="tip"><b>התנתקתם?</b> פותחים שוב את הדף באותו טלפון, וחוזרים לאותו מקום ולאותו ניקוד.</div></div><figure><img src="join.jpg" alt=""><figcaption>בחירת דמות וכינוי</figcaption></figure></div>
+
+<h1 id="modes">קצב, ניקוד והגדרות</h1>
+<table><tr><th>קצב</th><th>איך זה עובד</th></tr><tr><td>רגוע (ברירת מחדל)</td><td>יש שעון, וכל תשובה נכונה שווה 1,000 נקודות. כשכולם ענו נשארות 3 שניות לשנות.</td></tr><tr><td>מהיר</td><td>מי שעונה מיד מקבל 1,000 נקודות, ומי שעונה ברגע האחרון מקבל 500.</td></tr><tr><td>בלי שעון</td><td>המנהל מחליט מתי לסגור כל שאלה.</td></tr></table>
+<table><tr><th>הגדרה</th><th>משמעות</th></tr><tr><td>סיבוב שני (פועל)</td><td>בסוף חוזרים על עד 3 שאלות שפחות מ-70% ידעו. תשובה נכונה שווה 500 נקודות, והמסך מראה כמה השתפרתם.</td></tr><tr><td>אישור כל משתתף (פועל)</td><td>אף אחד לא נכנס בלי אישור. מי שמחכה לא רואה מי בחדר.</td></tr><tr><td>שמות אמיתיים (כבוי)</td><td>כשמפעילים, המשתתפים כותבים שם של 2 עד 14 תווים.</td></tr><tr><td>טבלת מובילים אחרי כל שאלה (כבוי)</td><td>כשמפעילים, חמשת הראשונים מוצגים אחרי כל שאלה.</td></tr></table>
+<ul><li><b>ניקוד כפול:</b> המנהל יכול לסמן שאלה ששווה פי שניים.</li><li><b>שאלת סדר:</b> סדר מלא מזכה בכל הנקודות. סדר חלקי מזכה בעשירית לכל פריט במקום הנכון.</li><li><b>סקר:</b> אין תשובה נכונה ואין ניקוד, והתוצאות מוצגות בלי שמות.</li></ul>
+
+<h1 id="build">בניית חידון</h1>
+<p>המנהל לוחץ "בניית חידון" ובוחר נקודת התחלה: חידון ריק או תבנית. בתבניות "מכירים את החברה", "עובדים חדשים" ו"נהלים ובטיחות" השאלות כתובות והמנהל משלים את התשובות. "גיבוש ומשוב" היא סקר מוכן.</p>
+<figure><img src="builder.jpg" style="height:88mm" alt=""><figcaption>מימין רשימת השאלות, באמצע השאלה והתשובות, ומשמאל ההגדרות.</figcaption></figure>
+<ol><li>כותבים את השאלה, ו-2 עד 4 תשובות.</li><li>מסמנים בעיגול את התשובה הנכונה. בשאלת סדר כותבים את הפריטים בסדר הנכון.</li><li>בוחרים זמן, ניקוד ותמונה. התמונה מוקטנת לבד.</li><li>מוסיפים הסבר ומקור. זה החלק שממנו לומדים.</li><li>לוחצים "שמירה". אם משהו חסר, המסך קופץ לשאלה הבעייתית.</li></ol>
+<p>בחידון יש עד 50 שאלות. "העתקה לשיתוף" מעתיקה את החידון כטקסט, ומנהל אחר יכול להדביק אותו ב"ייבוא חידון".</p>
+<div class="tip"><b>שימו לב:</b> בשרת, כל מי שיש לו את סיסמת המנהל רואה ועורך את כל החידונים. אין עדיין משתמשים נפרדים. אם סוגרים לפני שמירה, הטקסט נשמר כטיוטה, ואת התמונות צריך להעלות שוב.</div>
+
+<h1 id="bank">מאגר השאלות</h1>
+<p>המאגר כולל 421 שאלות לכיתות א' עד ו'. בוחרים כיתה, נושאים וכמות, והחידון מורכב לבד. בפרשת שבוע אפשר לבחור גם פרשה מסוימת.</p>
+<table><tr><th>נושא</th><th>כמה</th></tr><tr><td>פרשת שבוע</td><td>61 שאלות, לפחות אחת לכל אחת מ-54 הפרשות</td></tr><tr><td>חשבון</td><td>180 שאלות. התשובות מחושבות בקוד</td></tr><tr><td>אנגלית</td><td>60 שאלות</td></tr><tr><td>ארץ ישראל</td><td>60 שאלות</td></tr><tr><td>היסטוריה</td><td>60 שאלות</td></tr></table>
+<figure><img src="bank.jpg" style="height:88mm" alt=""></figure>
+<div class="tip"><b>לפני שימוש בכיתה:</b> השאלות עברו בדיקה, אבל רוב הפסוקים והתאריכים לא אומתו אחד לאחד מול מקור. כדאי לעבור על השאלות שבחרתם.</div>
+
+<h1 id="ai">שאלות חדשות עם AI</h1>
+<p>השרת יכול לכתוב שאלות חדשות עם Claude. צריך מפתח API של Anthropic, והשימוש מחויב בחשבון שלכם.</p>
+<h2>הפעלה</h2><p>פותחים את <code>home/.env</code>, מוסיפים את השורה הבאה ומריצים שוב <code>./home/start.sh</code>:</p><pre>ANTHROPIC_API_KEY=המפתח שלכם</pre>
+<h2>איך שאלה נכנסת למאגר</h2><ol><li>המנהל בוחר כיתה ונושא אחד, ולוחץ "כתיבת 5 שאלות".</li><li>קריאה נפרדת ל-AI פותרת את השאלות בלי לדעת מה סומן כנכון. שאלה עם תשובה שונה, עם עוד תשובה אפשרית או עם בעיה, נפסלת.</li><li>המנהל קורא ומאשר או דוחה. שום שאלה לא נכנסת בלי אישור.</li></ol>
+<table><tr><th>הגדרה</th><th>משמעות</th></tr><tr><td><code>AI_DAILY_LIMIT</code></td><td>כמה שאלות חדשות מותר לכתוב ביום. ברירת מחדל 100.</td></tr><tr><td><code>AI_REFILL_HOURS</code></td><td>כל כמה שעות לכתוב לבד 5 שאלות לכיתה ולנושא הדלים ביותר. כבוי כברירת מחדל.</td></tr></table>
+<div class="tip warn"><b>אסור</b> להעלות את המפתח ל-GitHub. הקובץ <code>home/.env</code> מוחרג מ-Git בכוונה.</div>
+<p>החלק הזה נבדק עד כה מול שרת מדומה בלבד, ולא מול השירות האמיתי.</p>
+
+<h1 id="apps">האפליקציות לאייפון ולאנדרואיד</h1>
+<div class="pair"><div><p>אפשר לשחק מהדפדפן, והאפליקציה היא תוספת נוחה. בפעם הראשונה כותבים בה את כתובת השרת, ואחר כך רק את הקוד. יש בה גם משחק מול המחשב שעובד בלי אינטרנט.</p>
+<h2>אנדרואיד</h2><p>מורידים את <code>mi-yodea.apk</code> מעמוד הגרסאות ומאשרים התקנה ממקור לא מוכר. זו גרסת ניסיון. אם עדכון לא מותקן, מסירים קודם את הגרסה הקודמת.</p><p><a href="https://github.com/guybitan100/mi-yodea/releases/tag/android-test">עמוד הגרסאות ב-GitHub</a></p>
+<h2>אייפון</h2><p>האפליקציה נבנית ורצה בסימולטור. כדי להתקין אותה על מכשירים דרך TestFlight או App Store צריך חשבון מפתח בתשלום של Apple. בינתיים אפשר להוסיף את האתר למסך הבית.</p>
+<h2>כתובת קבועה</h2><p>כשיש שרת קבוע, מגדירים ב-GitHub משתנה מאגר בשם <code>APP_SERVER</code>, והמשתמשים לא יצטרכו לכתוב כתובת.</p></div><figure><img src="app-ios.jpg" alt=""><figcaption>האפליקציה בסימולטור אייפון</figcaption></figure></div>
+
+<h1 id="internet">לשחק מחוץ לבית</h1>
+<p>לא פותחים פורט בנתב. משתמשים ב-Cloudflare Tunnel, שמחבר את השרת לכתובת HTTPS. צריך חשבון Cloudflare ודומיין שמנוהל בו.</p>
+<ol><li>יוצרים Tunnel ב-Cloudflare, ומוסיפים כתובת שמפנה ל-<code>http://game:3000</code>.</li><li>מוסיפים ל-<code>home/.env</code>:<pre>TUNNEL_TOKEN=...
+INTERNET_URL=https://quiz.example.com</pre></li><li>מחליפים את <code>HOST_PASSWORD</code> באותו קובץ לסיסמה ארוכה.</li><li>מריצים:<pre>./home/start.sh internet</pre></li></ol>
+<div class="tip warn"><b>Quick Tunnel לא מתאים.</b> הכתובות האקראיות של trycloudflare.com לא תומכות ב-Server-Sent Events, שהמשחק משתמש בהם לעדכונים חיים.</div>
+<p>החיבור דרך Cloudflare עדיין לא נוסה בפועל עם המשחק.</p>
+
+<h1 id="care">תחזוקה, עדכון וגיבוי</h1>
+<table><tr><th>פעולה</th><th>פקודה</th></tr><tr><td>עדכון לגרסה חדשה</td><td><code>git pull &amp;&amp; ./home/start.sh</code></td></tr><tr><td>גיבוי</td><td><code>./home/start.sh backup</code></td></tr><tr><td>עצירה</td><td><code>./home/start.sh stop</code></td></tr><tr><td>הסיסמה וההגדרות</td><td>בקובץ <code>home/.env</code></td></tr></table>
+<p>הגיבוי כולל את החידונים שבניתם, את השאלות שאישרתם ואת סיכומי ההצלחה. הקובץ נשמר בתיקייה <code>home</code>, וכדאי להעתיק אותו למקום אחר. עדכון לא מוחק את הנתונים, אבל הוא סוגר משחק שפעיל באותו רגע.</p>
+<h2>שחזור מגיבוי</h2><p>מתוך התיקייה <code>home</code>, כשהמשחק פועל. השחזור מחליף את הנתונים הקיימים:</p><pre>docker compose exec -T game tar xzf - -C /app &lt; mi-yodea-DATE.tgz
+docker compose restart game</pre>
+
+<h1 id="privacy">פרטיות ובטיחות</h1>
+<table><tr><th>מידע</th><th>מה קורה איתו</th></tr><tr><td>שמות, תשובות וניקוד</td><td>רק בזיכרון. נמחקים 10 דקות אחרי הסיום, או אחרי שעתיים בלי פעילות.</td></tr><tr><td>סיכום לכל שאלה</td><td>נשמר: כמה ענו נכון מתוך כמה. בלי שמות.</td></tr><tr><td>החידונים והתמונות שלכם</td><td>נשמרים בשרת שלכם.</td></tr><tr><td>מה נשלח ל-AI</td><td>כיתה, נושא ונוסחי שאלות. שום פרט על משתתפים.</td></tr><tr><td>מעקב ופרסומות</td><td>אין. הגופן נטען מ-Google Fonts, ולכן הדפדפן פונה לגוגל. באפליקציה הגופן ארוז בפנים.</td></tr></table>
+<ul><li>התשובה הנכונה נשלחת לטלפונים רק אחרי שהשאלה נסגרה.</li><li>אחרי 30 קודים שגויים בדקה מאותה כתובת, הניסיונות נחסמים לזמן קצר.</li><li>מומלץ לא להעלות לחידונים תמונות של ילדים.</li></ul>
+<div class="tip"><b>לפני שימוש בבית ספר או פרסום בחנות:</b> צריך מדיניות פרטיות ובדיקה של דרישות החוק לגבי קטינים. המדריך הזה אינו ייעוץ משפטי.</div>
+
+<h1 id="fix">פתרון תקלות</h1>
+<table><tr><th>מה קורה</th><th>מה עושים</th></tr>
+<tr><td>הטלפון לא פותח את הכתובת</td><td>בודקים שהוא ב-Wi-Fi של הבית, ולא ברשת סלולרית או ברשת אורחים. אם צריך, פותחים בחומת האש של השרת את פורט 3000.</td></tr>
+<tr><td>עבד אתמול, והיום לא</td><td>כנראה כתובת השרת השתנתה. מריצים שוב <code>./home/start.sh</code>, וקובעים כתובת קבועה בנתב.</td></tr>
+<tr><td>זוהתה כתובת לא נכונה, או WSL2</td><td><code>LAN_IP=192.168.1.20 ./home/start.sh</code>. ב-WSL2 צריך גם רשת במצב mirrored.</td></tr>
+<tr><td>ברשת של בית הספר לא מתחברים</td><td>רשתות רבות חוסמות תקשורת בין מכשירים. מבקשים מאיש המחשוב, או משתמשים בנתב נפרד.</td></tr>
+<tr><td>שכחתי את הסיסמה</td><td>היא בקובץ <code>home/.env</code>, בשורה <code>HOST_PASSWORD</code>.</td></tr>
+<tr><td>"יותר מדי ניסיונות"</td><td>מחכים דקה.</td></tr>
+<tr><td>"הכינוי הזה כבר תפוס"</td><td>בוחרים דמות או תואר אחרים.</td></tr>
+<tr><td>המסך נכבה באמצע</td><td>ברשת ביתית בלי HTTPS הדפדפן לא מאפשר למנוע כיבוי. מאריכים את זמן הכיבוי בהגדרות המחשב.</td></tr>
+<tr><td>המשחק לא עולה</td><td>מתוך <code>home</code>: <code>docker compose logs game</code></td></tr></table>
+
+<h1 id="dev">למפתחים</h1>
+<p>השרת כתוב ב-Node.js בלי תלויות npm. עדכונים חיים עוברים ב-Server-Sent Events, ופעולות נשלחות ב-HTTP.</p>
+<table><tr><th>קובץ</th><th>תפקיד</th></tr><tr><td><code>public/engine.js</code></td><td>כל חוקי המשחק. רץ בשרת ובהדגמה</td></tr><tr><td><code>server.js</code></td><td>חדרים, הרשאות, תמונות ועדכונים חיים</td></tr><tr><td><code>library.js</code></td><td>החידונים של המנהל</td></tr><tr><td><code>bank.js</code>, <code>ai.js</code></td><td>המאגר וכתיבת שאלות עם Claude</td></tr><tr><td><code>public/app.js</code></td><td>כל המסכים</td></tr><tr><td><code>bank/*.txt</code></td><td>מקור השאלות. אחרי עריכה: <code>npm run bank</code></td></tr><tr><td><code>home/</code></td><td>ההתקנה הביתית</td></tr><tr><td><code>mobile/</code></td><td>האפליקציות, עם Capacitor</td></tr></table>
+<h2>מה קורה בכל עדכון של main</h2><ul><li><b>בדיקות:</b> 21 בדיקות על שתי גרסאות Node, בניית Docker, והתקנה ביתית מלאה כולל גיבוי.</li><li><b>הדגמה:</b> האתר ב-GitHub Pages מתעדכן.</li><li><b>אפליקציות:</b> כשהמסכים או השאלות משתנים, נבנות גרסאות אנדרואיד ואייפון ומופעלות במכשירים מדומים.</li></ul>
+<h2>מגבלות ידועות</h2><ul><li>עד 150 משתתפים בחדר. נבדק עם 100 חיבורים מדומים, ועוד לא עם כיתה אמיתית.</li><li>עם כינויים מהרשימה יש 112 צירופים, ולכן זה המספר המרבי במצב הזה.</li><li>החדרים נשמרים בזיכרון של תהליך אחד. הפעלה מחדש סוגרת משחקים פעילים.</li></ul>
+
+<h1 id="az">מילון מ-א' עד ת'</h1><div class="az">{{AZ}}</div>
+</body></html>

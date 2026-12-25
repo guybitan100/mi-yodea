@@ -63,4 +63,10 @@ jobs:
           test "$PASS" = "$(sed -n 's/^HOST_PASSWORD=//p' home/.env)"
           curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | grep -q 'נשמר?'
           ./home/start.sh backup && tar tzf home/mi-yodea-*.tgz | grep quizzes.json
+          # שחזור, כמו במדריך
+          ID=$(curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | python3 -c 'import json,sys;print(json.load(sys.stdin)["mine"][0]["id"])')
+          curl -fsS "$URL/api/quizzes" -d "{\"password\":\"$PASS\",\"op\":\"drop\",\"id\":\"$ID\"}"
+          (cd home && docker compose exec -T game tar xzf - -C /app < mi-yodea-*.tgz && docker compose restart game)
+          for i in $(seq 20); do curl -fsS "$URL/healthz" && break; sleep 1; done
+          curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | grep -q 'נשמר?'
           ./home/start.sh stop

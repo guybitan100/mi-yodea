@@ -4,3 +4,4 @@ demo.html
 site
 .env
 *.log
+.guide.tmp.html

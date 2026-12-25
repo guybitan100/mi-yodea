@@ -216,3 +216,5 @@ button.go{box-shadow:0 5px 0 #0003}button.go:not(:disabled):active{box-shadow:0 
 .stall .fruit{width:min(19vw,26vh,230px)}
 .demo+.stage,.demo+.phone{min-height:0}
 .app body{padding-bottom:0}.app .phone,.app .stage,.app .maker,.app .setup{padding-bottom:max(16px,var(--b))}.app .home{min-height:calc(100dvh - var(--t))}.app .home .stall{border-bottom:var(--b) solid var(--red)}
+.note.row .grow{flex:1 1 240px}
+.quiz>button>small{margin-inline-start:0}
