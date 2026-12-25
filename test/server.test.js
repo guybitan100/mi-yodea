@@ -28,3 +28,7 @@ test('סיסמה, קודים שגויים וקבצים', async () => {
   for (const p of ['/../server.js', '/%2e%2e/server.js', '/quizzes/shemot.json', '/server.js']) assert.equal((await fetch(a.base + p)).status, 404);
   await a.down();
 });
+test('האפליקציות מורשות לפנות לשרת, ואתרים אחרים לא', async () => {
+  const a = await up(), get = o => fetch(a.base + '/healthz', { headers: { origin: o } }).then(r => r.headers.get('access-control-allow-origin'));
+  assert.equal(await get('capacitor://localhost'), 'capacitor://localhost'); assert.equal(await get('http://localhost'), 'http://localhost'); assert.equal(await get('https://evil.example'), null); await a.down();
+});

@@ -14,7 +14,7 @@ const Sprites = (() => {
     `<path d="M50 8c22 18 32 34 32 52 0 22-14 35-32 35S18 82 18 60C18 42 28 26 50 8z" fill="#e3b277" ${o}/><path d="M50 20v14M38 32l-3 10M62 32l3 10" stroke="${K}" stroke-width="3" opacity=".4" stroke-linecap="round"/>${shine(32, 56, 6, 12)}`
   ];
   const faces = {
-    happy: `<circle cx="38" cy="58" r="5" fill="${K}"/><circle cx="62" cy="58" r="5" fill="${K}"/><circle cx="40" cy="56" r="1.7" fill="#fff"/><circle cx="64" cy="56" r="1.7" fill="#fff"/><path d="M39 69c5 9 17 9 22 0z" fill="#fff" ${o} stroke-width="3"/>`,
+    happy: `<g class="eyes"><circle cx="38" cy="58" r="5" fill="${K}"/><circle cx="62" cy="58" r="5" fill="${K}"/><circle cx="40" cy="56" r="1.7" fill="#fff"/><circle cx="64" cy="56" r="1.7" fill="#fff"/></g><path d="M39 69c5 9 17 9 22 0z" fill="#fff" ${o} stroke-width="3"/>`,
     think: `<circle cx="38" cy="58" r="5" fill="${K}"/><circle cx="62" cy="58" r="5" fill="${K}"/><path d="M32 47l10 2M58 46l10-3M43 73h13" fill="none" ${o} stroke-width="3.5"/>`,
     wow: `<path d="M32 58q6-8 12 0M56 58q6-8 12 0" fill="none" ${o}/><path d="M37 66c4 16 22 16 26 0z" fill="#fff" ${o} stroke-width="3"/>`
   };

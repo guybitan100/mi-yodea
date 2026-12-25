@@ -99,6 +99,21 @@ python3 e2e/e2e_game.py . demo.html
 python3 e2e/e2e_builder.py . demo.html
 ```
 
+## אפליקציות לאייפון ולאנדרואיד
+
+התיקייה `mobile` עוטפת את אותו קוד באפליקציה, עם Capacitor. באפליקציה מתחברים למשחק עם כתובת השרת והקוד, או משחקים מול המחשב.
+
+```
+cd mobile && npm install
+npm run android && npx cap open android   # Android Studio, JDK 21
+npm run ios && npx cap open ios           # Mac עם Xcode 26
+```
+
+- **שרת קבוע:** `APP_SERVER=https://quiz.example.co.il npm run android`. ב-GitHub מגדירים משתנה מאגר בשם `APP_SERVER`. בלי זה המשתמש כותב את הכתובת פעם אחת.
+- **בנייה אוטומטית:** ה-workflow "אפליקציות" בונה, מתקין ומפעיל את האפליקציה באמולטור ובסימולטור.
+- **קובץ ניסיון לאנדרואיד:** ב-Releases, תחת `android-test`.
+- **אייפון:** Apple דורשת חשבון מפתח כדי להתקין דרך TestFlight או App Store. הבנייה האוטומטית מיועדת לסימולטור בלבד.
+
 ## GitHub
 
 - **בדיקות:** כל push ל-`main` מריץ את הבדיקות, בונה את ה-image ומפרסם אותו ב-`ghcr.io`.

@@ -1,7 +1,8 @@
 'use strict';
 {
 const app = document.getElementById('app'), { FRUITS, TRAITS, validateQuiz } = Engine, { fruit, mark } = Sprites;
-const DEMO = !!window.DEMO_QUIZZES;
+const DEMO = !!window.DEMO_QUIZZES, APP = !!window.APP; // APP: רץ בתוך האפליקציה לטלפון
+if (APP) document.documentElement.classList.add('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mi:' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('mi:' + k) : localStorage.setItem('mi:' + k, JSON.stringify(v)); } catch { } } };
 const clone = v => JSON.parse(JSON.stringify(v)), rnd = n => Math.floor(Math.random() * n);
@@ -13,8 +14,11 @@ const beep = notes => { if (!sound) return; try { ac ??= new AudioContext(); not
 const TUNE = { ready: [[440, 0, .15], [554, .12, .2]], reveal: [[523, 0, .15], [659, .12, .15], [784, .24, .35]], second: [[392, 0, .2], [523, .18, .3]], ended: [[523, 0, .2], [659, .16, .2], [784, .32, .2], [1047, .48, .6]] };
 
 /* ---------- חיבור: שרת אמיתי או הדגמה בתוך הדף ---------- */
+/* באתר השרת הוא אותה כתובת. באפליקציה המשתמש כותב את הכתובת פעם אחת */
+let server = APP && !DEMO ? store.get('server', window.APP_SERVER || '') : '';
+const pic = u => u.startsWith('/api/') ? server + u : u;
 const call = async (path, data) => {
-  let r; try { r = await fetch('/api/' + path, data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) }); } catch { throw new Error('אין חיבור לשרת'); }
+  let r; try { r = await fetch(server + '/api/' + path, data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) }); } catch { throw new Error('אין חיבור לשרת'); }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'משהו השתבש'), { status: r.status }); return j;
 };
 let leaving = false; addEventListener('pagehide', () => { leaving = true; }); addEventListener('pageshow', () => { leaving = false; });
@@ -22,7 +26,7 @@ function remote(pin, token, onView, onGone) {
   let es, over = false;
   const open = () => {
     if (over) return;
-    es = new EventSource(`/api/rooms/${pin}/events?t=${token}`);
+    es = new EventSource(`${server}/api/rooms/${pin}/events?t=${token}`);
     es.onmessage = e => onView(JSON.parse(e.data));
     es.addEventListener('gone', () => { over = true; es.close(); onGone(); });
     es.onerror = async () => { // ניתוק זמני לא מוציא מהמשחק. יוצאים רק כשהשרת אומר שהחדר לא קיים
@@ -49,7 +53,7 @@ function local(quiz, settings) {
 }
 
 /* ---------- מצב הדף ---------- */
-let conn = null, hub = null, view = null, skew = 0, step = '', side = 'host', order = [], meta = null, password = '';
+let crowd = [0, 0], conn = null, hub = null, view = null, skew = 0, step = '', side = 'host', order = [], meta = null, password = '';
 let quizzes = DEMO ? window.DEMO_QUIZZES : [], chosen = 0, draft = null, screen = 'home', joinPin = '', nick = { fruit: rnd(8), trait: rnd(TRAITS.length), name: '' }, opts = store.get('opts', { pace: 'calm', approve: true, names: 'list', board: false, second: true });
 let bank = DEMO ? { questions: window.DEMO_BANK, pending: [], ai: false } : null, pickq = store.get('pick', { grade: 1, subjects: ['parasha'], topic: '', count: 10 }), pollT;
 const SUBJ = { parasha: 'פרשת שבוע', math: 'חשבון', english: 'אנגלית', israel: 'ארץ ישראל', history: 'היסטוריה' }, GR = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
@@ -67,14 +71,15 @@ const onView = v => {
   view = v; skew = v.now ? v.now - Date.now() : 0;
   if (v.phase === 'out') { conn?.close(); conn = null; store.set('seat', null); screen = 'out'; view = null; return draw(); }
   const s = v.role + (v.step || ''), fresh = s !== step; step = s; if (fresh) { order = []; if (v.role === 'host') beep(TUNE[v.phase] || []); if (v.role === 'player' && window.speechSynthesis) speechSynthesis.cancel(); }
-  screen = 'game'; draw(fresh);
+  if (v.role === 'host') { const n = v.players.length, a = v.players.filter(p => p.answered).length; if (!fresh && (v.phase === 'lobby' ? n > crowd[0] : v.phase === 'active' && a > crowd[1])) beep([[v.phase === 'lobby' ? 620 : 700 + 25 * a, 0, .07]]); crowd = [n, a]; }
+  screen = 'game'; draw(fresh); if (fresh) moment(v);
 };
 const gone = () => { conn = null; view = null; store.set('seat', null); screen = 'gone'; draw(); };
 const act = (a, d) => hub ? hub.act(side, a, d) : conn?.act(a, d);
 
 /* ---------- חלקי מסך ---------- */
-const clock = v => v.settings.pace === 'open' && v.phase === 'active' ? '<p class="muted" style="text-align:center">בלי שעון. חושבים בנחת</p>' : '<div class="clock"><i data-clock></i></div>';
-const head = q => (q.points === 2 ? '<p class="dbl">ניקוד כפול</p>' : '') + (q.image ? `<img class="pic" src="${esc(q.image)}" alt="">` : '') + (q.emoji ? `<div class="emo">${esc(q.emoji)}</div>` : '') + `<p class="ask" dir="auto">${esc(q.text)}</p>`;
+const clock = v => v.settings.pace === 'open' && v.phase === 'active' ? '<p class="muted" style="text-align:center">בלי שעון. חושבים בנחת</p>' : '<div class="time"><div class="clock"><i data-clock></i></div><b data-secs></b></div>';
+const head = q => (q.points === 2 ? '<p class="dbl">ניקוד כפול</p>' : '') + (q.image ? `<img class="pic" src="${esc(pic(q.image))}" alt="">` : '') + (q.emoji ? `<div class="emo">${esc(q.emoji)}</div>` : '') + `<p class="ask" dir="auto">${esc(q.text)}</p>`;
 const goalBar = (g, label = 'תשובות נכונות של כולנו יחד') => g.now === null ? '' : `<div class="goal"><span>${label}: ${g.now}%</span><div><i style="width:${g.now}%"></i></div></div>`;
 const about = q => q.explain ? `<div class="note">${esc(q.explain)}${q.source ? `<small>${esc(q.source)}</small>` : ''}</div>` : '';
 const count = v => (v.second ? 'סיבוב שני, ' : '') + `שאלה ${v.number} מתוך ${v.total}`;
@@ -82,9 +87,10 @@ const TYPE = { choice: 'בחירה', tf: 'נכון או לא נכון', order: '
 
 const qlist = q => `<p dir="auto">${q.options.map((o, i) => i === q.correct ? `<b>✓ <bdi>${esc(o)}</bdi></b>` : `<bdi>${esc(o)}</bdi>`).join(' · ')}</p>${q.explain || q.source ? `<small>${esc([q.explain, q.source].filter(Boolean).join(' '))}</small>` : ''}`;
 const S = {
-  home: () => DEMO ? `<div class="home"><div class="in"><h1>מי יודע?</h1><p>חידון חי לכיתה ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
-      <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button></div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
-    : `<div class="home"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" class="link" data-do="setup">אני המארח</button></form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
+  home: () => DEMO ? `<div class="home rays"><div class="in"><h1>מי יודע?</h1><p>חידון חי לכיתה ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
+      <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button>${APP ? '<a class="alt" href="index.html">יש לי קוד למשחק</a>' : ''}</div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
+    : `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" class="link" data-do="setup">אני המארח</button>${APP ? `<a class="alt" href="solo.html">משחק מול המחשב</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
+  address: () => `<div class="home rays"><form class="in" data-form="address"><h1 style="font-size:72px">לאיזה משחק מתחברים?</h1><label for="sv">הכתובת שמופיעה על המסך של המארח</label><input id="sv" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="192.168.1.20:3000" value="${esc(server)}" required><button class="go">המשך</button><a class="alt" href="solo.html">משחק מול המחשב</a></form><div class="stall">${[5, 0, 7].map(f => fruit(f)).join('')}</div></div>`,
   nick: () => `<form class="phone" data-form="join"><h1 style="font-size:52px;text-align:center">מי אתם היום?</h1>
       <div class="pick">${FRUITS.map((f, i) => `<button type="button" data-do="fruit" data-i="${i}" aria-pressed="${nick.fruit === i}" aria-label="${f}">${fruit(i)}</button>`).join('')}</div>
       ${meta.names === 'free' ? `<label for="nm">השם שלכם</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(nick.name)}" required>` : `<div class="chips">${TRAITS.map((t, i) => `<button type="button" data-do="trait" data-i="${i}" aria-pressed="${nick.trait === i}" ${meta.taken?.includes(FRUITS[nick.fruit] + ' ' + t) ? 'disabled' : ''}>${t}</button>`).join('')}</div><p class="big" style="font-size:46px;text-align:center">${FRUITS[nick.fruit]} ${TRAITS[nick.trait]}</p>`}
@@ -92,10 +98,10 @@ const S = {
   login: () => `<div class="home"><form class="in" data-form="login"><h1>כניסת מארח</h1><label for="pw">סיסמת המארח</label><input id="pw" type="password" autocomplete="current-password" required><p class="muted">הסיסמה מופיעה בחלון שבו הופעל השרת.</p><button class="go">כניסה</button><button type="button" class="link" data-do="home">חזרה</button></form><div class="stall">${[5, 6, 7].map(f => fruit(f)).join('')}</div></div>`,
   setup: () => { const list = all(); return `<div class="setup"><div class="row"><h1 class="grow">פתיחת משחק</h1><button class="link" data-do="home">חזרה</button></div>
       ${store.get('draft') ? '<div class="note row"><span class="grow">יש חידון שלא נשמר. הטקסט שמור, ואת התמונות צריך להעלות שוב.</span><button class="go" data-do="resume">המשך עריכה</button><button data-do="forget">מחיקת הטיוטה</button></div>' : ''}
-      <section class="quizzes"><h2>איזה חידון?</h2>${list.map((q, i) => `<div class="quiz ${i === chosen ? 'on' : ''}"><button data-do="choose" data-i="${i}" aria-pressed="${i === chosen}">${esc(q.title)}<small>${q.questions.length} שאלות</small></button><button class="small" data-do="edit" data-i="${i}">${q.own ? 'עריכה' : 'עריכת עותק'}</button>${q.own ? `<button class="small" data-do="drop" data-i="${i}">מחיקה</button>` : ''}</div>`).join('')}<div class="row"><button class="go" data-do="create">בניית חידון</button><button data-do="bank">בחירה מהמאגר</button><button data-do="paste">ייבוא חידון</button></div></section>
+      <section class="quizzes"><h2>איזה חידון?</h2>${list.map((q, i) => `<div class="quiz ${i === chosen ? 'on' : ''}"><button data-do="choose" data-i="${i}" aria-pressed="${i === chosen}">${fruit([...q.title].reduce((n, c) => n + c.charCodeAt(0), 0) % 8)}<span>${esc(q.title)}<small>${q.questions.length} שאלות</small></span></button><button class="small" data-do="edit" data-i="${i}">${q.own ? 'עריכה' : 'עריכת עותק'}</button>${q.own ? `<button class="small" data-do="drop" data-i="${i}">מחיקה</button>` : ''}</div>`).join('')}<div class="row"><button class="go" data-do="create">בניית חידון</button><button data-do="bank">בחירה מהמאגר</button><button data-do="paste">ייבוא חידון</button></div></section>
       <section class="opt"><h2>איך משחקים?</h2><div class="seg">${[['calm', 'רגוע', 'כל תשובה נכונה שווה אותו ניקוד'], ['fast', 'מהיר', 'גם המהירות נחשבת'], ['open', 'בלי שעון', 'אתם מחליטים מתי לסגור']].map(([k, a, b]) => `<button data-do="pace" data-v="${k}" aria-pressed="${opts.pace === k}">${a}<small>${b}</small></button>`).join('')}</div>
       ${[['second', 'סיבוב שני', 'בסוף חוזרים על עד 3 שאלות שהכיתה פספסה'], ['approve', 'אישור כל משתתף', 'אף אחד לא נכנס בלי שאישרתם'], ['free', 'שמות אמיתיים', 'כבוי: בוחרים כינוי מרשימה, כמו "תמר סקרן"'], ['board', 'טבלת מובילים אחרי כל שאלה', 'כבוי: המקומות מתגלים רק בסוף']].map(([k, a, b]) => `<label class="sw"><input type="checkbox" id="o-${k}" data-opt="${k}" ${k === 'free' ? opts.names === 'free' ? 'checked' : '' : opts[k] ? 'checked' : ''}><span>${a}<small>${b}</small></span></label>`).join('')}</section>
-      <button class="go" data-do="open" ${list.length ? '' : 'disabled'}>פתיחת חדר</button></div>`; },
+      <div class="dock"><span class="grow"><b>${esc(list[chosen]?.title)}</b><small>${list[chosen]?.questions.length || 0} שאלות</small></span><button class="go" data-do="open" ${list.length ? '' : 'disabled'}>פתיחת חדר</button></div></div>`; },
   start: () => `<div class="setup"><div class="row"><h1 class="grow">חידון חדש</h1><button class="link" data-do="setup">חזרה</button></div><p>בחרו נקודת התחלה. בתבניות השאלות כבר כתובות, ואתם ממלאים את התשובות של החברה שלכם.</p>
       <div class="quizzes">${Templates.map((t, i) => `<div class="quiz"><button data-do="tpl" data-i="${i}">${t.name}<small>${i ? t.questions.length + ' שאלות' : 'מתחילים מאפס'}</small></button></div>`).join('')}</div></div>`,
   edit: () => {
@@ -135,25 +141,25 @@ function host(v) {
   const q = v.q, inn = v.players.filter(p => p.status === 'in'), wait = v.players.filter(p => p.status === 'wait'), NEXT = { lobby: 'מתחילים', ready: 'לתשובות', active: 'סגירת השאלה', reveal: 'הבא', board: 'הבא', second: 'לסיבוב השני' };
   const bar = `<header class="bar"><span class="pinlet">${v.pin}</span><span class="grow">${v.phase === 'lobby' ? esc(v.title) : v.phase === 'ended' ? 'סיום' : v.phase === 'second' ? 'סיבוב שני' : count(v)}</span>
     ${wait.length && v.phase !== 'lobby' && v.phase !== 'ended' ? `<button class="small" data-do="approveAll">לאשר ${wait.length} ממתינים</button>` : ''}
-    <button class="small" data-do="sound" aria-pressed="${sound}">${sound ? 'צליל פועל' : 'צליל כבוי'}</button>${v.phase !== 'ended' ? `<button class="small" data-do="lock" aria-pressed="${v.locked}">${v.locked ? 'פתיחת החדר' : 'נעילת החדר'}</button>` : ''}
+    ${document.fullscreenEnabled ? '<button class="small" data-do="full">מסך מלא</button>' : ''}<button class="small" data-do="sound" aria-pressed="${sound}">${sound ? 'צליל פועל' : 'צליל כבוי'}</button>${v.phase !== 'ended' ? `<button class="small" data-do="lock" aria-pressed="${v.locked}">${v.locked ? 'פתיחת החדר' : 'נעילת החדר'}</button>` : ''}
     ${v.phase === 'ended' ? '<button class="small" data-do="close">סגירה ומחיקה</button>' : `<button class="small" data-do="end">סיום</button><button class="go" data-do="next" ${v.phase === 'lobby' && !inn.length ? 'disabled' : ''}>${NEXT[v.phase]}</button>`}</header>`;
   let body = '';
   if (v.phase === 'lobby') {
     const url = meta.join.replace(/^https?:\/\//, '');
     body = `<div class="lobby"><section class="gate">${DEMO ? `${fruit(4, 'wow')}<p>בגרסה המלאה יש כאן קוד QR לסריקה. בהדגמה מצטרפים דרך "הטלפון שלי".</p>` : `<p>סורקים, או נכנסים ל:</p><p class="url">${esc(url)}</p>${qr.svg(meta.join + '/#' + v.pin)}<p>והקוד הוא</p>`}<p class="big">${v.pin}</p></section>
       <section class="crowd"><div class="row"><h1 class="grow">${v.players.length ? inn.length + ' במשחק' : 'מחכים למשתתפים'}</h1>${wait.length > 1 ? `<button data-do="approveAll">לאשר את כולם (${wait.length})</button>` : ''}</div>
-      <div class="kids">${[...wait, ...inn].map(p => `<div class="kid ${p.status} ${p.connected ? '' : 'off'}">${fruit(p.fruit, p.status === 'wait' ? 'think' : 'happy')}<span>${esc(p.name)}</span><div class="row" style="justify-content:center;gap:4px">${p.status === 'wait' ? `<button class="small" data-do="approve" data-id="${p.id}">אישור</button>` : ''}<button class="small link" data-do="kick" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">הסרה</button></div></div>`).join('')}</div></section></div>`;
-  } else if (v.phase === 'ready') body = `<div class="show">${head(q)}<div class="clock"><i data-clock></i></div></div>`;
+      <div class="kids">${[...wait, ...inn].map(p => `<div class="kid ${p.status} ${p.connected ? '' : 'off'}" data-key="${p.id}">${fruit(p.fruit, p.status === 'wait' ? 'think' : 'happy')}<span>${esc(p.name)}</span><div class="row" style="justify-content:center;gap:4px">${p.status === 'wait' ? `<button class="small" data-do="approve" data-id="${p.id}">אישור</button>` : ''}<button class="small link" data-do="kick" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">הסרה</button></div></div>`).join('')}</div></section></div>`;
+  } else if (v.phase === 'ready') body = `<div class="show get">${head(q)}<div class="three"><b data-secs></b></div></div>`;
   else if (v.phase === 'active' || v.phase === 'reveal') {
     const done = v.phase === 'reveal', n = inn.filter(p => p.answered).length;
     body = `<div class="show">${done ? '' : clock(v)}${head(q)}` + (q.type === 'order' ? `<div class="slots">${(done ? q.solution : q.options).map((o, i) => `<button class="t${i}" disabled style="opacity:1">${done ? `<b>${i + 1}</b>` : ''}${esc(o)}</button>`).join('')}</div>`
-      : `<div class="tiles">${q.options.map((o, i) => `<div class="tile t${i} ${done && q.type !== 'poll' ? i === q.correct ? 'on' : 'dim' : ''}">${mark(i)}<span dir="auto">${esc(o)}</span>${done ? `<span class="n">${q.counts[i]}</span>` : ''}</div>`).join('')}</div>`)
-      + (done ? about(q) + (q.type === 'poll' ? '' : `<div class="row"><p class="ask" style="font-size:24px">${q.right} מתוך ${inn.length} ידעו</p><div class="grow">${goalBar(v.goal)}</div></div>`) : `<p class="ask" style="font-size:24px">${n} מתוך ${inn.length} ענו</p>`) + '</div>';
+      : `<div class="tiles">${q.options.map((o, i) => `<div class="tile t${i} ${done && q.type !== 'poll' ? i === q.correct ? 'on' : 'dim' : ''}">${mark(i)}<span dir="auto">${esc(o)}</span>${done ? `<span class="n">${q.counts[i]}</span><i class="fill" style="--w:${q.answered ? 100 * q.counts[i] / q.answered : 0}%"></i>` : ''}</div>`).join('')}</div>`)
+      + (done ? about(q) + (q.type === 'poll' ? '' : `<div class="row"><p class="ask" style="font-size:24px">${q.right} מתוך ${inn.length} ידעו</p><div class="grow">${goalBar(v.goal)}</div></div>`) : `<div class="in-row"><p class="ask">${n} מתוך ${inn.length} ענו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div>`) + '</div>';
   } else if (v.phase === 'board') body = `<div class="show"><h1 style="font-size:64px;text-align:center">המובילים</h1><div class="rank">${v.board.map(b => `<div>${fruit(b.fruit)}<span>${esc(b.name)}</span><span>${b.score}</span></div>`).join('')}</div></div>`;
-  else if (v.phase === 'second') body = `<div class="show" style="text-align:center"><h1 style="font-size:clamp(60px,10vw,130px)">הזדמנות שנייה</h1><p class="ask">אלה השאלות שהכי התקשינו בהן. עכשיו כולנו יודעים יותר.</p><div class="rank">${v.again.map(t => `<div>${esc(t)}</div>`).join('')}</div></div>`;
+  else if (v.phase === 'second') body = `<div class="show rays" style="text-align:center"><h1 class="huge">הזדמנות שנייה</h1><p class="ask">אלה השאלות שהכי התקשינו בהן. עכשיו כולנו יודעים יותר.</p><div class="rank">${v.again.map(t => `<div>${esc(t)}</div>`).join('')}</div></div>`;
   else {
     const top3 = [v.board[1], v.board[0], v.board[2]], g = v.goal;
-    body = v.survey ? `<div class="show"><h1 style="font-size:64px;text-align:center">תודה ששיתפתם</h1>${v.report.map(r => `<div class="note"><b>${esc(r.text)}</b>${r.options.map((o, i) => `<div class="goal"><span><bdi>${esc(o)}</bdi>: ${r.counts[i]}</span><div><i style="width:${r.answered ? 100 * r.counts[i] / r.answered : 0}%"></i></div></div>`).join('')}</div>`).join('')}</div>` : `<div class="show"><div class="podium">${top3.map((b, i) => `<div class="p${[2, 1, 3][i]}">${b ? `${fruit(b.fruit, i === 1 ? 'wow' : 'happy')}${esc(b.name)}<br>${b.score}<span>${b.place}</span>` : ''}</div>`).join('')}</div>${goalBar(g)}
+    body = v.survey ? `<div class="show"><h1 style="font-size:64px;text-align:center">תודה ששיתפתם</h1>${v.report.map(r => `<div class="note"><b>${esc(r.text)}</b>${r.options.map((o, i) => `<div class="goal"><span><bdi>${esc(o)}</bdi>: ${r.counts[i]}</span><div><i style="width:${r.answered ? 100 * r.counts[i] / r.answered : 0}%"></i></div></div>`).join('')}</div>`).join('')}</div>` : `<div class="show rays fin"><div class="podium">${top3.map((b, i) => `<div class="p${[2, 1, 3][i]}">${b ? `<div class="who">${fruit(b.fruit, i === 1 ? 'wow' : 'happy')}<b>${esc(b.name)}</b>${b.score}</div><span>${b.place}</span>` : ''}</div>`).join('')}</div>${goalBar(g)}
       ${g.after !== null ? `<p class="ask">בסיבוב השני ${g.after > g.before ? `עלינו מ-${g.before}% ל-${g.after}%` : `ענינו נכון על ${g.after}%`}</p>` : ''}
       <details><summary>דוח למארח</summary><table><tr><th>שאלה</th><th>ענו נכון</th></tr>${v.report.map(r => `<tr><td>${esc(r.text)}${r.second ? ' (סיבוב שני)' : ''}</td><td>${r.type === 'poll' ? 'לדיון' : `${r.right} מתוך ${r.of}`}</td></tr>`).join('')}</table><table><tr><th>משתתף</th><th>נכונות</th><th>ניקוד</th></tr>${v.results.map(r => `<tr><td>${esc(r.name)}</td><td>${r.right}</td><td>${r.score}</td></tr>`).join('')}</table><button data-do="csv">העתקה לגיליון</button></details></div>`;
   }
@@ -161,12 +167,12 @@ function host(v) {
 }
 
 function player(v) {
-  const q = v.q, m = v.me, me = `<header class="top">${fruit(m.fruit)}<span class="grow">${esc(m.name)}</span>${m.score != null && !v.survey ? `<span>${m.score}</span>` : v.number && v.phase !== 'lobby' ? `<span>${v.number}/${v.total}</span>` : ''}</header>`;
+  const q = v.q, m = v.me, me = `<header class="top">${fruit(m.fruit)}<span class="grow">${esc(m.name)}</span>${m.score != null && !v.survey ? `<span class="score" data-n="${m.score}">${m.score}</span>` : v.number && v.phase !== 'lobby' ? `<span>${v.number}/${v.total}</span>` : ''}</header>`;
   let b = '';
   if (m.status === 'wait') b = `<div class="mid">${fruit(m.fruit, 'think')}<h1>מחכים לאישור</h1><p>המארח יכניס אתכם מיד.</p></div>`;
   else if (v.phase === 'lobby') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>אתם בפנים!</h1><p>המשחק מתחיל כשהמארח לוחץ.</p><button class="link" data-do="leave">יציאה</button></div>`;
   else if (v.phase === 'second') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>הזדמנות שנייה</h1><p>חוזרים על השאלות הקשות, ואפשר להרוויח עוד נקודות.</p></div>`;
-  else if (v.phase === 'ready') b = `<div class="mid">${head(q)}</div><div class="clock"><i data-clock></i></div>`;
+  else if (v.phase === 'ready') b = `<div class="mid">${head(q)}<div class="three"><b data-secs></b></div></div>`;
   else if (v.phase === 'active') {
     const speak = window.speechSynthesis ? '<button class="small link" data-do="speak">הקראת השאלה</button>' : '';
     b = clock(v) + head(q);
@@ -175,7 +181,7 @@ function player(v) {
     b += `<div class="row" style="justify-content:center">${m.answered ? '<span style="text-align:center">התשובה נשמרה. אפשר לשנות עד שהשאלה נסגרת.</span>' : q.type === 'poll' ? '<span>התשובות מוצגות בלי שמות.</span>' : ''}${speak}</div>`;
   } else if (v.phase === 'reveal') {
     const l = m.last || {}, right = q.type === 'order' ? q.solution.join(', ') : q.type === 'poll' ? '' : q.options[q.correct];
-    b = `<div class="mid">${fruit(m.fruit, l.ok === false ? 'think' : 'wow')}<h1>${q.type === 'poll' ? 'תודה על הדעה' : l.ok ? 'נכון!' : l.answered ? 'כמעט' : 'לא הספקתם'}</h1>${l.gain ? `<p class="ask">${l.gain} נקודות</p>` : ''}${right && !l.ok ? `<p>התשובה: <b>${esc(right)}</b></p>` : ''}</div>${about(q)}`;
+    b = `<div class="mid">${fruit(m.fruit, l.ok === false ? 'think' : 'wow')}<h1>${q.type === 'poll' ? 'תודה על הדעה' : l.ok ? 'נכון!' : l.answered ? 'כמעט' : 'לא הספקתם'}</h1>${l.gain ? `<p class="ask gain"><span data-n="${l.gain}">${l.gain}</span> נקודות</p>` : ''}${right && !l.ok ? `<p>התשובה: <b>${esc(right)}</b></p>` : ''}</div>${about(q)}`;
   } else if (v.phase === 'board') b = `<div class="mid">${fruit(m.fruit)}<h1>${m.score} נקודות</h1><p>${m.gap ? `עוד ${m.gap} והגעתם לשלב הבא בטבלה` : 'אתם בראש!'}</p></div>`;
   else if (v.survey) b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>תודה ששיתפתם</h1></div>`;
   else b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>${m.place <= 3 ? `מקום ${m.place}!` : 'כל הכבוד!'}</h1><p class="ask">${m.score} נקודות, ${m.right} תשובות נכונות</p>${m.fixed ? `<p>בסיבוב השני תיקנתם ${m.fixed === 1 ? 'שאלה אחת' : m.fixed + ' שאלות'} שפספסתם קודם.</p>` : ''}</div>`;
@@ -183,33 +189,82 @@ function player(v) {
 }
 
 const strip = () => hub && !draft && ['game', 'nick', 'out'].includes(screen) ? `<div class="demo"><button data-do="side" data-v="host" aria-pressed="${side === 'host'}">מסך המארח</button><button data-do="side" data-v="player" aria-pressed="${side === 'player'}">הטלפון שלי</button>${side === 'player' && hub.joined && view && view.phase !== 'ended' && !['ready', 'active'].includes(view.phase) ? '<button class="go" data-do="demoNext">המארח ממשיך</button>' : ''}</div>` : '';
+/* מעדכן את המסך במקום בלי לבנות אותו מחדש, כדי שאנימציות, פוקוס וגלילה לא יקפצו כשמישהו מצטרף או עונה */
+const same = (a, b) => a.nodeName === b.nodeName && (a.id || '') === (b.id || '') && (a.dataset?.key || '') === (b.dataset?.key || '');
+function morph(a, b) {
+  if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && name !== 'open' && !(name === 'style' && 'clock' in a.dataset)) a.removeAttribute(name);
+  const keyed = new Map([...a.children].filter(c => c.dataset?.key).map(c => [c.dataset.key, c])); let x = a.firstChild;
+  for (const y of [...b.childNodes]) {
+    const k = y.dataset?.key && keyed.get(y.dataset.key);
+    if (k && k !== x) { a.insertBefore(k, x); morph(k, y); }
+    else if (x && !(x.dataset?.key && !k) && same(x, y)) { const next = x.nextSibling; morph(x, y); x = next; }
+    else a.insertBefore(y, x);
+  }
+  while (x) { const next = x.nextSibling; x.remove(); x = next; }
+  if (a !== document.activeElement) {
+    if (a.nodeName === 'INPUT' && a.type !== 'file') { if (/checkbox|radio/.test(a.type)) a.checked = b.hasAttribute('checked'); else a.value = b.getAttribute('value') || ''; }
+    else if (a.nodeName === 'TEXTAREA') a.value = a.defaultValue; else if (a.nodeName === 'SELECT') { const o = [...a.options].find(o => o.hasAttribute('selected')) || a.options[0]; if (o) o.selected = true; }
+  }
+}
 function draw(fresh) {
-  const f = document.activeElement?.id, sel = f && document.activeElement.selectionStart, open = app.querySelector('details')?.open;
-  app.className = fresh ? 'enter' : ''; app.innerHTML = strip() + S[screen]();
-  if (open) app.querySelector('details')?.setAttribute('open', '');
-  if (f) { const e = document.getElementById(f); e?.focus(); try { if (sel != null) e.setSelectionRange(sel, sel); } catch { } }
+  const f = document.activeElement?.id, sel = f && document.activeElement.selectionStart, html = strip() + S[screen]();
+  if (fresh) { app.className = ''; app.innerHTML = html; void app.offsetWidth; app.className = 'enter'; countUp(); }
+  else { const t = document.createElement('template'); t.innerHTML = html; const next = document.createElement('main'); next.append(t.content); for (const { name, value } of app.attributes) next.setAttribute(name, value); morph(app, next); }
+  if (f && document.activeElement?.id !== f) { const e = document.getElementById(f); e?.focus(); try { if (sel != null) e.setSelectionRange(sel, sel); } catch { } }
   { const f = app.querySelector('.film [aria-pressed=true]'); if (f) { const p = f.parentElement; p.scrollLeft = f.offsetLeft - p.offsetLeft - p.clientWidth / 2 + f.offsetWidth / 2; p.scrollTop = f.offsetTop - p.offsetTop - p.clientHeight / 2; } }
   if (fresh && screen === 'game') scrollTo(0, 0);
   tick();
 }
 const go = s => { screen = s; draw(true); scrollTo(0, 0); };
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+/* מספרים שרצים עד הערך הסופי */
+function countUp() {
+  if (calm.matches) return; const list = [...app.querySelectorAll('[data-n]')].filter(e => +e.dataset.n > 0), t0 = performance.now(); if (!list.length) return;
+  const step = t => { const k = Math.min(1, (t - t0) / 700), v = 1 - (1 - k) ** 3; for (const e of list) e.textContent = Math.round(e.dataset.n * v); if (k < 1 && list[0].isConnected) requestAnimationFrame(step); };
+  step(t0); requestAnimationFrame(step);
+}
+/* חגיגה: עלים, גרגירים ומשושים בצבעי הפירות */
+let party = 0;
+function burst(n = 90, y = .35) {
+  if (calm.matches) return; const c = document.getElementById('party'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, me = ++party, C = ['#c21f45', '#50701b', '#5b379f', '#94501a', '#fffaf0', '#ef4b3a'];
+  const bits = Array.from({ length: n }, (_, i) => ({ x: W * (.5 + (Math.random() - .5) * .3), y: H * y, vx: (Math.random() - .5) * W * .022, vy: -Math.random() * H * .024 - 4, r: 5 + Math.random() * 8, a: Math.random() * 6, s: (Math.random() - .5) * .3, c: C[i % C.length], k: i % 3 }));
+  let last = performance.now(); const end = last + 3200;
+  const f = t => { if (me !== party) return; const d = Math.min(3, (t - last) / 16.7); last = t; x.clearRect(0, 0, W, H); if (t > end) return; x.globalAlpha = Math.min(1, (end - t) / 600);
+    for (const b of bits) { b.vy += .32 * d; b.vx *= .985 ** d; b.x += b.vx * d; b.y += b.vy * d; b.a += b.s * d; x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.fillStyle = b.c; x.beginPath(); if (b.k === 0) x.arc(0, 0, b.r * .6, 0, 7); else if (b.k === 1) { x.moveTo(-b.r, 0); x.quadraticCurveTo(0, -b.r, b.r, 0); x.quadraticCurveTo(0, b.r, -b.r, 0); } else for (let i = 0; i < 6; i++) x.lineTo(Math.cos(i * 1.047) * b.r * .7, Math.sin(i * 1.047) * b.r * .7); x.fill(); x.restore(); } requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+const buzz = p => { try { navigator.vibrate?.(p); } catch { } };
+/* המסך לא נכבה באמצע משחק. עובד רק ב-HTTPS */
+let lock = null; const awake = async on => { try { if (on && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if (!on && lock) { await lock.release(); lock = null; } } catch { } };
+document.addEventListener('visibilitychange', () => { if (view && view.phase !== 'ended') awake(true); });
+/* מה שקורה פעם אחת כשנכנסים לשלב חדש */
+function moment(v) {
+  const q = v.q, say = { ready: q && `${count(v)}. ${q.text}`, reveal: q && (v.me?.last?.ok ? 'נכון!' : q.correct != null ? 'התשובה הנכונה: ' + q.options[q.correct] : ''), second: 'סיבוב שני', ended: 'המשחק הסתיים' }[v.phase]; if (say) document.getElementById('say').textContent = say;
+  awake(v.phase !== 'ended');
+  if (v.role === 'player') { if (v.phase === 'reveal' && v.me.last?.ok) { burst(70, .4); buzz([30, 40, 60]); } if (v.phase === 'active') buzz(25); if (v.phase === 'ended' && v.me.place <= 3 && !v.survey) burst(140, .4); }
+  else if (v.phase === 'ended' && !v.survey) { const s = step; setTimeout(() => { if (step === s) { burst(180, .3); beep([[784, 0, .15], [1047, .13, .5]]); } }, calm.matches ? 0 : 2100); }
+}
 let beeped = 0;
 function tick() {
   if (!view?.endsAt || !['ready', 'active'].includes(view.phase)) return;
   const left = Math.max(0, view.endsAt - Date.now() - skew), full = view.phase === 'ready' ? 3500 : view.q.seconds * 1000;
   app.querySelectorAll('[data-clock]').forEach(e => { e.style.width = 100 * Math.min(1, left / full) + '%'; });
-  const s = Math.ceil(left / 1000); if (view.role === 'host' && view.phase === 'active' && s <= 3 && s > 0 && s !== beeped) { beeped = s; beep([[330, 0, .08]]); }
+  const s = Math.ceil(left / 1000), hot = view.phase === 'active' && s <= 5;
+  app.querySelectorAll('[data-secs]').forEach(e => { const t = view.phase === 'ready' ? Math.max(1, Math.min(3, s)) : s; if (e.textContent !== String(t)) { e.textContent = t; if (view.phase === 'ready' || hot) e.animate?.(calm.matches ? [] : [{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1.2)' }); } e.parentElement.classList.toggle('hot', hot); }); if (view.role === 'host' && view.phase === 'active' && s <= 3 && s > 0 && s !== beeped) { beeped = s; beep([[330, 0, .08]]); }
 }
 setInterval(tick, 100);
 
 /* ---------- פעולות ---------- */
-function showSide(s) { side = s; step = ''; hub.sub(s === 'host' ? 'player' : 'host', null); if (s === 'player' && !hub.joined) { view = null; meta.names = hub.settings.names; return go('nick'); } hub.sub(s, onView); }
+const calmDown = () => { party++; const c = document.getElementById('party'); c.width = c.width; };
+function showSide(s) { calmDown(); side = s; step = ''; hub.sub(s === 'host' ? 'player' : 'host', null); if (s === 'player' && !hub.joined) { view = null; meta.names = hub.settings.names; return go('nick'); } hub.sub(s, onView); }
 async function openRoom() {
   const quiz = clone(all()[chosen]); delete quiz.own; delete quiz.id;
   if (DEMO) { hub?.stop(); hub = local(quiz, opts); meta = { join: hub.join, names: opts.names }; return showSide('host'); }
   const r = await call('rooms', { password, quiz, settings: opts }); meta = r; store.set('seat', { ...r, host: true }); conn = remote(r.pin, r.token, onView, gone);
 }
-const leaveAll = () => { conn?.close(); hub?.stop(); conn = hub = view = null; store.set('seat', null); if (location.hash) history.replaceState(null, '', location.pathname); };
+const leaveAll = () => { awake(false); calmDown(); conn?.close(); hub?.stop(); conn = hub = view = null; store.set('seat', null); if (location.hash) history.replaceState(null, '', location.pathname); };
 const swap = (q, type) => { q.type = type; if (type === 'tf') { q.keep = q.options; q.options = ['נכון', 'לא נכון']; q.correct = Math.min(q.correct ?? 0, 1); } else { if (q.keep) { q.options = q.keep; delete q.keep; } while (q.options.length < 4) q.options.push(''); q.correct ??= 0; } };
 const cleanDraft = () => validateQuiz({ title: draft.title, questions: draft.questions.map(q => { const keep = q.options.map((o, i) => i).filter(i => q.options[i].trim()); return { ...q, options: keep.map(i => q.options[i]), correct: q.type === 'tf' ? q.correct : keep.indexOf(q.correct) }; }) });
 const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { toast('ההעתקה נחסמה בדפדפן'); } };
@@ -220,7 +275,7 @@ const move = n => { const l = draft.questions, j = cur + n; [l[cur], l[j]] = [l[
 /* מקטינים את התמונה בדפדפן, כדי שתיטען מהר גם בטלפונים */
 const shrink = async file => { let bmp; try { bmp = await createImageBitmap(file); } catch { throw new Error('לא הצלחנו לפתוח את התמונה'); } for (let size = 960, k = .82; size > 200; size *= .8, k -= .06) { const f = Math.min(1, size / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', Math.max(.5, k)); if (u.length < 150000) return u; } throw new Error('התמונה גדולה מדי'); };
 const DO = {
-  home() { leaveAll(); go('home'); },
+  home() { leaveAll(); go('home'); }, address() { go('address'); },
   async setup() { draft = null; if (!DEMO && !password) return go('login'); leaveAll(); go('setup'); },
   choose(d) { chosen = +d.i; draw(); }, pace(d) { opts.pace = d.v; store.set('opts', opts); draw(); },
   back() { go('edit'); }, async bank() { if (!DEMO) await ask('list'); go('bank'); },
@@ -250,9 +305,10 @@ const DO = {
   fruit(d) { nick.fruit = +d.i; draw(); }, trait(d) { nick.trait = +d.i; draw(); },
   side(d) { showSide(d.v); }, demoNext() { if (view.phase === 'lobby') hub.act('host', 'approveAll'); hub.act('host', 'next', { from: view.step }); },
   next() { act('next', { from: view.step }); }, end() { act('end'); }, lock() { act('lock', { on: !view.locked }); }, approveAll() { act('approveAll'); }, approve(d) { act('approve', { id: d.id }); }, kick(d) { act('kick', { id: d.id }); },
+  async full() { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { toast('הדפדפן חסם מסך מלא'); } },
   sound() { sound = !sound; store.set('sound', sound); draw(); },
   async close() { if (conn) { const c = conn; conn = null; await c.act('close'); c.close(); } leaveAll(); go('setup'); },
-  answer(d) { act('answer', +d.i); },
+  answer(d) { buzz(15); act('answer', +d.i); },
   put(d) { if (!order.length && view.me.answer) order = [...view.me.answer]; order.push(+d.i); if (order.length === view.q.options.length) act('answer', order); draw(); },
   unput(d) { order = (order.length ? order : view.me.answer).filter(x => x !== +d.i); if (!order.length) view.me.answer = null; draw(); },
   leave() { act('leave'); if (hub) { showSide('host'); } },
@@ -263,7 +319,7 @@ const run = async f => { try { await f(); } catch (e) { toast(e.message); if (e.
 app.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) run(() => DO[b.dataset.do](b.dataset)); });
 app.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
-  if (t.id === 'nm') nick.name = t.value; if (t.id === 'pin') joinPin = t.value;
+  if (t.id === 'nm') nick.name = t.value; if (t.id === 'pin') { joinPin = t.value = t.value.replace(/\D/g, ''); if (joinPin.length === 6) run(FORMS.pin); }
   if (d.pick) { pickq[d.pick] = d.pick === 'count' ? +t.value : t.value; return keepPick(); }
   if (d.opt) { if (d.opt === 'free') opts.names = t.checked ? 'free' : 'list'; else opts[d.opt] = t.checked; store.set('opts', opts); }
   if (draft && d.f === 'title') draft.title = t.value;
@@ -272,9 +328,15 @@ app.addEventListener('input', e => {
   if (draft) stash();
 });
 const FORMS = {
+  async address() {
+    let a = document.getElementById('sv').value.trim().replace(/[\s/]+$/, '').replace(/#.*$/, ''); const old = server;
+    if (!/^https?:\/\//i.test(a)) a = (/^(localhost|\d+\.\d+\.\d+\.\d+|[^.]+\.local)(:\d+)?$/i.test(a) ? 'http://' : 'https://') + a;
+    try { server = new URL(a).origin; const h = await fetch(server + '/healthz').then(r => r.json()); if (!h.ok) throw 0; } catch { server = old; throw new Error('לא מצאנו משחק בכתובת הזאת. בדקו שאתם באותה רשת Wi-Fi'); }
+    store.set('server', server); go('home');
+  },
   async pin() { const p = joinPin.replace(/\D/g, ''); meta = await call('rooms/' + p); joinPin = p; go('nick'); },
   async join() { const d = { fruit: nick.fruit, trait: nick.trait, name: nick.name }; if (hub) { hub.joinMe(d); return showSide('player'); } const r = await call(`rooms/${joinPin}/join`, d); store.set('seat', { pin: joinPin, token: r.token }); conn = remote(joinPin, r.token, onView, gone); },
-  async login() { const p = document.getElementById('pw').value; const h = await call('host', { password: p }); quizzes = h.quizzes; library = h.mine || []; password = p; for (const q of store.get('quizzes', []).reverse()) await saveQuiz({ title: q.title, questions: q.questions }); store.set('quizzes', null); go('setup'); },
+  async login() { const p = document.getElementById('pw').value; const h = await call('host', { password: p }); quizzes = h.quizzes; library = h.mine || []; password = p; if (!APP) { for (const q of store.get('quizzes', []).reverse()) await saveQuiz({ title: q.title, questions: q.questions }); store.set('quizzes', null); } go('setup'); },
   async paste() { let j; try { j = JSON.parse(document.getElementById('js').value); } catch { throw new Error('הטקסט הזה הוא לא חידון שהועתק מכאן'); } await saveQuiz(validateQuiz(j)); chosen = 0; go('setup'); }
 };
 app.addEventListener('submit', e => { e.preventDefault(); run(() => FORMS[e.target.dataset.form]()); });
@@ -285,7 +347,7 @@ const start = () => {
   const h = location.hash.slice(1), seat = DEMO ? null : store.get('seat');
   if (seat && (!/^\d{6}$/.test(h) || h === seat.pin)) { meta = seat; conn = remote(seat.pin, seat.token, onView, gone); draw(true); }
   else if (!DEMO && /^\d{6}$/.test(h)) { joinPin = h; draw(true); run(FORMS.pin); }
-  else go(!DEMO && h === 'host' ? 'login' : 'home');
+  else go(!DEMO && h === 'host' ? 'login' : APP && !DEMO && !server ? 'address' : 'home');
 };
 start();
 }

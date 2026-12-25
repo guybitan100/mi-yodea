@@ -1,0 +1,24 @@
+{
+  "name": "mi-yodea-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "האפליקציות של מי יודע? לאייפון ולאנדרואיד",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "www": "node build-www.js",
+    "android": "npm run www && (test -d android || npx cap add android) && npm run icons && node native.js && npx cap sync android",
+    "ios": "npm run www && (test -d ios || npx cap add ios) && npm run icons && node native.js && npx cap sync ios",
+    "icons": "npx capacitor-assets generate --iconBackgroundColor '#ffc42e' --splashBackgroundColor '#ffc42e' --iconBackgroundColorDark '#ffc42e' --splashBackgroundColorDark '#ffc42e'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@fontsource/karantina": "^5.0.0",
+    "@fontsource/rubik": "^5.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0"
+  }
+}
