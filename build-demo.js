@@ -4,7 +4,7 @@ const fs = require('fs'), r = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
 const js = s => '<script>' + s.replace(/<\/script/g, '<\\/script') + '</script>';
 let h = r('public/index.html').replace('<title>מי יודע?</title>', '<title>מי יודע?</title>\n<meta name="claude:search" content="משחק חידון חי בעברית לבית ולמשפחה, בסגנון חידון עם קוד חדר. בהדגמה עוברים בין מסך המארח לטלפון של המשתתף ומשחקים מול משתתפים ממוחשבים. עיצוב צהוב עם דמויות פירות מצוירות. Hebrew live quiz game, trivia, buzzer.">')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + r('public/style.css') + '</style>')
-  .replace(/<script src="(\w+\.js)"><\/script>/g, (_, f) => (f === 'app.js' ? js('window.DEMO_BANK=' + JSON.stringify(JSON.parse(r('bank.json')).map((q, i) => ({ id: 'q' + i, ...q }))).replace(/</g, '\\u003c')) : '') + js(r('public/' + f)));
+  .replace(/<script src="(\w+\.js)"><\/script>/g, (_, f) => (f === 'app.js' ? js((process.argv[3] ? `window.MI_SITE=${JSON.stringify(process.argv[3])};` : '') + 'window.DEMO_BANK=' + JSON.stringify(JSON.parse(r('bank.json')).map((q, i) => ({ id: 'q' + i, ...q }))).replace(/</g, '\\u003c')) : '') + js(r('public/' + f)));
 const url = process.argv[3];
 h = h.replace('<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icon.png">\n<link rel="manifest" href="app.webmanifest">', () => `<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(r('public/icon.svg')).toString('base64')}">` + (url ? `
 <link rel="apple-touch-icon" href="icon.png">

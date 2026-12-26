@@ -9,6 +9,10 @@
   const TRAITS = ['מהיר', 'סקרן', 'שמח', 'חכם', 'אמיץ', 'נחמד', 'זריז', 'מתוק', 'רענן', 'חרוץ', 'עליז', 'נבון', 'יצירתי', 'חייכן'];
   const TYPES = ['choice', 'tf', 'multi', 'order', 'typed', 'number', 'poll'];
   const THEMES = ['sun', 'sea', 'mint', 'rose'], TEAMS = ['הרימונים', 'התמרים', 'הזיתים', 'הענבים'], EMOTES = ['👏', '😂', '🤯', '❤️'];
+  /* מצבי משחק. בהישרדות ובמסע משותף אין קבוצות */
+  const MODES = ['classic', 'survive', 'together', 'treasure', 'sure'], LIVES = 3;
+  const SURE = [[.5, 0], [1, .3], [1.5, .8]]; // מנחש, די בטוח, בטוח: [כמה מרוויחים, כמה מפסידים] מתוך הניקוד של השאלה
+  const CHESTS = [['plus', .1], ['plus', .3], ['plus', .3], ['plus', .5], ['double', 1], ['gift', .3]];
   const near = (a, b) => { // האם ההבדל הוא אות אחת: הוספה, השמטה או החלפה
     if (Math.abs(a.length - b.length) > 1) return false;
     let i = 0; while (i < a.length && a[i] === b[i]) i++;
@@ -83,7 +87,9 @@
       this.quiz = validateQuiz(opts.quiz);
       this.settings = { approve: opts.approve !== false, names: opts.names === 'free' ? 'free' : 'list',
         pace: PACES.includes(opts.pace) ? opts.pace : 'calm', board: opts.board === true, second: opts.second !== false,
-        teams: [2, 3, 4].includes(opts.teams) ? opts.teams : 0, shuffle: opts.shuffle === true, emotes: opts.emotes !== false, theme: THEMES.includes(opts.theme) ? opts.theme : 'sun' };
+        teams: [2, 3, 4].includes(opts.teams) ? opts.teams : 0, shuffle: opts.shuffle === true, emotes: opts.emotes !== false, theme: THEMES.includes(opts.theme) ? opts.theme : 'sun', mode: MODES.includes(opts.mode) ? opts.mode : 'classic' };
+      const s = this.settings; if (s.mode === 'survive' || s.mode === 'together') s.teams = 0; if (s.mode === 'survive') s.second = false; if (s.mode === 'together') s.board = false;
+      this.max = Math.min(MAX_PLAYERS, opts.max || MAX_PLAYERS);
       this.pin = opts.pin; this.imageUrl = opts.imageUrl;
       this.now = opts.now || Date.now;
       this.rand = opts.rand || Math.random;
@@ -100,7 +106,7 @@
     again() {
       if (this.phase !== 'ended') return;
       this.phase = 'lobby'; this.index = -1; this.report = []; this.over = false; this.deal();
-      for (const p of this.players.values()) Object.assign(p, { score: 0, right: 0, answer: null, last: null, missed: new Set(), fixed: 0, streak: 0, marks: [] });
+      for (const p of this.players.values()) Object.assign(p, { score: 0, right: 0, answer: null, last: null, missed: new Set(), fixed: 0, streak: 0, marks: [], lives: LIVES, sure: 0, chest: null });
     }
     get q() { return this.quiz.questions[this.queue[this.index]]; }
     get isSecond() { return this.index >= this.first; }
@@ -115,7 +121,7 @@
       if (this.phase === 'ended') fail('ended', 'המשחק כבר נגמר');
       if (this.locked) fail('locked', 'החדר נעול. בקשו מהמארח לפתוח אותו');
       const live = [...this.players.values()].filter(p => p.status !== 'out');
-      if (live.length >= MAX_PLAYERS) fail('full', 'החדר מלא');
+      if (live.length >= this.max) fail('full', 'החדר מלא');
       if (!Number.isInteger(fruit) || !FRUITS[fruit]) fail('bad_name', 'בחרו דמות');
       let label;
       if (this.settings.names === 'free') {
@@ -129,6 +135,7 @@
       const p = {
         id: 'p' + (++this.seq), name: label, fruit, status: this.settings.approve ? 'wait' : 'in',
         connected: true, score: 0, right: 0, answer: null, last: null, missed: new Set(), fixed: 0, streak: 0, marks: [], emoted: 0,
+        lives: this.phase === 'lobby' ? LIVES : 1, sure: 0, chest: null, // מי שמצטרף באמצע הישרדות מתחיל עם לב אחד
         team: this.settings.teams ? this.smallTeam(live) : null
       };
       this.players.set(p.id, p); this.changed();
@@ -174,6 +181,7 @@
     /* from מונע דילוג כפול כשלוחצים פעמיים מהר */
     next(from) {
       if (from && from !== this.phase + this.index) return;
+      if (this.phase === 'reveal') this.openChests();
       if (this.phase === 'lobby') {
         if (!this.active().length) fail('empty', 'צריך לפחות משתתף אחד מאושר');
         return this.openQuestion();
@@ -196,7 +204,7 @@
     }
     openQuestion() {
       this.index++; this.phase = 'ready';
-      for (const p of this.players.values()) { p.answer = null; p.last = null; }
+      for (const p of this.players.values()) { p.answer = null; p.last = null; p.sure = 0; p.chest = null; }
       this.shown = this.q.options.map((_, i) => i);
       if (this.settings.shuffle && ['choice', 'multi'].includes(this.q.type)) this.mix(this.shown);
       else if (this.q.type === 'order' || (this.isSecond && ['choice', 'multi'].includes(this.q.type))) {
@@ -238,6 +246,28 @@
       p.took = this.now() - this.startsAt;
       this.changed(id); this.maybeClose();
     }
+    /* כמה בטוחים בתשובה. אפשר לשנות עד שהשאלה נסגרת */
+    setSure(id, level) {
+      const p = this.players.get(id);
+      if (this.settings.mode !== 'sure' || !p || p.status !== 'in' || this.phase !== 'active' || this.q.type === 'poll' || !SURE[level] || !Number.isInteger(level)) return;
+      p.sure = level; this.changed(id);
+    }
+    deal3() { return this.mix([...CHESTS]).slice(0, 3); }
+    pickChest(id, i) {
+      const p = this.players.get(id); if (this.phase !== 'reveal' || !p?.chest || p.chest.pick !== null || !Number.isInteger(i) || !p.chest.box[i]) return;
+      this.openChest(p, i); this.changed();
+    }
+    openChest(p, i) {
+      const c = p.chest, [kind, part] = c.box[i]; c.pick = i; c.got = kind === 'double' ? p.last.gain : Math.round(c.full * part); p.score += c.got;
+      if (kind === 'gift') { const to = this.active().filter(x => x !== p).sort((a, b) => a.score - b.score)[0]; if (to) { to.score += c.got; to.present = { n: c.got, at: this.index }; c.to = to.name; } }
+    }
+    /* מי שלא בחר תיבה מקבל את הראשונה, כדי שלא יפסיד בגלל שהמארח המשיך */
+    openChests() { for (const p of this.active()) if (p.chest && p.chest.pick === null) this.openChest(p, 0); }
+    /* מסע משותף: כוכב על כל שאלה שלפחות חצי מהמשתתפים ידעו. שאלה שפספסנו יכולה לזכות בכוכב בסיבוב השני */
+    quest() {
+      const won = new Set(this.report.filter(r => r.type !== 'poll' && r.of && r.right * 2 >= r.of).map(r => r.q)), all = this.quiz.questions.filter(q => q.type !== 'poll').length;
+      return { stars: won.size, all, target: Math.ceil(all * .7) };
+    }
     /* כשכולם ענו נשארות 3 שניות לשנות דעה, ואז התשובה נחשפת */
     maybeClose() {
       if (this.phase !== 'active' || this.settling || this.settings.pace === 'open') return;
@@ -268,8 +298,13 @@
           if (ok && q.type !== 'poll') gain = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / (q.seconds * 1000)) / 2)) : full;
           if (q.type === 'poll') ok = false;
         }
+        const mode = this.settings.mode, scored = q.type !== 'poll'; let lost = 0, back = false; p.was = { lives: p.lives, score: p.score };
+        if (mode === 'sure' && scored && a !== null) { const [win, lose] = SURE[p.sure]; if (ok) gain = Math.round(gain * win); else if (!gain) { lost = Math.min(p.score, Math.round(full * lose)); p.score -= lost; } }
         p.before = p.streak; if (ok) { right++; this.credit(p); } else if (q.type !== 'poll') { p.streak = 0; if (!this.isSecond) p.missed.add(this.queue[this.index]); }
         p.score += gain; p.last = { ok: q.type === 'poll' ? null : ok, gain, answered: a !== null, ...(close && { close }), ...(p.streak > 1 && { streak: p.streak }) };
+        if (mode === 'survive' && scored) { if (!ok && !gain && p.lives > 0) p.lives--; else if (ok && !p.lives && p.streak >= 2) { p.lives = 1; back = true; } Object.assign(p.last, { heart: p.was.lives > p.lives, back }); }
+        if (lost) p.last.lost = lost;
+        if (mode === 'treasure' && ok && scored) p.chest = { box: this.deal3(), pick: null, got: 0, full };
         p.marks[this.index] = q.type === 'poll' ? null : ok;
       }
       this.best = Number.isFinite(best) ? here.find(p => p.answer !== null && Math.abs(p.answer - q.correct) === best)?.answer : null;
@@ -288,12 +323,15 @@
       if (!['reveal', 'board'].includes(this.phase) || this.q.type !== 'typed' || typeof text !== 'string' || !plain(text)) return;
       const full = (this.isSecond ? SECOND_POINTS : POINTS) * (this.q.points || 1), k = plain(text);
       for (const p of this.active()) if (p.answer !== null && !p.last.ok && plain(p.answer) === k) {
-        p.streak = p.before; this.credit(p); p.score += full; p.last = { ok: true, gain: full, answered: true }; p.marks[this.index] = true;
+        const mode = this.settings.mode, gain = mode === 'sure' ? Math.round(full * SURE[p.sure][0]) : full;
+        p.streak = p.before; this.credit(p); p.score += gain + (p.last.lost || 0); p.last = { ok: true, gain, answered: true };
+        if (mode === 'survive') p.lives = p.was.lives || (p.streak >= 2 ? 1 : 0);
+        if (mode === 'treasure' && this.phase === 'reveal') p.chest = { box: this.deal3(), pick: null, got: 0, full }; p.marks[this.index] = true;
         if (!this.isSecond) p.missed.delete(this.queue[this.index]); this.rightCount++; this.report[this.report.length - 1].right++;
       }
       this.changed();
     }
-    finish() { this.stop(); this.phase = 'ended'; this.changed(); }
+    finish() { if (this.phase === 'reveal') this.openChests(); this.stop(); this.phase = 'ended'; this.changed(); }
     /* יעד משותף: אחוז התשובות הנכונות של כל הכיתה עד עכשיו */
     goal() {
       const sum = list => { const of = list.reduce((n, r) => n + r.of, 0); return of ? Math.round(100 * list.reduce((n, r) => n + r.right, 0) / of) : null; };
@@ -304,8 +342,9 @@
     /* תמונה זמינה רק אחרי שהשאלה שלה נפתחה */
     image(i) { return this.queue.slice(0, this.index + 1).includes(i) ? this.quiz.questions[i].image : undefined; }
     ranking() {
-      const list = this.active().sort((a, b) => b.score - a.score); let place = 0, prev = null;
-      return list.map((p, i) => { if (p.score !== prev) { place = i + 1; prev = p.score; } return { p, place }; });
+      const live = this.settings.mode === 'survive', key = p => (live ? p.lives * 1e12 : 0) + p.score; // בהישרדות קודם הלבבות ואז הניקוד
+      const list = this.active().sort((a, b) => key(b) - key(a)); let place = 0, prev = null;
+      return list.map((p, i) => { if (key(p) !== prev) { place = i + 1; prev = key(p); } return { p, place }; });
     }
 
     /* מה כל צד רשאי לראות. התשובה הנכונה נשלחת רק אחרי שהזמן נגמר. */
@@ -331,17 +370,21 @@
       }
       const rank = this.ranking();
       if (this.settings.teams && (this.phase === 'board' || this.phase === 'ended')) v.teams = this.teams();
+      const mode = this.settings.mode; if (mode === 'together') v.quest = this.quest();
       if (remote) v.remote = true;
       if (role === 'host') {
-        v.players = [...this.players.values()].filter(p => p.status !== 'out').map(p => ({ id: p.id, name: p.name, fruit: p.fruit, status: p.status, connected: p.connected, answered: p.answer !== null, team: p.team }));
+        v.players = [...this.players.values()].filter(p => p.status !== 'out').map(p => ({ id: p.id, name: p.name, fruit: p.fruit, status: p.status, connected: p.connected, answered: p.answer !== null, team: p.team, ...(mode === 'survive' && { lives: p.lives }), ...(mode === 'treasure' && p.chest && { chest: p.chest.pick === null ? 0 : 1 }) }));
         if (this.phase === 'second') v.again = this.queue.slice(this.first).map(i => this.quiz.questions[i].text);
-        if (this.phase === 'board' || this.phase === 'ended') v.board = rank.slice(0, 5).map(({ p, place }) => ({ name: p.name, fruit: p.fruit, score: p.score, place, gain: p.last ? p.last.gain : 0 }));
-        if (this.phase === 'ended') { v.report = this.report; v.results = rank.map(({ p, place }) => ({ name: p.name, place, score: p.score, right: p.right, fixed: p.fixed, team: p.team, marks: this.report.map((_, i) => p.marks[i] ?? null) })); }
+        if (this.phase === 'board' || this.phase === 'ended') v.board = rank.slice(0, 5).map(({ p, place }) => ({ name: p.name, fruit: p.fruit, score: p.score, place, gain: p.last ? p.last.gain : 0, ...(mode === 'survive' && { lives: p.lives }) }));
+        if (this.phase === 'ended') { v.report = this.report; v.results = rank.map(({ p, place }) => ({ name: p.name, place, score: p.score, right: p.right, fixed: p.fixed, team: p.team, ...(mode === 'survive' && { lives: p.lives }), marks: this.report.map((_, i) => p.marks[i] ?? null) })); }
       } else {
         const p = this.players.get(id);
         if (!p || p.status === 'out') return { role, phase: 'out' };
         const at = rank.findIndex(r => r.p === p);
         v.me = { name: p.name, fruit: p.fruit, status: p.status, team: p.team === null ? null : TEAMS[p.team], teamIndex: p.team, answered: p.answer !== null, answer: p.answer === null || (q && (q.type === 'typed' || q.type === 'number')) ? p.answer : Array.isArray(p.answer) ? p.answer.map(x => this.shown.indexOf(x)) : this.shown.indexOf(p.answer) };
+        if (mode === 'survive') v.me.lives = p.lives; if (mode === 'sure') v.me.sure = p.sure;
+        if (done && p.chest) v.me.chest = p.chest.pick === null ? { pick: null } : { pick: p.chest.pick, got: p.chest.got, to: p.chest.to, box: p.chest.box.map(([kind, part]) => ({ kind, n: Math.round(p.chest.full * part) })) };
+        if (done && p.present?.at === this.index) v.me.present = p.present.n;
         if (done || this.phase === 'ended') {
           Object.assign(v.me, { score: p.score, right: p.right, fixed: p.fixed, last: p.last });
           if (at >= 0) { v.me.place = rank[at].place; const up = rank.slice(0, at).reverse().find(r => r.p.score > p.score); v.me.gap = up ? up.p.score - p.score : 0; }
@@ -349,6 +392,17 @@
       }
       return v;
     }
+    /* שמירת חדר במכשיר של המארח, כדי שרענון של הדף לא ימחק משחק. שאלה פתוחה נפתחת מחדש */
+    dump() {
+      const { quiz, settings, pin, seq, phase, index, locked, over, report, queue, first, shown, counts, rightCount, answered, best } = this;
+      return { quiz, settings, pin, seq, phase, index, locked, over, report, queue, first, shown, counts, rightCount, answered, best, players: [...this.players.values()].map(p => ({ ...p, missed: [...p.missed] })) };
+    }
+    static load(s, opts) {
+      const r = new Room({ ...opts, ...s.settings, quiz: s.quiz, pin: s.pin }), { quiz, settings, players, ...rest } = s; Object.assign(r, rest);
+      r.players = new Map(players.map(p => [p.id, { ...p, missed: new Set(p.missed), connected: false, emoted: 0 }]));
+      if (r.phase === 'ready' || r.phase === 'active') { r.index--; r.openQuestion(); }
+      return r;
+    }
   }
-  return { Room, GameError, validateQuiz, matches, FRUITS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { Room, MODES, LIVES, GameError, validateQuiz, matches, FRUITS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

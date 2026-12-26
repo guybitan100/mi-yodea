@@ -5,13 +5,13 @@
 
 משחק חידון חי בעברית לבית, למשפחה ולחברה. בונים שאלות משלכם, או בוחרים תורה, חשבון ואנגלית. המנהל פותח חדר על מסך גדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה.
 
-**[לשחק בהדגמה](https://guybitan100.github.io/mi-yodea/)** · **[המדריך המלא, PDF](docs/mi-yodea-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/mi-yodea/releases/tag/android-test)
+**[לשחק עכשיו, בלי התקנה](https://guybitan100.github.io/mi-yodea/)** · **[המדריך המלא, PDF](docs/mi-yodea-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/mi-yodea/releases/tag/android-test)
 
 ![מסך הבית](docs/og.png)
 
-**English:** a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Zero npm dependencies on the server. Run `./home/start.sh` with Docker, or `node server.js`.
+**English:** a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`.
 
-## התחלה מהירה
+## שרת ביתי
 
 עם Docker, על שרת ביתי:
 
@@ -34,6 +34,24 @@ cd mi-yodea
 | בניית חידון | מאגר השאלות |
 | --- | --- |
 | ![יוצר החידונים](docs/builder.jpg) | ![מאגר](docs/bank.jpg) |
+
+## משחקים מיד, בלי להתקין
+
+פותחים את **https://guybitan100.github.io/mi-yodea/**, לוחצים "פתיחת משחק", ושאר המשפחה סורקת את הקוד. אין הרשמה ואין שרת.
+
+הדפדפן של המנהל מריץ את המשחק, והטלפונים מתחברים אליו ישירות ב-WebRTC מוצפן. עד 40 משתתפים. הדף של המנהל צריך להישאר פתוח. אם הוא נסגר או מתרענן, פותחים אותו שוב והמשחק ממשיך.
+
+שרת ביתי עם Docker הוא אפשרות נוספת. הוא מתאים למי שרוצה לשמור חידונים במקום אחד לכל המכשירים, לכתוב שאלות עם AI, או לארח עד 150 משתתפים.
+
+## מצבי משחק
+
+| מצב | מה קורה |
+| --- | --- |
+| קלאסי | צוברים נקודות |
+| הישרדות | 3 לבבות. טעות מורידה לב, ושתי תשובות נכונות ברצף מחזירות אותו. אף אחד לא יוצא מהמשחק |
+| מסע משותף | כולם יחד. כוכב על כל שאלה שלפחות חצי ידעו, והיעד הוא 70% מהשאלות |
+| תיבות אוצר | מי שידע בוחר תיבה: תוספת, הכפלה, או מתנה גם למי שאחרון |
+| כמה בטוחים? | בוחרים מנחש, די בטוח או בטוח. יותר ביטחון, יותר רווח ויותר סיכון |
 
 ## מה יש בו
 
@@ -73,7 +91,9 @@ cd mi-yodea
 
 ## פרטיות
 
-שמות, תשובות וניקוד קיימים רק בזיכרון, ונמחקים 10 דקות אחרי הסיום או אחרי שעתיים בלי פעילות. לדיסק נשמרים החידונים, המאגר וסיכום לכל שאלה מהמאגר: כמה ענו נכון מתוך כמה. ל-API של Claude נשלחים רק רמה, נושא, פרשה, ושאלות עם התשובות וההסברים שלהן. הגופן נטען מ-Google Fonts. כדי להימנע מזה מוחקים את שורת הגופן מ-`public/index.html`.
+**במשחק מהאתר** השאלות, הכינויים והתשובות עוברים מוצפנים בין הדפדפנים, ישירות או דרך שרת ממסר (TURN) של PeerJS. PeerJS ושרת ה-STUN של גוגל רואים קוד חדר וכתובות רשת. המשחק הפתוח נשמר בדפדפן של המנהל כדי לשרוד רענון, ונמחק בסגירה. להחלפת שירות ההיכרות: `HOST` ו-`ICE` ב-`public/net.js`.
+
+**בשרת ביתי** שמות, תשובות וניקוד קיימים רק בזיכרון, ונמחקים 10 דקות אחרי הסיום או אחרי שעתיים בלי פעילות. לדיסק נשמרים החידונים, המאגר וסיכום לכל שאלה מהמאגר: כמה ענו נכון מתוך כמה. ל-API של Claude נשלחים רק רמה, נושא, פרשה, ושאלות עם התשובות וההסברים שלהן. הגופן נטען מ-Google Fonts. כדי להימנע מזה מוחקים את שורת הגופן מ-`public/index.html`.
 
 ## הוספת שאלות למאגר
 
@@ -111,10 +131,11 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `home/`, `mobile/`, `docs/` | שרת ביתי, אפליקציות, והמדריך |
 
 ```
-npm test                                   # 34 בדיקות
+npm test                                   # 40 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html
+python3 e2e/e2e_net.py .                   # משחק בלי שרת בין דפדפנים נפרדים, וכל מצבי המשחק
 python3 e2e/e2e_v2.py . demo.html          # כל הסוגים, קבוצות, שלט ודוח
 python3 docs/build.py                      # בניית ה-PDF, דורש Playwright ו-pypdf
 ```

@@ -252,3 +252,14 @@ h3{margin:10px 0 0;font-size:18px}
 .kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}.kinds button{background:var(--paper);text-align:start;padding:14px 18px}.kinds b{display:block;font-size:19px}.kinds small{font-weight:400}
 .teams .num{font-size:20px;line-height:1}
 .home .in>h1{width:auto}
+
+/* מצבי משחק ושלט */
+.kinds button[aria-pressed=true]{background:var(--ink);color:#fff}
+.hearts{color:var(--c0);font-size:24px;letter-spacing:2px;white-space:nowrap}.hearts i{opacity:.22;font-style:normal;color:var(--ink)}
+.sure button{padding:8px 6px}.sure small{font-size:12.5px}
+.chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.chests>*{min-height:104px;border-radius:14px 14px 20px 20px;background:var(--c1);color:#fff;font-size:24px;font-weight:800;display:grid;place-items:center;border-top:18px solid var(--ink)}.chests button{font-size:44px}.chests div{opacity:.45}.chests div.on{opacity:1;background:var(--c2);transform:scale(1.05)}
+.stars{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.stars b{font-size:38px;line-height:1.1;color:var(--ink);opacity:.18}.stars b.on{opacity:1;color:var(--c0)}.stars b.aim{border-bottom:5px solid var(--ink)}
+.modeline{display:grid}.modeline span{font-size:16px}
+.padqr{position:fixed;inset:0;z-index:6;background:#2a1420cc;display:grid;place-items:center}.padqr>div{background:var(--paper);border-radius:24px;padding:26px;display:grid;gap:12px;justify-items:center;text-align:center;max-width:400px}.padqr svg{width:250px;height:250px}
+.podium .hearts{display:block;color:inherit}
+.hearts{font-style:normal}.dock .small{background:#ffffff26;color:#fff}

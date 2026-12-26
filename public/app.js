@@ -2,6 +2,8 @@
 {
 const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz } = Engine, { fruit, mark } = Sprites;
 const DEMO = !!window.DEMO_BANK, APP = !!window.APP; // APP: רץ בתוך האפליקציה לטלפון
+/* באתר ובאפליקציה המשחק רץ בדפדפן של המארח, בלי שרת. בדף הדגמה בודד משחקים רק מול המחשב */
+const P2P = DEMO && !!window.MI_SITE && !!window.RTCPeerConnection, pics = {};
 if (APP) document.documentElement.classList.add('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mi:' + k)) ?? d; } catch { return d; } }, set(k, v) { try { v === null ? localStorage.removeItem('mi:' + k) : localStorage.setItem('mi:' + k, JSON.stringify(v)); } catch { } } };
@@ -27,7 +29,7 @@ setInterval(() => {
 /* ---------- חיבור: שרת אמיתי או הדגמה בתוך הדף ---------- */
 /* באתר השרת הוא אותה כתובת. באפליקציה המשתמש כותב את הכתובת פעם אחת */
 let server = APP && !DEMO ? store.get('server', window.APP_SERVER || '') : '';
-const pic = u => u.startsWith('/api/') ? server + u : u;
+const pic = u => u.startsWith('img:') ? pics[u.slice(4)] || '' : u.startsWith('/api/') ? server + u : u;
 const call = async (path, data) => {
   let r; try { r = await fetch(server + '/api/' + path, data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) }); } catch { throw new Error('אין חיבור לשרת'); }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'משהו השתבש'), { status: r.status }); return j;
@@ -52,21 +54,79 @@ function remote(pin, token, onView, onGone, pad) {
   open();
   return { act: (action, data) => call(`rooms/${pin}/act`, { token, action, data }).catch(e => toast(e.message)), close: () => { over = true; es.close(); } };
 }
+/* המארח באתר: החדר חי בדף הזה, וכל טלפון הוא קישור ישיר אליו */
+async function hostHere(quiz, settings, snap) {
+  const tokens = new Map(snap?.tokens), links = new Set(), id = snap?.id || Net.code(16); let pin = snap?.room.pin, room, net, key = null, over = false, saving;
+  const save = () => { clearTimeout(saving); saving = setTimeout(() => { if (!over) store.set('room', { at: Date.now(), id, tokens: [...tokens], room: room.dump() }); }, 250); };
+  const tell = (l, only) => {
+    if (!l.pad && (!l.pid || only && l.pid !== only)) return; const v = room.view(l.pad ? 'remote' : 'player', l.pid), i = v.q?.image?.slice(4);
+    if (i && !l.seen.has(i)) { l.seen.add(i); l.send({ img: i, data: room.image(+i) }); } l.send({ view: v });
+  };
+  const push = only => { if (over) return; const v = room.view('host'), i = v.q?.image?.slice(4); if (i) pics[i] = room.image(+i); onView(v); for (const l of links) tell(l, only); save(); };
+  const hooks = { onChange: (_, only) => room && push(only), onEmote: fly, imageUrl: i => 'img:' + i, max: 40 };
+  const op = {
+    info: () => ({ names: room.settings.names, taken: room.settings.names === 'list' ? [...room.players.values()].filter(p => p.status !== 'out').map(p => p.name) : [] }),
+    join(l, m) { if (l.pid || l.pad) throw new Error('כבר נכנסתם'); const p = room.join(m.d || {}), t = Net.code(24); tokens.set(t, p.id); l.pid = p.id; return { token: t }; },
+    resume(l, m) { const who = tokens.get(m.token); if (!who) return { gone: true }; if (who === 'pad') l.pad = true; else { l.pid = who; room.setConnected(who, true); } return {}; },
+    /* קישור השלט חד פעמי: מי שסרק ראשון מקבל אותו, והוא מתבטל */
+    pad(l, m) { if (!key || m.key !== key) throw new Error('הקישור לשלט כבר לא בתוקף. פתחו אותו שוב במסך הגדול'); key = null; l.pad = true; padUrl = ''; const t = Net.code(24); tokens.set(t, 'pad'); draw(); return { token: t }; },
+    act(l, m) {
+      if (l.pad) room.host(m.action, m.data || {});
+      else if (l.pid && Object.hasOwn(PLAY, m.action)) PLAY[m.action](room, l.pid, m.data); else throw new Error('רק המארח יכול לעשות את זה'); return {};
+    }
+  };
+  const peer = l => {
+    links.add(l); l.seen = new Set(); let n = 0, since = Date.now();
+    l.onMsg = m => { // מכשיר ששולח יותר מ-40 הודעות בשנייה נותק
+      if (Date.now() - since > 1000) { since = Date.now(); n = 0; } if (++n > 40) return l.close();
+      let r; try { if (!Object.hasOwn(op, m.op)) return; r = op[m.op](l, m); } catch (e) { r = { err: e.code || e instanceof Engine.GameError || /[א-ת]/.test(e.message) ? e.message : 'משהו השתבש' }; }
+      l.send({ re: m.n, ...r }); if (m.op !== 'act' && m.op !== 'info') tell(l);
+    };
+    l.onClose = () => { links.delete(l); if (!over && l.pid && ![...links].some(x => x.pid === l.pid)) room.setConnected(l.pid, false); };
+  };
+  for (let i = 0; !net; i++) {
+    if (!snap) pin = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+    try { net = await Net.host(pin, id, { peer, lost: () => toast('קוד החדר נתפס. מי שכבר בפנים ממשיך, ואי אפשר לצרף חדשים') }); } catch (e) { if (!e.taken || i > (snap ? 2 : 5)) throw e.taken ? new Error('החדר פתוח בחלון אחר') : e; if (snap) await new Promise(r => setTimeout(r, 1500)); }
+  }
+  room = snap ? Engine.Room.load(snap.room, hooks) : new Engine.Room({ quiz, pin, ...settings, ...hooks });
+  const close = () => { if (over) return; over = true; clearTimeout(saving); store.set('room', null); room.stop(); for (const l of links) l.send({ gone: true }); setTimeout(() => net.close(), 400); padUrl = ''; };
+  return { pin, start: push, close, pad() { key = Net.code(10); return `${SITE}/#${pin}-${key}`; }, act(a, d) { if (a === 'close') return close(); try { room.host(a, d); } catch (e) { toast(e.message); } } };
+}
+const SITE = (window.MI_SITE || '').replace(/\/+$/, '');
+const PLAY = { answer: (r, p, d) => r.answer(p, d), leave: (r, p) => r.leave(p), emote: (r, p, d) => r.emote(p, d), sure: (r, p, d) => r.setSure(p, d), chest: (r, p, d) => r.pickChest(p, d) };
+/* הטלפון: קישור אחד למארח, שמתחבר מחדש לבד */
+async function guest(pin, token) {
+  let link, over = false, n = 0, tries = 0; const waits = new Map();
+  const req = m => new Promise((ok, no) => { const id = ++n; waits.set(id, [ok, no]); link?.send({ ...m, n: id }); setTimeout(() => waits.delete(id) && no(new Error('המארח לא ענה. נסו שוב')), 8000); });
+  const gones = () => { if (over) return; me.close(); onGoneNow(); }, onGoneNow = () => gone();
+  const connect = async () => {
+    link = await Net.join(pin); if (over) return link.close();
+    link.onMsg = m => {
+      if (m.gone) return gones(); if (m.img != null && /^data:image\/(jpeg|png|webp);base64,/.test(m.data)) pics[m.img] = m.data;
+      if (m.view) onView(m.view); const w = waits.get(m.re); if (w) { waits.delete(m.re); m.err ? w[1](new Error(m.err)) : w[0](m); }
+    };
+    link.onClose = () => { if (!over && !leaving && me.token) { toast('החיבור נקטע. מתחברים מחדש'); again(); } };
+  };
+  const again = async () => { if (over) return; try { await connect(); await req({ op: 'resume', token: me.token }); tries = 0; } catch { if (!over && ++tries > 25) return gones(); setTimeout(again, 2000); } };
+  const me = { token, req, act: (action, data) => req({ op: 'act', action, data }).catch(e => over || toast(e.message)), close() { over = true; link?.close(); } };
+  if (token) again(); else await connect();
+  return me;
+}
 /* בהדגמה רצים על אותו מנוע מארח, משתתף אחד אמיתי ושישה משתתפים ממוחשבים */
 function local(quiz, settings) {
   const bots = []; let me = null, seen = ''; const subs = { host: null, player: null };
   const room = new Engine.Room({ quiz, pin: '482910', ...settings, onChange: () => { bot(); push(); }, onEmote: e => subs.host && fly(e) });
   const push = () => { subs.host?.(room.view('host')); if (me) subs.player?.(room.view('player', me)); };
-  const bot = () => { const s = room.phase + room.index; if (room.phase !== 'active' || s === seen) return; seen = s; for (const b of bots) setTimeout(() => { if (room.phase + room.index !== s) return; const q = room.q, ok = Math.random() < (room.isSecond ? .85 : b.skill), n = q.options.length; let v = q.type === 'typed' ? (ok ? q.options[0] : 'לא יודע') : q.type === 'number' ? (ok ? q.correct : Math.round(q.correct * (.6 + Math.random() * .7)) + 1) : q.type === 'multi' ? q.correct.map(i => room.shown.indexOf(i)).slice(ok ? 0 : 1) : q.type === 'poll' ? rnd(n) : q.type === 'order' ? q.options.map((_, i) => room.shown.indexOf(i)) : room.shown.indexOf(q.correct); if (q.type === 'multi' && !v.length) v = [room.shown.findIndex(i => !q.correct.includes(i))]; if (!ok && !['typed', 'number', 'multi'].includes(q.type)) v = q.type === 'order' ? [...v].reverse() : rnd(n); try { room.answer(b.id, v); } catch { } }, 1500 + Math.random() * 6500); };
+  const bot = () => { const s = room.phase + room.index; if (room.phase !== 'active' || s === seen) return; seen = s; for (const b of bots) setTimeout(() => { if (room.phase + room.index !== s) return; const q = room.q, ok = Math.random() < (room.isSecond ? .85 : b.skill), n = q.options.length; let v = q.type === 'typed' ? (ok ? q.options[0] : 'לא יודע') : q.type === 'number' ? (ok ? q.correct : Math.round(q.correct * (.6 + Math.random() * .7)) + 1) : q.type === 'multi' ? q.correct.map(i => room.shown.indexOf(i)).slice(ok ? 0 : 1) : q.type === 'poll' ? rnd(n) : q.type === 'order' ? q.options.map((_, i) => room.shown.indexOf(i)) : room.shown.indexOf(q.correct); if (q.type === 'multi' && !v.length) v = [room.shown.findIndex(i => !q.correct.includes(i))]; if (!ok && !['typed', 'number', 'multi'].includes(q.type)) v = q.type === 'order' ? [...v].reverse() : rnd(n); try { if (Math.random() < .6) room.setSure(b.id, rnd(3)); room.answer(b.id, v); } catch { } }, 1500 + Math.random() * 6500); };
   const addBot = i => { if (room.phase !== 'lobby') return; try { const p = room.join({ fruit: [1, 3, 5, 2, 7, 4][i], trait: (i * 3 + 1) % TRAITS.length, name: ['נועה', 'איתי', 'תמר', 'יונתן', 'שירה', 'דניאל'][i] }); bots.push({ id: p.id, skill: .35 + i * .08 }); } catch { } };
   for (let i = 0; i < 6; i++) setTimeout(() => addBot(i), 500 + i * 700);
   return { pin: '482910', join: 'https://mi-yodea.example', settings: room.settings, sub(role, fn) { subs[role] = fn; push(); }, joinMe(d) { const p = room.join(d); p.status = 'in'; me = p.id; room.changed(); }, get joined() { return !!me; },
-    act(role, action, data) { try { if (role === 'host') room.host(action, data); else if (action === 'emote') room.emote(me, data); else if (action === 'answer') room.answer(me, data); else if (action === 'leave') { room.leave(me); me = null; } } catch (e) { toast(e.message); } }, stop: () => room.stop() };
+    act(role, action, data) { try { if (role === 'host') room.host(action, data); else if (action === 'leave') { room.leave(me); me = null; } else PLAY[action]?.(room, me, data); } catch (e) { toast(e.message); } }, stop: () => room.stop() };
 }
 
 /* ---------- מצב הדף ---------- */
-let typed = null, live = [], played = null, drill = null, crowd = [0, 0], conn = null, hub = null, view = null, skew = 0, step = '', side = 'host', order = [], meta = null, password = '';
-let chosen = 0, draft = null, screen = 'home', joinPin = '', nick = { fruit: rnd(8), trait: rnd(TRAITS.length), name: '' }, opts = { pace: 'calm', approve: true, names: 'list', board: false, second: true, teams: 0, shuffle: false, emotes: true, theme: 'sun', ...store.get('opts', {}) };
+let padUrl = '', door = null, typed = null, live = [], played = null, drill = null, crowd = [0, 0], conn = null, hub = null, view = null, skew = 0, step = '', side = 'host', order = [], meta = null, password = '';
+let chosen = 0, draft = null, screen = 'home', joinPin = '', nick = { fruit: rnd(8), trait: rnd(TRAITS.length), name: '' }, opts = { pace: 'calm', approve: true, names: 'list', board: false, second: true, teams: 0, shuffle: false, emotes: true, theme: 'sun', mode: 'classic', ...store.get('opts', {}) };
 let bank = DEMO ? { questions: window.DEMO_BANK, pending: [], ai: false } : null, pickq = { grade: 1, subjects: ['parasha'], topic: '', count: 10, style: 'choice', ...store.get('pick', {}) }, pollT;
 const SUBJ = { parasha: 'תורה', math: 'חשבון', english: 'אנגלית' }, GR = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 pickq.subjects = pickq.subjects.filter(x => SUBJ[x]); if (!pickq.subjects.length) pickq.subjects = ['parasha'];
@@ -85,7 +145,7 @@ const fits = q => q.grade === pickq.grade && pickq.subjects.includes(q.subject) 
 const ask = async (op, d = {}) => { bank = await call('bank', { password, op, ...d }); clearTimeout(pollT); if (bank.busy) pollT = setTimeout(() => run(async () => { await ask('list'); if (screen === 'bank') draw(); }), 3000); };
 let library = DEMO ? store.get('quizzes', []) : [], cur = 0;
 const stash = () => store.set('draft', draft && { ...draft, questions: draft.questions.map(({ image, ...q }) => q) });
-const keepLocal = l => { try { localStorage.setItem('mi:quizzes', JSON.stringify(l)); } catch { throw new Error('אין מקום בדפדפן. נסו פחות תמונות'); } library = l; };
+const keepLocal = l => { try { localStorage.setItem('mi:quizzes', JSON.stringify(l)); } catch { throw new Error('אין מקום בדפדפן. נסו פחות תמונות'); } library = l; navigator.storage?.persist?.().catch(() => {}); };
 /* בשרת החידונים נשמרים לכל המנהלים, ובהדגמה רק בדפדפן */
 const saveQuiz = async q => { if (!DEMO) { const r = await call('quizzes', { password, op: 'save', quiz: q }); library = library.some(x => x.id === r.id) ? library.map(x => x.id === r.id ? r : x) : [r, ...library]; return r.id; } const id = q.id || 'l' + Date.now(), item = { ...q, id }; keepLocal(library.some(x => x.id === id) ? library.map(x => x.id === id ? item : x) : [item, ...library]); return id; };
 const dropQuiz = async id => { if (DEMO) return keepLocal(library.filter(q => q.id !== id)); await call('quizzes', { password, op: 'drop', id }); library = library.filter(q => q.id !== id); };
@@ -99,6 +159,11 @@ const onView = v => {
   screen = 'game'; draw(fresh); if (fresh) moment(v);
 };
 const gone = () => { conn = null; view = null; store.set('seat', null); screen = 'gone'; draw(); };
+const MODE = { classic: ['קלאסי', 'צוברים נקודות'], survive: ['הישרדות', '3 לבבות. טעות מורידה לב, ושתי נכונות ברצף מחזירות אותו'], together: ['מסע משותף', 'כולם יחד נגד החידון. אין מנצחים ומפסידים'], treasure: ['תיבות אוצר', 'מי שיודע בוחר תיבה. לפעמים יש בה מתנה למישהו אחר'], sure: ['כמה בטוחים?', 'מי שבטוח מרוויח יותר, אבל גם מסתכן'] };
+const hearts = n => `<em class="hearts" role="img" aria-label="${n} לבבות">${'♥'.repeat(n)}<i>${'♥'.repeat(Math.max(0, 3 - n))}</i></em>`;
+const SURE = ['מנחש', 'די בטוח', 'בטוח'], SURE2 = ['חצי ניקוד, בלי סיכון', 'ניקוד רגיל, סיכון קטן', 'פי 1.5, סיכון גדול'];
+const prize = c => c.kind === 'double' ? 'כפול' : c.kind === 'gift' ? `מתנה ${c.n}` : `+${c.n}`;
+const starRow = v => { const q = v.quest; return `<div class="stars" role="img" aria-label="${q.stars} כוכבים, היעד ${q.target}">${Array.from({ length: q.all }, (_, i) => `<b class="${i < q.stars ? 'on' : ''} ${i === q.target - 1 ? 'aim' : ''}">★</b>`).join('')}</div><p class="ask" style="font-size:22px">${q.stars >= q.target ? 'הגענו ליעד!' : `עוד ${q.target - q.stars === 1 ? 'כוכב אחד' : q.target - q.stars + ' כוכבים'} ליעד`}</p>`; };
 const act = (a, d) => hub ? hub.act(side, a, d) : conn?.act(a, d);
 
 /* ---------- חלקי מסך ---------- */
@@ -117,10 +182,10 @@ const emotes = v => v.settings.emotes && v.me.status === 'in' ? `<div class="emo
 
 const qlist = q => `<p dir="auto">${q.options.map((o, i) => i === q.correct ? `<b>✓ <bdi>${esc(o)}</bdi></b>` : `<bdi>${esc(o)}</bdi>`).join(' · ')}</p>${q.explain || q.source ? `<small>${esc([q.explain, q.source].filter(Boolean).join(' '))}</small>` : ''}`;
 const S = {
-  home: () => DEMO ? `<div class="home rays"><div class="in"><h1>מי יודע?</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
-      <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button><button data-do="train">תרגול לבד</button>${APP ? '<a class="alt" href="index.html">יש לי קוד למשחק</a>' : ''}</div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
-    : `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="train">תרגול לבד</button><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="solo.html">משחק מול המחשב</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
-  address: () => `<div class="home rays"><form class="in" data-form="address"><h1 style="font-size:72px">לאיזה משחק מתחברים?</h1><label for="sv">הכתובת שמופיעה על המסך של המארח</label><input id="sv" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="192.168.1.20:3000" value="${esc(server)}" required><button class="go">המשך</button><a class="alt" href="solo.html">משחק מול המחשב</a></form><div class="stall">${[5, 0, 7].map(f => fruit(f)).join('')}</div></div>`,
+  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button><button type="button" class="link" data-do="train">תרגול לבד</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>מי יודע?</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
+      <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button><button data-do="train">תרגול לבד</button></div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
+    : `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="train">תרגול לבד</button><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
+  address: () => `<div class="home rays"><form class="in" data-form="address"><h1 style="font-size:72px">לאיזה משחק מתחברים?</h1><label for="sv">הכתובת שמופיעה על המסך של המארח</label><input id="sv" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="192.168.1.20:3000" value="${esc(server)}" required><button class="go">המשך</button><a class="alt" href="index.html">משחק בלי שרת ביתי</a></form><div class="stall">${[5, 0, 7].map(f => fruit(f)).join('')}</div></div>`,
   nick: () => `<form class="phone" data-form="join"><h1 style="font-size:52px;text-align:center">מי אתם היום?</h1>
       <div class="pick">${FRUITS.map((f, i) => `<button type="button" data-do="fruit" data-i="${i}" aria-pressed="${nick.fruit === i}" aria-label="${f}">${fruit(i)}</button>`).join('')}</div>
       ${meta.names === 'free' ? `<label for="nm">השם שלכם</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(nick.name)}" required>` : `<div class="chips">${TRAITS.map((t, i) => `<button type="button" data-do="trait" data-i="${i}" aria-pressed="${nick.trait === i}" ${meta.taken?.includes(FRUITS[nick.fruit] + ' ' + t) ? 'disabled' : ''}>${t}</button>`).join('')}</div><p class="big" style="font-size:46px;text-align:center">${FRUITS[nick.fruit]} ${TRAITS[nick.trait]}</p>`}
@@ -141,11 +206,12 @@ const S = {
       ${live.length ? `<section class="note opt"><h2>משחקים פתוחים</h2>${live.map(r => `<div class="row"><span class="grow"><b>${esc(r.title)}</b><small>קוד <bdi>${r.pin}</bdi>, ${r.phase === 'ended' ? 'הסתיים' : r.players + ' במשחק'}</small></span><button class="go" data-do="rejoin" data-pin="${r.pin}" data-pad="1">שלט בטלפון</button><button data-do="rejoin" data-pin="${r.pin}">מסך גדול</button></div>`).join('')}</section>` : ''}
       <section class="opt"><button class="go build" data-do="create">בניית חידון משלי<small>אתם כותבים את השאלות ובוחרים את הסגנון</small></button><p>או נושא מוכן:</p><div class="seg">${[['parasha', 4], ['math', 2], ['english', 5]].map(([k, f]) => `<button data-do="subject" data-v="${k}">${fruit(f)}<b>${SUBJ[k]}</b></button>`).join('')}</div></section>
       <section class="quizzes"><h2>החידונים שלי</h2>${list.length ? '' : '<p>כאן יופיעו החידונים שתבנו.</p>'}${list.map((q, i) => `<div class="quiz ${i === chosen ? 'on' : ''}"><button data-do="choose" data-i="${i}" aria-pressed="${i === chosen}">${fruit([...q.title].reduce((n, c) => n + c.charCodeAt(0), 0) % 8)}<span>${esc(q.title)}<small>${q.questions.length} שאלות</small></span></button><button class="small" data-do="edit" data-i="${i}">עריכה</button><button class="small" data-do="drop" data-i="${i}">מחיקה</button></div>`).join('')}<div class="row"><button data-do="paste">ייבוא חידון או טבלה</button></div></section>
-      ${list.length ? `<section class="opt"><h2>איך משחקים?</h2><div class="seg">${[['calm', 'רגוע', 'כל תשובה נכונה שווה אותו ניקוד'], ['fast', 'מהיר', 'גם המהירות נחשבת'], ['open', 'בלי שעון', 'אתם מחליטים מתי לסגור']].map(([k, a, b]) => `<button data-do="pace" data-v="${k}" aria-pressed="${opts.pace === k}">${a}<small>${b}</small></button>`).join('')}</div>
-      <h3>קבוצות</h3><div class="chips" style="justify-content:start">${[[0, 'כל אחד לעצמו'], [2, 'שתי קבוצות'], [3, '3 קבוצות'], [4, '4 קבוצות']].map(([n, t]) => `<button data-do="teams" data-v="${n}" aria-pressed="${opts.teams === n}">${t}</button>`).join('')}</div>${opts.teams ? '<small>החלוקה אוטומטית ושווה, ואפשר להזיז משתתפים לפני שמתחילים. הניקוד של קבוצה הוא הממוצע שלה.</small>' : ''}
+      ${list.length ? `<section class="opt"><h2>איך משחקים?</h2><div class="kinds">${Object.entries(MODE).map(([k, [a, b]]) => `<button data-do="mode" data-v="${k}" aria-pressed="${opts.mode === k}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
+      <h3>קצב</h3><div class="seg">${[['calm', 'רגוע', 'כל תשובה נכונה שווה אותו ניקוד'], ['fast', 'מהיר', 'גם המהירות נחשבת'], ['open', 'בלי שעון', 'אתם מחליטים מתי לסגור']].map(([k, a, b]) => `<button data-do="pace" data-v="${k}" aria-pressed="${opts.pace === k}">${a}<small>${b}</small></button>`).join('')}</div>
+      ${['survive', 'together'].includes(opts.mode) ? '' : `<h3>קבוצות</h3><div class="chips" style="justify-content:start">${[[0, 'כל אחד לעצמו'], [2, 'שתי קבוצות'], [3, '3 קבוצות'], [4, '4 קבוצות']].map(([n, t]) => `<button data-do="teams" data-v="${n}" aria-pressed="${opts.teams === n}">${t}</button>`).join('')}</div>${opts.teams ? '<small>החלוקה אוטומטית ושווה, ואפשר להזיז משתתפים לפני שמתחילים. הניקוד של קבוצה הוא הממוצע שלה.</small>' : ''}`}
       <h3>צבעים</h3><div class="chips themes" style="justify-content:start">${[['sun', 'שמש'], ['sea', 'ים'], ['mint', 'מנטה'], ['rose', 'ורד']].map(([k, n]) => `<button data-do="theme" data-v="${k}" data-theme="${k}" aria-pressed="${opts.theme === k}">${n}</button>`).join('')}</div>
-      ${[['second', 'סיבוב שני', 'בסוף חוזרים על עד 3 שאלות שהתקשיתם בהן'], ['approve', 'אישור כל משתתף', 'אף אחד לא נכנס בלי שאישרתם'], ['free', 'שמות אמיתיים', 'כבוי: בוחרים כינוי מרשימה, כמו "תמר סקרן"'], ['board', 'טבלת מובילים אחרי כל שאלה', 'כבוי: המקומות מתגלים רק בסוף'], ['shuffle', 'ערבוב', 'סדר השאלות והתשובות משתנה בכל משחק'], ['emotes', 'תגובות', 'המשתתפים שולחים 👏 😂 🤯 ❤️ למסך, רק בין השאלות']].map(([k, a, b]) => `<label class="sw"><input type="checkbox" id="o-${k}" data-opt="${k}" ${k === 'free' ? opts.names === 'free' ? 'checked' : '' : opts[k] ? 'checked' : ''}><span>${a}<small>${b}</small></span></label>`).join('')}</section>
-      <div class="dock"><span class="grow"><b>${esc(list[chosen]?.title)}</b><small>${list[chosen]?.questions.length || 0} שאלות</small></span><button class="go" data-do="open">פתיחת חדר</button></div>` : ''}</div>`; },
+      ${[['second', 'סיבוב שני', 'בסוף חוזרים על עד 3 שאלות שהתקשיתם בהן'], ['approve', 'אישור כל משתתף', 'אף אחד לא נכנס בלי שאישרתם'], ['free', 'שמות אמיתיים', 'כבוי: בוחרים כינוי מרשימה, כמו "תמר סקרן"'], ['board', 'טבלת מובילים אחרי כל שאלה', 'כבוי: המקומות מתגלים רק בסוף'], ['shuffle', 'ערבוב', 'סדר השאלות והתשובות משתנה בכל משחק'], ['emotes', 'תגובות', 'המשתתפים שולחים 👏 😂 🤯 ❤️ למסך, רק בין השאלות']].filter(([k]) => !(k === 'second' && opts.mode === 'survive' || k === 'board' && opts.mode === 'together')).map(([k, a, b]) => `<label class="sw"><input type="checkbox" id="o-${k}" data-opt="${k}" ${k === 'free' ? opts.names === 'free' ? 'checked' : '' : opts[k] ? 'checked' : ''}><span>${a}<small>${b}</small></span></label>`).join('')}</section>
+      <div class="dock"><span class="grow"><b>${esc(list[chosen]?.title)}</b><small>${list[chosen]?.questions.length || 0} שאלות</small></span>${P2P ? '<button class="small" data-do="bots">ניסיון מול המחשב</button>' : ''}<button class="go" data-do="open">פתיחת חדר</button></div>` : ''}</div>`; },
   start: () => `<div class="setup"><div class="row"><h1 class="grow">איזה סגנון שאלות?</h1><button class="link" data-do="setup">חזרה</button></div><p>בחרו סגנון לשאלה הראשונה. אפשר לערבב סגנונות באותו חידון.</p>
       <div class="kinds">${Object.entries(TYPE).map(([k, n]) => `<button data-do="kind" data-v="${k}"><b>${n}</b><small>${KIND[k]}</small></button>`).join('')}</div>
       <h2>או מתחילים מתבנית</h2><p>השאלות כבר כתובות, ואתם ממלאים את התשובות שלכם.</p><div class="quizzes">${Templates.map((t, i) => `<div class="quiz"><button data-do="tpl" data-i="${i}">${t.name}<small>${t.questions.length} שאלות</small></button></div>`).join('')}</div></div>`,
@@ -180,7 +246,8 @@ const S = {
       <details><summary>השאלות בבחירה הזאת (${found.length})</summary>${found.map(q => `<div class="qrow"><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><small class="grow">${[q.topic && 'פרשת ' + esc(q.topic), q.rate != null && `${q.rate}% ענו נכון`, q.ai && 'נכתבה עם AI'].filter(Boolean).join(', ')}</small>${DEMO ? '' : `<button class="small link" data-do="hide" data-id="${q.id}">הסרה מהמאגר</button>`}</div></div>`).join('')}</details></div>`; },
   paste: () => `<form class="setup" data-form="paste"><h1>ייבוא חידון</h1><p>שתי אפשרויות: חידון שהועתק מ"העתקה לשיתוף", או טבלה שהועתקה מ-Excel או מ-Google Sheets.</p><p class="note">העמודות בטבלה, לפי הסדר: <b>שאלה, תשובה נכונה, עד 3 תשובות שגויות, הסבר</b>. שורה בלי תשובות שגויות הופכת לשאלת כתיבה.</p><label for="js">הדביקו כאן</label><textarea id="js" rows="10" dir="auto" required></textarea><div class="row"><button class="go">ייבוא</button><button type="button" class="link" data-do="setup">ביטול</button></div></form>`,
   out: () => `<div class="phone"><div class="mid">${fruit(6, 'think')}<h1>יצאתם מהמשחק</h1><button data-do="home">למסך הראשי</button></div></div>`,
-  gone: () => `<div class="phone"><div class="mid">${fruit(0)}<h1>החדר נסגר</h1><p>המשחק נמחק מהשרת.</p><button data-do="home">למסך הראשי</button></div></div>`,
+  gone: () => `<div class="phone"><div class="mid">${fruit(0)}<h1>החדר נסגר</h1><p>המשחק הסתיים ונמחק.</p><button data-do="home">למסך הראשי</button></div></div>`,
+  link: () => `<div class="phone"><div class="mid">${fruit(1, 'think')}<h1>מתחברים</h1><p>זה לוקח כמה שניות.</p><button class="link" data-do="home">ביטול</button></div></div>`,
   game: () => view.role === 'host' ? host(view) : player(view)
 };
 
@@ -189,12 +256,12 @@ function host(v) {
   const q = v.q, inn = v.players.filter(p => p.status === 'in'), wait = v.players.filter(p => p.status === 'wait'), NEXT = { lobby: 'מתחילים', ready: 'לתשובות', active: 'סגירת השאלה', reveal: 'הבא', board: 'הבא', second: 'לסיבוב השני' };
   const bar = `<header class="bar"><span class="pinlet">${v.pin}</span><span class="grow">${v.phase === 'lobby' ? esc(v.title) : v.phase === 'ended' ? 'סיום' : v.phase === 'second' ? 'סיבוב שני' : count(v)}</span>
     ${wait.length && v.phase !== 'lobby' && v.phase !== 'ended' ? `<button class="small" data-do="approveAll">לאשר ${wait.length} ממתינים</button>` : ''}
-    ${document.fullscreenEnabled ? '<button class="small" data-do="full">מסך מלא</button>' : ''}<button class="small" data-do="sound" aria-pressed="${sound}">${sound ? 'צליל פועל' : 'צליל כבוי'}</button><button class="small" data-do="music" aria-pressed="${music}">${music ? 'מוזיקה פועלת' : 'מוזיקה כבויה'}</button>${v.phase !== 'ended' ? `<button class="small" data-do="lock" aria-pressed="${v.locked}">${v.locked ? 'פתיחת החדר' : 'נעילת החדר'}</button>` : ''}
+    ${document.fullscreenEnabled ? '<button class="small" data-do="full">מסך מלא</button>' : ''}<button class="small" data-do="sound" aria-pressed="${sound}">${sound ? 'צליל פועל' : 'צליל כבוי'}</button><button class="small" data-do="music" aria-pressed="${music}">${music ? 'מוזיקה פועלת' : 'מוזיקה כבויה'}</button>${conn?.pad ? '<button class="small" data-do="pad">שלט בטלפון</button>' : ''}${v.phase !== 'ended' ? `<button class="small" data-do="lock" aria-pressed="${v.locked}">${v.locked ? 'פתיחת החדר' : 'נעילת החדר'}</button>` : ''}
     ${v.phase === 'ended' ? '<button class="small" data-do="close">סגירה ומחיקה</button><button class="go" data-do="again">משחק נוסף, אותם משתתפים</button>' : `<button class="small" data-do="end">סיום</button><button class="go" data-do="next" ${v.phase === 'lobby' && !inn.length ? 'disabled' : ''}>${NEXT[v.phase]}</button>`}</header>`;
   let body = '';
   if (v.phase === 'lobby') {
     const url = meta.join.replace(/^https?:\/\//, '');
-    body = `<div class="lobby"><section class="gate">${DEMO ? `${fruit(4, 'wow')}<p>בגרסה המלאה יש כאן קוד QR לסריקה. בהדגמה מצטרפים דרך "הטלפון שלי".</p>` : `<p>סורקים, או נכנסים ל:</p><p class="url">${esc(url)}</p>${qr.svg(meta.join + '/#' + v.pin)}<p>והקוד הוא</p>`}<p class="big">${v.pin}</p></section>
+    body = `<div class="lobby"><section class="gate">${hub ? `${fruit(4, 'wow')}<p>בגרסה המלאה יש כאן קוד QR לסריקה. בהדגמה מצטרפים דרך "הטלפון שלי".</p>` : `<p>סורקים, או נכנסים ל:</p><p class="url">${esc(url)}</p>${qr.svg(meta.join + '/#' + v.pin)}<p>והקוד הוא</p>`}<p class="big">${v.pin}</p>${v.settings.mode === 'classic' ? '' : `<p class="modeline"><b>${MODE[v.settings.mode][0]}</b><span>${MODE[v.settings.mode][1]}</span></p>`}</section>
       <section class="crowd"><div class="row"><h1 class="grow">${v.players.length ? inn.length + ' במשחק' : 'מחכים למשתתפים'}</h1>${wait.length > 1 ? `<button data-do="approveAll">לאשר את כולם (${wait.length})</button>` : ''}</div>
       <div class="kids">${[...wait, ...inn].map(p => `<div class="kid ${p.status} ${p.connected ? '' : 'off'}" data-key="${p.id}">${fruit(p.fruit, p.status === 'wait' ? 'think' : 'happy')}<span>${esc(p.name)}</span>${p.team != null ? `<button class="small team t${p.team}" data-do="team" data-id="${p.id}" aria-label="${esc(p.name)} בקבוצת ${TEAMS[p.team]}. העברה לקבוצה הבאה">${TEAMS[p.team]}</button>` : ''}<div class="row" style="justify-content:center;gap:4px">${p.status === 'wait' ? `<button class="small" data-do="approve" data-id="${p.id}">אישור</button>` : ''}<button class="small link" data-do="kick" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">הסרה</button></div></div>`).join('')}</div></section></div>`;
   } else if (v.phase === 'ready') body = `<div class="show get">${head(q)}<div class="three"><b data-secs></b></div></div>`;
@@ -202,16 +269,17 @@ function host(v) {
     const done = v.phase === 'reveal', n = inn.filter(p => p.answered).length;
     body = `<div class="show">${done ? '' : clock(v)}${head(q)}` + (writes(q) ? done ? `<div class="solved"><b dir="auto">${esc(truth(q))}</b>${q.closest && !q.right && q.best != null ? `<span>הניחוש הכי קרוב: ${num(q.best)}</span>` : ''}</div>` : `<div class="solved wait"><span>${q.type === 'number' ? q.closest ? 'מנחשים מספר בטלפון. אם אף אחד לא מדייק, הכי קרוב מקבל חצי מהניקוד.' : 'כותבים את המספר בטלפון' : 'כותבים את התשובה בטלפון'}</span></div>` : q.type === 'order' ? `<div class="slots">${(done ? q.solution : q.options).map((o, i) => `<button class="t${i}" disabled style="opacity:1">${done ? `<b>${i + 1}</b>` : ''}${esc(o)}</button>`).join('')}</div>`
       : `<div class="tiles">${q.options.map((o, i) => `<div class="tile t${i} ${done && q.type !== 'poll' ? isRight(q, i) ? 'on' : 'dim' : ''}">${mark(i)}<span dir="auto">${esc(o)}</span>${done ? `<span class="n">${q.counts[i]}</span><i class="fill" style="--w:${q.answered ? 100 * q.counts[i] / q.answered : 0}%"></i>` : ''}</div>`).join('')}</div>`)
-      + (done ? about(q) + (q.type === 'poll' ? '' : `<div class="row"><p class="ask" style="font-size:24px">${q.right} מתוך ${inn.length} ידעו</p><div class="grow">${goalBar(v.goal)}</div></div>`) : `<div class="in-row"><p class="ask">${n} מתוך ${inn.length} ענו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div>`) + '</div>';
-  } else if (v.phase === 'board') body = v.teams ? `<div class="show"><h1 style="font-size:64px;text-align:center">מצב הקבוצות</h1>${teamRank(v)}</div>` : `<div class="show"><h1 style="font-size:64px;text-align:center">המובילים</h1><div class="rank">${v.board.map(b => `<div>${fruit(b.fruit)}<span>${esc(b.name)}</span><span>${b.score}</span></div>`).join('')}</div></div>`;
+      + (done ? about(q) + (q.type === 'poll' ? '' : `<div class="row"><p class="ask" style="font-size:24px">${q.right} מתוך ${inn.length} ידעו</p><div class="grow">${v.settings.mode === 'survive' ? `<p class="ask" style="font-size:24px">${inn.filter(p => p.lives).length} עדיין עם לב</p>` : v.settings.mode === 'treasure' && inn.some(p => p.chest != null) ? `<p class="ask" style="font-size:24px">בחרו תיבה: ${inn.filter(p => p.chest).length} מתוך ${inn.filter(p => p.chest != null).length}</p>` : v.quest ? '' : goalBar(v.goal)}</div></div>${v.quest ? starRow(v) : ''}`) : `<div class="in-row"><p class="ask">${n} מתוך ${inn.length} ענו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div>`) + '</div>';
+  } else if (v.phase === 'board') body = v.teams ? `<div class="show"><h1 style="font-size:64px;text-align:center">מצב הקבוצות</h1>${teamRank(v)}</div>` : `<div class="show"><h1 style="font-size:64px;text-align:center">המובילים</h1><div class="rank">${v.board.map(b => `<div>${fruit(b.fruit)}<span>${esc(b.name)}</span><span>${b.lives != null ? hearts(b.lives) + ' ' : ''}${b.score}</span></div>`).join('')}</div></div>`;
   else if (v.phase === 'second') body = `<div class="show rays" style="text-align:center"><h1 class="huge">הזדמנות שנייה</h1><p class="ask">אלה השאלות שהכי התקשינו בהן. עכשיו כולנו יודעים יותר.</p><div class="rank">${v.again.map(t => `<div>${esc(t)}</div>`).join('')}</div></div>`;
   else {
     const top3 = [v.board[1], v.board[0], v.board[2]], g = v.goal;
-    body = v.survey ? `<div class="show"><h1 style="font-size:64px;text-align:center">תודה ששיתפתם</h1>${v.report.map(r => `<div class="note"><b>${esc(r.text)}</b>${r.options.map((o, i) => `<div class="goal"><span><bdi>${esc(o)}</bdi>: ${r.counts[i]}</span><div><i style="width:${r.answered ? 100 * r.counts[i] / r.answered : 0}%"></i></div></div>`).join('')}</div>`).join('')}</div>` : `<div class="show rays fin">${v.teams?.length ? `<h1 class="huge" style="text-align:center;font-size:clamp(56px,9vw,120px)">${v.teams.filter(t => t.place === 1).length > 1 ? 'תיקו!' : `${v.teams[0].name} ניצחו!`}</h1>${teamRank(v)}` : `<div class="podium">${top3.map((b, i) => `<div class="p${[2, 1, 3][i]}">${b ? `<div class="who">${fruit(b.fruit, i === 1 ? 'wow' : 'happy')}<b>${esc(b.name)}</b>${b.score}</div><span>${b.place}</span>` : ''}</div>`).join('')}</div>`}${goalBar(g)}
+    body = v.survey ? `<div class="show"><h1 style="font-size:64px;text-align:center">תודה ששיתפתם</h1>${v.report.map(r => `<div class="note"><b>${esc(r.text)}</b>${r.options.map((o, i) => `<div class="goal"><span><bdi>${esc(o)}</bdi>: ${r.counts[i]}</span><div><i style="width:${r.answered ? 100 * r.counts[i] / r.answered : 0}%"></i></div></div>`).join('')}</div>`).join('')}</div>` : `<div class="show rays fin">${v.teams?.length ? `<h1 class="huge" style="text-align:center;font-size:clamp(56px,9vw,120px)">${v.teams.filter(t => t.place === 1).length > 1 ? 'תיקו!' : `${v.teams[0].name} ניצחו!`}</h1>${teamRank(v)}` : v.quest ? `<h1 class="huge" style="text-align:center;font-size:clamp(56px,9vw,120px)">${v.quest.stars >= v.quest.target ? 'ניצחנו ביחד!' : 'כמעט הגענו!'}</h1>${starRow(v)}<div class="answered" style="justify-content:center">${inn.slice(0, 40).map(p => fruit(p.fruit, 'wow')).join('')}</div>` : `<div class="podium">${top3.map((b, i) => `<div class="p${[2, 1, 3][i]}">${b ? `<div class="who">${fruit(b.fruit, i === 1 ? 'wow' : 'happy')}<b>${esc(b.name)}</b>${b.lives != null ? hearts(b.lives) : ''}${b.score}</div><span>${b.place}</span>` : ''}</div>`).join('')}</div>`}${goalBar(g)}
       ${g.after !== null ? `<p class="ask">בסיבוב השני ${g.after > g.before ? `עלינו מ-${g.before}% ל-${g.after}%` : `ענינו נכון על ${g.after}%`}</p>` : ''}
       <details><summary>דוח למארח</summary><table><tr><th>שאלה</th><th>ענו נכון</th></tr>${v.report.map(r => `<tr><td>${esc(r.text)}${r.second ? ' (סיבוב שני)' : ''}</td><td>${r.type === 'poll' ? 'לדיון' : `${r.right} מתוך ${r.of}`}</td></tr>`).join('')}</table><table><tr><th>משתתף</th><th>נכונות</th><th>ניקוד</th></tr>${v.results.map(r => `<tr><td>${esc(r.name)}</td><td>${r.right}</td><td>${r.score}</td></tr>`).join('')}</table><div class="row"><button class="go" data-do="file">הורדת דוח מלא</button><button data-do="csv">העתקה לגיליון</button>${played && v.report.some(r => !r.second && r.type !== 'poll' && r.of && r.right / r.of < .7) ? '<button data-do="hard">חידון חזרה מהשאלות הקשות</button>' : ''}</div></details></div>`;
   }
-  return `<div class="stage">${bar}${body}</div>`;
+  const code = padUrl ? `<div class="padqr" role="dialog" aria-label="שלט בטלפון"><div><h2>שלט בטלפון</h2><p>המנהל סורק עם הטלפון שלו. הקוד מתאים לטלפון אחד, ואז נסגר.</p>${qr.svg(padUrl)}<button data-do="padoff">ביטול</button></div></div>` : '';
+  return `<div class="stage">${bar}${body}${code}</div>`;
 }
 
 /* השלט: המארח מחזיק טלפון, רואה את התשובה הנכונה וממשיך מכל מקום בחדר */
@@ -226,15 +294,15 @@ function pad(v) {
 }
 
 function player(v) {
-  const q = v.q, m = v.me, me = `<header class="top">${fruit(m.fruit)}<span class="grow">${esc(m.name)}</span>${m.score != null && !v.survey ? `<span class="score" data-n="${m.score}">${m.score}</span>` : v.number && v.phase !== 'lobby' ? `<span>${v.number}/${v.total}</span>` : ''}</header>`;
+  const q = v.q, m = v.me, me = `<header class="top">${fruit(m.fruit)}<span class="grow">${esc(m.name)}</span>${m.lives != null ? hearts(m.lives) : ''}${m.score != null && !v.survey && !v.quest ? `<span class="score" data-n="${m.score}">${m.score}</span>` : v.number && v.phase !== 'lobby' ? `<span>${v.number}/${v.total}</span>` : ''}</header>`;
   let b = '';
   if (m.status === 'wait') b = `<div class="mid">${fruit(m.fruit, 'think')}<h1>מחכים לאישור</h1><p>המארח יכניס אתכם מיד.</p></div>`;
-  else if (v.phase === 'lobby') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>אתם בפנים!</h1>${m.team ? `<p class="team t${m.teamIndex}">אתם בקבוצת ${m.team}</p>` : ''}<p>המשחק מתחיל כשהמארח לוחץ.</p>${emotes(v)}<button class="link" data-do="leave">יציאה</button></div>`;
+  else if (v.phase === 'lobby') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>אתם בפנים!</h1>${m.team ? `<p class="team t${m.teamIndex}">אתם בקבוצת ${m.team}</p>` : ''}${v.settings.mode === 'classic' ? '' : `<div class="note"><b>${MODE[v.settings.mode][0]}</b><small>${MODE[v.settings.mode][1]}</small></div>`}<p>המשחק מתחיל כשהמארח לוחץ.</p>${emotes(v)}<button class="link" data-do="leave">יציאה</button></div>`;
   else if (v.phase === 'second') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>הזדמנות שנייה</h1><p>חוזרים על השאלות הקשות, ואפשר להרוויח עוד נקודות.</p></div>`;
   else if (v.phase === 'ready') b = `<div class="mid">${head(q)}<div class="three"><b data-secs></b></div></div>`;
   else if (v.phase === 'active') {
     const speak = window.speechSynthesis ? '<button class="small link" data-do="speak">הקראת השאלה</button>' : '';
-    b = clock(v) + head(q);
+    b = clock(v) + head(q) + (m.lives === 0 ? '<p class="muted" style="text-align:center">ממשיכים לשחק! שתי תשובות נכונות ברצף מחזירות לב.</p>' : '') + (m.sure != null && q.type !== 'poll' ? `<div class="seg sure" role="group" aria-label="כמה אתם בטוחים?">${SURE.map((t, i) => `<button data-do="sure" data-i="${i}" aria-pressed="${m.sure === i}">${t}<small>${SURE2[i]}</small></button>`).join('')}</div>` : '');
     if (q.type === 'order') { const cur = order.length ? order : m.answer || [], left = q.options.map((_, i) => i).filter(i => !cur.includes(i)); b += `<p class="muted" style="text-align:center">נגעו לפי הסדר. נגיעה נוספת מחזירה.</p><div class="slots">${cur.map((x, i) => `<button class="t${x}" data-do="unput" data-i="${x}"><b>${i + 1}</b>${esc(q.options[x])}</button>`).join('')}${left.map(x => `<button class="t${x}" data-do="put" data-i="${x}"><b></b>${esc(q.options[x])}</button>`).join('')}</div>`; }
     else if (writes(q)) b += `<form class="opt" data-form="write"><label for="ta">${q.type === 'number' ? 'המספר שלכם' : 'התשובה שלכם'}</label><input id="ta" class="write" ${q.type === 'number' ? 'inputmode="decimal" dir="ltr"' : 'dir="auto"'} maxlength="40" autocomplete="off" autocapitalize="none" value="${esc(typed ?? m.answer ?? '')}"><button class="go">${m.answered ? 'עדכון התשובה' : 'שליחה'}</button></form>`;
     else if (q.type === 'multi') { const on = order.length ? order : m.answer || []; b += `<p class="muted" style="text-align:center">יכולות להיות כמה תשובות נכונות. סמנו ושלחו.</p><div class="tiles">${q.options.map((o, i) => `<button class="tile t${i} ${on.includes(i) ? 'on' : ''}" data-do="tog" data-i="${i}" aria-pressed="${on.includes(i)}">${on.includes(i) ? '<b class="num">✓</b>' : mark(i)}<span dir="auto">${esc(o)}</span></button>`).join('')}</div><button class="go" data-do="sendMulti" ${on.length ? '' : 'disabled'}>${m.answered ? 'עדכון התשובה' : 'שליחה'}</button>`; }
@@ -242,11 +310,12 @@ function player(v) {
     b += `<div class="row" style="justify-content:center">${m.answered ? '<span style="text-align:center">התשובה נשמרה. אפשר לשנות עד שהשאלה נסגרת.</span>' : q.type === 'poll' ? '<span>התשובות מוצגות בלי שמות.</span>' : ''}${speak}</div>`;
   } else if (v.phase === 'reveal') {
     const l = m.last || {}, right = truth(q);
-    b = `<div class="mid">${fruit(m.fruit, l.ok === false ? 'think' : 'wow')}<h1>${q.type === 'poll' ? 'תודה על הדעה' : l.ok ? 'נכון!' : l.close ? 'הכי קרוב!' : l.answered ? 'כמעט' : 'לא הספקתם'}</h1>${l.gain ? `<p class="ask gain"><span data-n="${l.gain}">${l.gain}</span> נקודות</p>` : ''}${l.streak ? `<p>${l.streak} תשובות נכונות ברצף</p>` : ''}${right && !l.ok ? `<p>התשובה: <b><bdi>${esc(right)}</bdi></b></p>` : ''}</div>${about(q)}${emotes(v)}`;
+    b = `<div class="mid">${fruit(m.fruit, l.ok === false ? 'think' : 'wow')}<h1>${q.type === 'poll' ? 'תודה על הדעה' : l.ok ? 'נכון!' : l.close ? 'הכי קרוב!' : l.answered ? 'כמעט' : 'לא הספקתם'}</h1>${v.quest ? '' : l.gain ? `<p class="ask gain"><span data-n="${l.gain}">${l.gain}</span> נקודות</p>` : ''}${l.lost ? `<p class="ask">ירדו ${l.lost} נקודות</p>` : ''}${l.heart ? `<p class="ask">${m.lives ? 'ירד לב אחד' : 'נגמרו הלבבות, אבל אפשר לחזור'}</p>` : l.back ? '<p class="ask">הלב חזר!</p>' : ''}${m.present ? `<p class="ask">קיבלתם מתנה: ${m.present} נקודות</p>` : ''}${l.streak ? `<p>${l.streak} תשובות נכונות ברצף</p>` : ''}${right && !l.ok ? `<p>התשובה: <b><bdi>${esc(right)}</bdi></b></p>` : ''}</div>${m.chest ? m.chest.pick === null ? `<p class="ask">בחרו תיבה</p><div class="chests">${[0, 1, 2].map(i => `<button data-do="chest" data-i="${i}" aria-label="תיבה ${i + 1}">?</button>`).join('')}</div>` : `<div class="chests">${m.chest.box.map((c, i) => `<div class="${i === m.chest.pick ? 'on' : ''}">${prize(c)}</div>`).join('')}</div><p style="text-align:center">קיבלתם עוד ${m.chest.got} נקודות${m.chest.to ? `, וגם ${esc(m.chest.to)}` : ''}</p>` : ''}${v.quest ? starRow(v) : ''}${about(q)}${emotes(v)}`;
   } else if (v.phase === 'board' && v.teams) b = `<div class="mid">${fruit(m.fruit)}<h1>${m.team}</h1></div>${teamRank(v)}${emotes(v)}`;
   else if (v.phase === 'board') b = `<div class="mid">${fruit(m.fruit)}<h1>${m.score} נקודות</h1><p>${m.gap ? `עוד ${m.gap} והגעתם לשלב הבא בטבלה` : 'אתם בראש!'}</p></div>`;
   else if (v.survey) b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>תודה ששיתפתם</h1></div>`;
   else if (v.teams) { const t = v.teams.find(t => t.i === m.teamIndex); b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>${t?.place === 1 ? v.teams.filter(x => x.place === 1).length > 1 ? 'תיקו!' : 'הקבוצה שלכם ניצחה!' : `${m.team}, מקום ${t?.place}`}</h1><p class="ask">תרמתם ${m.score} נקודות, ${m.right} תשובות נכונות</p></div>${teamRank(v)}${emotes(v)}`; }
+  else if (v.quest) b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>${v.quest.stars >= v.quest.target ? 'ניצחנו ביחד!' : 'כמעט הגענו!'}</h1>${starRow(v)}<p>עזרתם עם ${m.right} תשובות נכונות</p></div>${emotes(v)}`;
   else b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>${m.place <= 3 ? `מקום ${m.place}!` : 'כל הכבוד!'}</h1><p class="ask">${m.score} נקודות, ${m.right} תשובות נכונות</p>${m.fixed ? `<p>בסיבוב השני תיקנתם ${m.fixed === 1 ? 'שאלה אחת' : m.fixed + ' שאלות'} שפספסתם קודם.</p>` : ''}</div>${emotes(v)}`;
   return `<div class="phone">${me}${b}</div>`;
 }
@@ -316,7 +385,7 @@ document.addEventListener('visibilitychange', () => { if (view && view.phase !==
 function moment(v) {
   const q = v.q, say = { ready: q && `${count(v)}. ${q.text}`, reveal: v.phase === 'reveal' && (v.me?.last?.ok ? 'נכון!' : q.type !== 'poll' ? 'התשובה הנכונה: ' + truth(q) : ''), second: 'סיבוב שני', ended: 'המשחק הסתיים' }[v.phase]; if (say) document.getElementById('say').textContent = say;
   awake(v.phase !== 'ended');
-  if (v.role === 'player') { if (v.phase === 'reveal' && v.me.last?.ok) { burst(70, .4); buzz([30, 40, 60]); } if (v.phase === 'active') buzz(25); if (v.phase === 'ended' && v.me.place <= 3 && !v.survey) burst(140, .4); }
+  if (v.role === 'player') { if (v.phase === 'reveal' && v.me.last?.ok) { burst(70, .4); buzz([30, 40, 60]); } if (v.phase === 'active') buzz(25); if (v.phase === 'ended' && (v.quest ? v.quest.stars >= v.quest.target : v.me.place <= 3) && !v.survey) burst(140, .4); }
   else if (v.phase === 'ended' && !v.survey && !v.remote) { const s = step; setTimeout(() => { if (step === s) { burst(180, .3); beep([[784, 0, .15], [1047, .13, .5]]); } }, calm.matches ? 0 : 2100); }
 }
 let beeped = 0;
@@ -332,12 +401,16 @@ setInterval(tick, 100);
 /* ---------- פעולות ---------- */
 const calmDown = () => { party++; const c = document.getElementById('party'); c.width = c.width; };
 function showSide(s) { calmDown(); side = s; step = ''; hub.sub(s === 'host' ? 'player' : 'host', null); if (s === 'player' && !hub.joined) { view = null; meta.names = hub.settings.names; return go('nick'); } hub.sub(s, onView); }
-async function openRoom() {
+async function openRoom(bots) {
   const quiz = clone(all()[chosen]); delete quiz.id; played = quiz;
+  if (P2P && bots !== true) {
+    go('link'); try { store.set('room', null); const c = await hostHere(quiz, opts); if (screen !== 'link') return c.close(); conn = c; meta = { join: SITE, names: opts.names }; c.start(); } catch (e) { if (screen === 'link') go('setup'); throw e; }
+    return;
+  }
   if (DEMO) { hub?.stop(); hub = local(quiz, opts); meta = { join: hub.join, names: opts.names }; return showSide('host'); }
   const r = await call('rooms', { password, quiz, settings: opts }); meta = r; store.set('seat', { ...r, host: true }); conn = remote(r.pin, r.token, onView, gone);
 }
-const leaveAll = () => { awake(false); calmDown(); conn?.close(); hub?.stop(); conn = hub = view = null; store.set('seat', null); if (location.hash) history.replaceState(null, '', location.pathname); };
+const leaveAll = () => { awake(false); calmDown(); conn?.close(); door?.close(); hub?.stop(); conn = door = hub = view = null; padUrl = ''; store.set('seat', null); if (location.hash) history.replaceState(null, '', location.pathname); };
 const swap = (q, type) => { q.type = type; const one = Array.isArray(q.correct) ? q.correct[0] ?? 0 : Number.isInteger(q.correct) && q.correct >= 0 && q.correct < 4 ? q.correct : 0; q.correct = type === 'number' ? '' : type === 'multi' ? [one] : one; if (type === 'tf') { q.keep = q.options; q.options = ['נכון', 'לא נכון']; q.correct = Math.min(q.correct ?? 0, 1); } else { if (q.keep) { q.options = q.keep; delete q.keep; } while (q.options.length < 4) q.options.push(''); q.correct ??= 0; } };
 const cleanDraft = () => validateQuiz({ title: draft.title, questions: draft.questions.map(q => { const keep = q.options.map((o, i) => i).filter(i => q.options[i].trim()); const n = v => String(v ?? '').trim() === '' ? NaN : Number(String(v).replace(/,/g, '')); if (q.type === 'number') return { ...q, options: [], correct: n(q.correct), margin: String(q.margin ?? '').trim() ? n(q.margin) : 0 }; if (q.type === 'multi') return { ...q, options: keep.map(i => q.options[i]), correct: q.correct.map(i => keep.indexOf(i)).filter(i => i >= 0) }; return { ...q, options: keep.map(i => q.options[i]), correct: q.type === 'tf' ? q.correct : keep.indexOf(q.correct) }; }) });
 /* ברשת ביתית בלי HTTPS אין navigator.clipboard, ולכן יש גם דרך ישנה */
@@ -377,7 +450,9 @@ const DO = {
   },
   async write() { await ask('generate', { grade: pickq.grade, subject: pickq.subjects[0], topic: pickq.topic, count: 5 }); draw(); },
   async yes(d) { await ask('approve', { ids: [d.id] }); draw(); }, async no(d) { await ask('reject', { ids: [d.id] }); draw(); }, async hide(d) { await ask('hide', { ids: [d.id] }); draw(); },
-  open: openRoom, paste() { go('paste'); },
+  open() { return openRoom(); }, bots() { return openRoom(true); }, mode(d) { opts.mode = d.v; store.set('opts', opts); draw(); }, sure(d) { act('sure', +d.i); buzz(10); }, chest(d) { act('chest', +d.i); buzz([20, 30, 40]); },
+  pad() { padUrl = conn.pad(); draw(); }, padoff() { padUrl = ''; conn.pad(); draw(); },
+  paste() { go('paste'); },
   create() { if (!DEMO && !password) return go('login'); draft = null; go('start'); },
   tpl(d) { const t = Templates[d.i]; draft = { title: t.title, questions: t.questions.map(q => ({ ...blank(), ...clone(q) })) }; cur = 0; stash(); go('edit'); },
   edit(d) { const q = all()[d.i]; draft = clone(q); draft.questions = draft.questions.map(padded); cur = 0; go('edit'); },
@@ -436,8 +511,10 @@ const FORMS = {
     try { server = new URL(a).origin; const h = await fetch(server + '/healthz').then(r => r.json()); if (!h.ok) throw 0; } catch { server = old; throw new Error('לא מצאנו משחק בכתובת הזאת. בדקו שאתם באותה רשת Wi-Fi'); }
     store.set('server', server); go('home');
   },
-  async pin() { const p = joinPin.replace(/\D/g, ''); meta = await call('rooms/' + p); joinPin = p; go('nick'); },
-  async join() { const d = { fruit: nick.fruit, trait: nick.trait, name: nick.name }; if (hub) { hub.joinMe(d); return showSide('player'); } const r = await call(`rooms/${joinPin}/join`, d); store.set('seat', { pin: joinPin, token: r.token }); conn = remote(joinPin, r.token, onView, gone); },
+  async pin() { const p = joinPin.replace(/\D/g, '');
+    if (P2P) { if (p.length !== 6) throw new Error('הקוד הוא 6 ספרות'); if (screen === 'link') return; go('link'); try { const g = await guest(p), i = await g.req({ op: 'info' }); if (screen !== 'link') return g.close(); door = g; meta = i; joinPin = p; go('nick'); } catch (e) { if (screen === 'link') { joinPin = ''; go('home'); } throw e; } return; }
+    meta = await call('rooms/' + p); joinPin = p; go('nick'); },
+  async join() { const d = { fruit: nick.fruit, trait: nick.trait, name: nick.name }; if (hub) { hub.joinMe(d); return showSide('player'); } if (P2P) { const r = await door.req({ op: 'join', d }); door.token = r.token; store.set('seat', { pin: joinPin, token: r.token }); conn = door; door = null; return; } const r = await call(`rooms/${joinPin}/join`, d); store.set('seat', { pin: joinPin, token: r.token }); conn = remote(joinPin, r.token, onView, gone); },
   async login() { const p = document.getElementById('pw').value; const h = await call('host', { password: p }); live = h.rooms || []; library = h.mine || []; password = p; if (!APP) { for (const q of store.get('quizzes', []).reverse()) await saveQuiz({ title: q.title, questions: q.questions }); store.set('quizzes', null); } go('setup'); },
   async write() { const raw = (typed ?? view.me.answer ?? '').toString().trim(); if (!raw) throw new Error('כתבו תשובה'); if (view.q.type === 'number') { const n = Number(raw.replace(/[,\s]/g, '')); if (!Number.isFinite(n)) throw new Error('כתבו מספר בלבד'); act('answer', n); } else act('answer', raw); buzz(15); },
   async paste() { const text = document.getElementById('js').value; let j; try { j = JSON.parse(text); } catch { if (!text.includes('\t')) throw new Error('הדביקו טבלה מגיליון, או חידון שהועתק מכאן'); j = fromTable(text); } await saveQuiz(validateQuiz(j)); chosen = 0; go('setup'); }
@@ -447,7 +524,15 @@ addEventListener('keydown', e => { if (view?.role === 'host' && screen === 'game
 
 /* ---------- התחלה: חזרה למשחק פתוח, קוד מה-QR, או מסך הבית ---------- */
 const start = () => {
-  const h = location.hash.slice(1), seat = DEMO ? null : store.get('seat');
+  const h = location.hash.slice(1), seat = DEMO && !P2P ? null : store.get('seat'), kept = P2P && store.get('room');
+  if (P2P) {
+    const pad = /^(\d{6})-(\w+)$/.exec(h); if (h) history.replaceState(null, '', location.pathname + location.search);
+    if (pad) { go('link'); return run(async () => { try { const g = await guest(pad[1]), r = await g.req({ op: 'pad', key: pad[2] }); g.token = r.token; conn = g; store.set('seat', { pin: pad[1], token: r.token }); } catch (e) { go('home'); throw e; } }); }
+    if (kept && Date.now() - kept.at < 3 * 3600e3 && !/^\d{6}$/.test(h)) { go('link'); return run(async () => { try { const c = await hostHere(null, null, kept); conn = c; played = kept.room.quiz; meta = { join: SITE, names: kept.room.settings.names }; c.start(); } catch (e) { go('home'); throw e; } }); }
+    if (seat && (!/^\d{6}$/.test(h) || h === seat.pin)) { go('link'); return void guest(seat.pin, seat.token).then(g => { if (screen === 'link') conn = g; else if (screen === 'game') conn = g; else g.close(); }); }
+    if (/^\d{6}$/.test(h)) { joinPin = h; go('home'); return run(FORMS.pin); }
+    return go('home');
+  }
   if (seat && (!/^\d{6}$/.test(h) || h === seat.pin)) { meta = seat; conn = remote(seat.pin, seat.token, onView, gone, seat.pad); draw(true); }
   else if (!DEMO && /^\d{6}$/.test(h)) { joinPin = h; draw(true); run(FORMS.pin); }
   else go(!DEMO && h === 'host' ? 'login' : APP && !DEMO && !server ? 'address' : 'home');

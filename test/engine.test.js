@@ -123,3 +123,33 @@ test('ממצאי בדיקת האיכות: קרוב שלא נחשב, תגובה �
   assert.ok(!matches('35', ['3.5']) && matches('3.5', ['3.5']) && !matches('5', ['-5']));
   const e = setup({ teams: 2 }, 0); e.room.host('end'); assert.deepEqual(e.room.view('host').teams, []);
 });
+/* ---------- מצבי משחק ---------- */
+const many = n => ({ title: 'x', questions: Array.from({ length: n }, (_, i) => ({ type: 'choice', text: 'ש' + i, options: ['1', '2', '3', '4'], correct: 2, seconds: 20 })) });
+test('הישרדות: לב יורד בטעות, וחוזר אחרי שתיים ברצף', () => {
+  const { room, tick, p, open } = setup({ quiz: many(7), mode: 'survive', teams: 2 }); assert.equal(room.settings.teams, 0); const [a, b] = p, L = () => room.players.get(b).lives;
+  const round = v => { open(); room.answer(a, 2); if (v != null) room.answer(b, v); tick(21000); };
+  round(0); assert.equal(L(), 2); round(null); round(1); assert.equal(L(), 0); round(1); assert.equal(L(), 0); round(2); assert.equal(L(), 0); round(2); assert.equal(L(), 1); assert.ok(room.players.get(b).last.back); assert.equal(room.view('player', b).me.lives, 1);
+  room.host('end'); assert.deepEqual(room.view('host').board.map(x => x.lives), [3, 1]); room.host('again'); assert.equal(L(), 3);
+});
+test('הישרדות: תשובה שהמארח קיבל מחזירה את הלב', () => {
+  const { room, tick, p, open } = setup({ mode: 'survive', quiz: one({ type: 'typed', options: ['כן'] }) }, 1); open(); room.answer(p[0], 'בטח'); tick(9000); assert.equal(room.players.get(p[0]).lives, 2); room.host('accept', { text: 'בטח' }); assert.equal(room.players.get(p[0]).lives, 3);
+});
+test('מסע משותף: כוכב כשלפחות חצי יודעים, והסיבוב השני מתקן', () => {
+  const { room, tick, p, open } = setup({ quiz: many(3), mode: 'together' }); const round = (x, y) => { open(); room.answer(p[0], room.shown.indexOf(x)); room.answer(p[1], room.shown.indexOf(y)); tick(9000); };
+  round(2, 0); assert.deepEqual(room.quest(), { stars: 1, all: 3, target: 3 }); round(0, 0); round(2, 2); assert.equal(room.quest().stars, 2); room.host('next'); assert.equal(room.phase, 'second'); round(2, 2); assert.equal(room.quest().stars, 3); round(2, 2); assert.equal(room.quest().stars, 3);
+});
+test('תיבות אוצר: רק מי שידע, פעם אחת, והתוכן מוסתר עד הבחירה', () => {
+  const { room, tick, p, open } = setup({ quiz: many(2), mode: 'treasure' }); open(); room.answer(p[0], 2); room.answer(p[1], 0); tick(9000);
+  assert.deepEqual(room.view('player', p[0]).me.chest, { pick: null }); assert.equal(room.view('player', p[1]).me.chest, undefined); room.pickChest(p[1], 0); room.pickChest(p[0], 7); room.pickChest(p[0], '0');
+  const x = room.players.get(p[0]); x.chest.box = [['gift', .3], ['double', 1], ['plus', .1]]; room.pickChest(p[0], 0); room.pickChest(p[0], 1); assert.equal(x.score, 1300); assert.equal(room.players.get(p[1]).score, 300); assert.equal(room.view('player', p[1]).me.present, 300);
+  open(); room.answer(p[0], 2); tick(21000); x.chest.box = [['double', 1], ['plus', .1], ['plus', .1]]; room.host('next'); assert.equal(x.score, 3300);
+});
+test('כמה בטוחים: יותר רווח, יותר סיכון, ואף פעם לא מתחת לאפס', () => {
+  const { room, tick, p, open } = setup({ quiz: many(3), mode: 'sure' }, 3); open(); room.setSure(p[0], 2); room.setSure(p[1], 2); room.setSure(p[2], 9); room.answer(p[0], 2); room.answer(p[1], 0); room.answer(p[2], 2); tick(9000);
+  const s = () => p.map(i => room.players.get(i).score); assert.deepEqual(s(), [1500, 0, 500]); open(); room.setSure(p[0], 2); room.setSure(p[2], 1); room.answer(p[0], 1); room.answer(p[2], 1); tick(21000); assert.deepEqual(s(), [700, 0, 200]); assert.equal(room.players.get(p[2]).last.lost, 300);
+  open(); room.setSure(p[0], 2); tick(21000); assert.equal(s()[0], 700);
+});
+test('שמירה וטעינה של חדר באמצע שאלה', () => {
+  const { room, tick, p, open } = setup({ quiz: many(3), mode: 'survive' }); open(); room.answer(p[0], 2); room.answer(p[1], 0); tick(9000); open(); let t = 50, job; const r = Room.load(JSON.parse(JSON.stringify(room.dump())), { now: () => t, schedule: f => { job = f; return () => {}; } });
+  assert.equal(r.phase, 'ready'); assert.equal(r.index, 1); assert.equal(r.players.get(p[1]).lives, 2); assert.equal(r.pin, '1'); job(); r.setConnected(p[0], true); r.answer(p[0], 2); r.host('next'); assert.equal(r.players.get(p[0]).score, 2000); assert.equal(r.settings.mode, 'survive');
+});
