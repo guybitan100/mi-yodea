@@ -54,7 +54,7 @@ async def main():
     if await H.query_selector('[data-do=hard]'):await H.click('[data-do=hard]');await H.wait_for_selector('text=חידון החזרה נשמר')
     await R.click('text=משחק נוסף');await ks[0].wait_for_selector('text=אתם בפנים');await H.wait_for_selector('.gate')
     # ייבוא מגיליון
-    await H.click('text=סיום');await H.click('text=סגירה ומחיקה');await H.click('[data-do=paste]')
+    await H.dblclick('text=סיום');await H.click('text=סגירה ומחיקה');await H.click('[data-do=paste]')
     await H.fill('#js','שאלה\tנכונה\tשגויה\nכמה זה 2+2?\t4\t5\t6\t7\tחיבור\nבירת צרפת?\tפריז\n"שורה ""עם"" גרשיים"\tכן\tלא');await H.click('form .go');await H.wait_for_selector('text=חידון מיובא');print('import ok');await H.screenshot(path='/tmp/v_list.png')
     # עורך: כל הסוגים
     await H.click('[data-do=create]');await H.screenshot(path='/tmp/v_kinds.png',full_page=True);await H.click('[data-do=kind][data-v=choice]');await H.fill('#qt','כל הסוגים');await H.fill('#tx0','ש')
