@@ -175,3 +175,14 @@ test('עד המקסימום: המשתתף ה-41 נדחה, ומי שיצא מפנ
   const { room, p } = setup({ max: 40 }, 0), ids = []; for (let i = 0; i < 40; i++) ids.push(room.join({ fruit: i % 8, trait: Math.floor(i / 8) }).id);
   assert.throws(() => room.join({ fruit: 0, trait: 9 }), /מלא/); room.leave(ids[3]); room.join({ fruit: 0, trait: 9 }); assert.throws(() => room.join({ fruit: 0, trait: 10 }), /מלא/);
 });
+test('זמן שהמנהל קבע גובר על זמן השאלה, גם בניקוד מהיר', () => {
+  const a = setup({ quiz: many(1), pace: 'fast', time: 10 }, 2); a.open(); assert.equal(a.room.view('player', a.p[0]).q.seconds, 10); a.room.answer(a.p[0], 2); a.tick(5000); a.room.answer(a.p[1], 2); a.tick(9000);
+  assert.deepEqual(a.p.map(i => a.room.players.get(i).score), [1000, 750]);
+  const b = setup({ quiz: many(1), time: 10 }, 2); b.open(); b.room.answer(b.p[0], 2); b.tick(9000); assert.equal(b.room.phase, 'active'); b.tick(2500); assert.equal(b.room.phase, 'reveal'); assert.equal(b.room.players.get(b.p[0]).score, 1000);
+  for (const time of [7, '10', -1, NaN, null]) assert.equal(setup({ quiz: many(1), time }).room.settings.time, 0);
+});
+test('דמות: סוג, צבע ותוספת נשמרים, וערך לא תקין נדחה', () => {
+  const { room } = setup({ approve: false }, 0), p = room.join({ fruit: 20108, trait: 0 }); assert.equal(room.view('player', p.id).me.fruit, 20108); assert.equal(p.name, 'אריה מהיר');
+  for (const fruit of [16, 99, 800, 90000, -1, 1.5, '3', null, NaN, 1e12]) assert.throws(() => room.join({ fruit, trait: 1 }), /דמות/);
+  assert.throws(() => room.join({ fruit: 8, trait: 0 }), /תפוס/); // אותו כינוי, גם אם הצבע אחר
+});

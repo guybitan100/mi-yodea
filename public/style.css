@@ -263,3 +263,10 @@ h3{margin:10px 0 0;font-size:18px}
 .padqr{position:fixed;inset:0;z-index:6;background:#2a1420cc;display:grid;place-items:center}.padqr>div{background:var(--paper);border-radius:24px;padding:26px;display:grid;gap:12px;justify-items:center;text-align:center;max-width:400px}.padqr svg{width:250px;height:250px}
 .podium .hearts{display:block;color:inherit}
 .hearts{font-style:normal}.dock .small{background:#ffffff26;color:#fff}
+
+/* דמות אישית וזמן */
+.avatar{display:grid;justify-items:center;gap:6px}.avatar .fruit{width:150px;height:150px;overflow:visible}.fruit{overflow:visible}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tabs button{background:var(--sun2);border:3px solid transparent}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+.pick button{padding:12px 8px 6px}
+.two-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.subs{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.two-seg button[aria-pressed=true]{background:var(--ink);color:#fff}.two-seg button[aria-pressed=true] small{color:inherit}

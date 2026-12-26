@@ -33,7 +33,7 @@ test('סיכום הצלחה נשמר לפי שאלה, בלי פרטי משתתפ
   const dir = tmp(), b = new Bank({ dir }), q = b.live[0]; b.learn([{ text: q.text, type: 'choice', right: 6, answered: 12, of: 15 }, { text: 'לא קיימת', type: 'choice', right: 1, answered: 1 }]);
   assert.equal(b.view().questions[0].rate, 50); assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, 'bank.json'))).stats[q.id]), ['right', 'of']);
   const s = createServer({ password: 'x', bank: b }); await new Promise(r => s.listen(0, r)); const post = d => fetch(`http://127.0.0.1:${s.address().port}/api/bank`, { method: 'POST', body: JSON.stringify(d) });
-  assert.equal((await post({ op: 'list' })).status, 401); const r = await post({ op: 'list', password: 'x' }); assert.equal(r.status, 200); assert.ok((await r.json()).questions.length === 301);
+  assert.equal((await post({ op: 'list' })).status, 401); const r = await post({ op: 'list', password: 'x' }); assert.equal(r.status, 200); assert.ok((await r.json()).questions.length === 361);
   await post({ op: 'hide', ids: [q.id], password: 'x' }); assert.ok(!b.live.some(x => x.id === q.id)); s.closeAllConnections(); s.close();
 });
 test('תרגול לבד: רק הכיתה והנושאים שנבחרו, בלי שאלות ממתינות', () => {

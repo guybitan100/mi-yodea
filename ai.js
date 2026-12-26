@@ -2,7 +2,7 @@
 /* כתיבת שאלות עם Claude. שתי קריאות נפרדות: אחת כותבת, ואחת פותרת בלי לראות מה סומן כתשובה הנכונה.
    לשרת של Anthropic נשלחים רק כיתה, נושא ונוסחי שאלות. שום פרט על משתתפים לא נשלח. */
 const { validateQuiz } = require('./public/engine.js');
-const SUBJECTS = { parasha: 'תורה: פרשת שבוע ותנ"ך', math: 'חשבון', english: 'אנגלית לדוברי עברית' };
+const SUBJECTS = { parasha: 'תורה: פרשת שבוע ותנ"ך', math: 'חשבון', english: 'אנגלית לדוברי עברית', history: 'היסטוריה של עם ישראל, מימי התנ"ך ועד מדינת ישראל. בלי נושאים שנויים במחלוקת פוליטית' };
 const GRADES = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 const obj = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const S = { type: 'string' }, list = items => ({ type: 'array', items });

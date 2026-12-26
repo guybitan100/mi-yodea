@@ -19,7 +19,9 @@ async def main():
       if not await H.query_selector('text=איך משחקים?'):
         await H.click('[data-do=paste]');await H.fill('#js',json.dumps({'title':'בדיקה','questions':qs}));await H.click('form .go');await H.wait_for_selector('text=איך משחקים?')
       await H.click(f'[data-do=mode][data-v={mode}]');await H.uncheck('#o-approve')
-      if mode=='classic':await H.screenshot(path='/tmp/n_setup.png',full_page=True)
+      if mode=='classic': # המנהל קובע זמן ומהירות
+        await H.click('[data-do=time][data-v=open]');assert not await H.query_selector('[data-do=pace]');await H.click('[data-do=time][data-v="60"]');await H.click('[data-do=pace][data-v=fast]');assert await H.evaluate('(o=>o.time===60&&o.pace==="fast")(JSON.parse(localStorage["mi:opts"]))');await H.screenshot(path='/tmp/n_setup.png',full_page=True)
+      else:await H.click('[data-do=pace][data-v=calm]')
       await H.click('[data-do=open]');await H.wait_for_selector('.gate .big');return await H.inner_text('.gate .big')
     pin=await play('classic');ks=[]
     for i in range(3):
@@ -27,7 +29,12 @@ async def main():
       if i==0:
         await k.goto(U);await k.fill('#pin','111111');await k.wait_for_selector('text=לא מצאנו משחק');await k.fill('#pin',pin)
       else:await k.goto(U+'#'+pin)
-      await k.click(f'.pick button >> nth={i}');await k.click('text=זה אני');await k.wait_for_selector('text=אתם בפנים');ks.append(k)
+      await k.click(f'.pick button >> nth={i}')
+      if i==2: # דמות אישית: חתול ירוק עם כיפה, שמופיעה גם במסך הגדול
+        await k.click('.pick button >> nth=12');await k.click('[data-do=lookTab][data-v=c]');await k.click('.pick button >> nth=4');await k.click('[data-do=lookTab][data-v=a]');await k.click('.pick button >> nth=1');await asyncio.sleep(.3);await k.screenshot(path='/tmp/n_avatar.png',full_page=True)
+        assert await k.evaluate('localStorage["mi:look"]')=='{"f":12,"c":4,"a":1}';assert 'חתול' in await k.inner_text('form');assert await k.evaluate('document.documentElement.scrollWidth')<=390
+      await k.click('text=זה אני');await k.wait_for_selector('text=אתם בפנים');ks.append(k)
+    await asyncio.sleep(.5);await H.screenshot(path='/tmp/n_avlobby.png');assert await H.evaluate("""(()=>{const d=document.createElement('div');return ['','happy','think','wow'].some(m=>{d.innerHTML=Sprites.fruit(10412,m||undefined);return [...document.querySelectorAll('.fruit')].some(e=>e.innerHTML===d.firstChild.innerHTML)})})()"""),'avatar missing on host'
     print('joined 3')
     await H.click('[data-do=pad]');await H.screenshot(path='/tmp/n_pad.png')
     R=await pg(390,780);bad=await pg(390,780);await bad.goto(U+f'#{pin}-aaaaaaaaaa');await bad.wait_for_selector('text=כבר לא בתוקף')

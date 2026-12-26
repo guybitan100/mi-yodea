@@ -5,7 +5,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const READY_MS = 3500, GRACE_MS = 700, SETTLE_MS = 3000, MAX_PLAYERS = 150, POINTS = 1000, SECOND_POINTS = 500, MAX_IMAGE = 160000;
   const PACES = ['calm', 'fast', 'open']; // רגוע: כל תשובה נכונה שווה אותו דבר. מהיר: גם הזמן נחשב. פתוח: בלי שעון
-  const FRUITS = ['רימון', 'תמר', 'זית', 'ענב', 'אתרוג', 'תפוח', 'אגוז', 'שקד'];
+  const FRUITS = ['רימון', 'תמר', 'זית', 'ענב', 'אתרוג', 'תפוח', 'אגוז', 'שקד', 'אריה', 'דוב', 'שועל', 'ארנב', 'חתול', 'ינשוף', 'פינגווין', 'רובוט'];
+  /* דמות היא מספר אחד: סוג + 100 × צבע + 10000 × תוספת */
+  const COLORS = 8, EXTRAS = 9, TIMES = [0, 10, 20, 30, 60];
+  const isLook = n => Number.isInteger(n) && n >= 0 && n % 100 < FRUITS.length && Math.floor(n / 100) % 100 < COLORS && Math.floor(n / 10000) < EXTRAS;
   const TRAITS = ['מהיר', 'סקרן', 'שמח', 'חכם', 'אמיץ', 'נחמד', 'זריז', 'מתוק', 'רענן', 'חרוץ', 'עליז', 'נבון', 'יצירתי', 'חייכן'];
   const TYPES = ['choice', 'tf', 'multi', 'order', 'typed', 'number', 'poll'];
   const THEMES = ['sun', 'sea', 'mint', 'rose'], TEAMS = ['הרימונים', 'התמרים', 'הזיתים', 'הענבים'], EMOTES = ['👏', '😂', '🤯', '❤️'];
@@ -86,7 +89,7 @@
     constructor(opts) {
       this.quiz = validateQuiz(opts.quiz);
       this.settings = { approve: opts.approve !== false, names: opts.names === 'free' ? 'free' : 'list',
-        pace: PACES.includes(opts.pace) ? opts.pace : 'calm', board: opts.board === true, second: opts.second !== false,
+        pace: PACES.includes(opts.pace) ? opts.pace : 'calm', time: TIMES.includes(opts.time) ? opts.time : 0, board: opts.board === true, second: opts.second !== false,
         teams: [2, 3, 4].includes(opts.teams) ? opts.teams : 0, shuffle: opts.shuffle === true, emotes: opts.emotes !== false, theme: THEMES.includes(opts.theme) ? opts.theme : 'sun', mode: MODES.includes(opts.mode) ? opts.mode : 'classic' };
       const s = this.settings; if (s.mode === 'survive' || s.mode === 'together') s.teams = 0; if (s.mode === 'survive') s.second = false; if (s.mode === 'together') s.board = false;
       this.max = Math.min(MAX_PLAYERS, opts.max || MAX_PLAYERS);
@@ -108,6 +111,8 @@
       this.phase = 'lobby'; this.index = -1; this.report = []; this.over = false; this.deal();
       for (const p of this.players.values()) Object.assign(p, { score: 0, right: 0, answer: null, last: null, missed: new Set(), fixed: 0, streak: 0, marks: [], lives: LIVES, sure: 0, chest: null, present: null });
     }
+    /* המנהל יכול לקבוע זמן אחד לכל השאלות. 0 משאיר את הזמן של כל שאלה */
+    get secs() { return this.settings.time || this.q.seconds; }
     get q() { return this.quiz.questions[this.queue[this.index]]; }
     get isSecond() { return this.index >= this.first; }
     active() { return [...this.players.values()].filter(p => p.status === 'in'); }
@@ -122,14 +127,14 @@
       if (this.locked) fail('locked', 'החדר נעול. בקשו מהמארח לפתוח אותו');
       const live = [...this.players.values()].filter(p => p.status !== 'out');
       if (live.length >= this.max) fail('full', 'החדר מלא');
-      if (!Number.isInteger(fruit) || !FRUITS[fruit]) fail('bad_name', 'בחרו דמות');
+      if (!isLook(fruit)) fail('bad_name', 'בחרו דמות');
       let label;
       if (this.settings.names === 'free') {
         label = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
         if (!/^[\p{L}\p{M}\p{N} '"׳״-]{2,14}$/u.test(label)) fail('bad_name', 'שם של 2 עד 14 אותיות');
       } else {
         if (!Number.isInteger(trait) || !TRAITS[trait]) fail('bad_name', 'בחרו כינוי');
-        label = FRUITS[fruit] + ' ' + TRAITS[trait];
+        label = FRUITS[fruit % 100] + ' ' + TRAITS[trait];
       }
       if (live.some(p => p.name === label)) fail('taken', 'הכינוי הזה כבר תפוס. בחרו אחר');
       const p = {
@@ -219,7 +224,7 @@
     openAnswers() {
       this.phase = 'active'; this.startsAt = this.now(); this.settling = false;
       if (this.settings.pace === 'open') { this.endsAt = 0; this.stop(); }
-      else { this.endsAt = this.startsAt + this.q.seconds * 1000; this.after(this.q.seconds * 1000 + GRACE_MS, () => this.reveal()); }
+      else { this.endsAt = this.startsAt + this.secs * 1000; this.after(this.secs * 1000 + GRACE_MS, () => this.reveal()); }
       this.changed();
     }
     answer(id, value) {
@@ -295,7 +300,7 @@
           } else if (q.type === 'typed') ok = matches(a, q.options);
           else if (q.type === 'number') { const off = Math.abs(a - q.correct); ok = off <= q.margin + 1e-9; if (!ok && q.closest && off === best) { close = true; gain = full / 2; } }
           else { counts[a]++; ok = a === q.correct; }
-          if (ok && q.type !== 'poll') gain = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / (q.seconds * 1000)) / 2)) : full;
+          if (ok && q.type !== 'poll') gain = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / (this.secs * 1000)) / 2)) : full;
           if (q.type === 'poll') ok = false;
         }
         const mode = this.settings.mode, scored = q.type !== 'poll'; let lost = 0, back = false; p.was = { lives: p.lives, score: p.score };
@@ -357,7 +362,7 @@
       };
       const q = this.q, open = ['active', 'reveal', 'board'].includes(this.phase), done = ['reveal', 'board'].includes(this.phase);
       if (q && this.phase !== 'ended') {
-        v.q = { type: q.type, text: q.text, emoji: q.emoji, seconds: q.seconds, points: q.points || 1, ...(q.type === 'number' && { closest: q.closest }) };
+        v.q = { type: q.type, text: q.text, emoji: q.emoji, seconds: this.secs, points: q.points || 1, ...(q.type === 'number' && { closest: q.closest }) };
         if (q.image) v.q.image = this.imageUrl ? this.imageUrl(this.queue[this.index]) : q.image;
         const hidden = q.type === 'typed' || q.type === 'number';
         if (open && !hidden) v.q.options = this.shown.map(i => q.options[i]);
@@ -404,5 +409,5 @@
       return r;
     }
   }
-  return { Room, MODES, LIVES, GameError, validateQuiz, matches, FRUITS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, FRUITS, TIMES, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

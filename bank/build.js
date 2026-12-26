@@ -46,6 +46,7 @@ const M = {
 };
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
+read(['history']); // אחרי החשבון, כדי ששאלות החשבון הקיימות לא ישתנו
 for (const q of bank) validateQuiz({ title: 'x', questions: [q] });
 /* נוסחים שמתקבלים בסגנון "כתיבת תשובה" */
 for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').split('\n')) {

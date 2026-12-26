@@ -64,7 +64,7 @@ async def main():
     await H.select_option('#ty0','choice');print('back',await H.input_value('#op0-1'));await H.select_option('#ty0','tf');await H.select_option('#ty0','multi');assert await H.input_value('#op0-1')=='ב'
     await H.select_option('#ty0','typed');await H.screenshot(path='/tmp/v_etyped.png');await H.click('text=שמירה');await H.wait_for_selector('text=החידון נשמר')
     # נושא מוכן, בכל אחד מהסגנונות
-    for sub in ('parasha','math','english'):
+    for sub in ('parasha','math','english','history'):
       for st in ('choice','tf','typed','mix'):
         await H.click(f'[data-do=subject][data-v={sub}]');await H.click(f'[data-do=style][data-v={st}]')
         if st=='mix':await H.screenshot(path=f'/tmp/v_bank_{sub}.png')
