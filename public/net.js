@@ -2,9 +2,12 @@
    שרת ההיכרות (PeerJS) רואה רק מספר חדר וכתובות רשת. שאלות, כינויים ותשובות לא עוברים דרכו. */
 const Net = (() => {
   const HOST = window.MI_BROKER || 'wss://0.peerjs.com/peerjs', PREFIX = 'mi-yodea-2-', PART = 15000, MAX_IN = 60000;
-  /* STUN מוצא את הכתובת של כל מכשיר. TURN מעביר תעבורה מוצפנת כשרשת חוסמת חיבור ישיר */
-  const ICE = window.MI_ICE || { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] };
+  /* STUN מוצא את הכתובת של כל מכשיר. אין שרת ממסר, ולכן ברשת שחוסמת חיבור ישיר צריך רשת אחרת */
+  const ICE = window.MI_ICE || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
   const code = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => 'abcdefghijklmnopqrstuvwxyz234567'[x % 32]).join('');
+
+  /* שירות ההיכרות מעביר רק הודעות במבנה המדויק של ספריית PeerJS, ומנתק מי ששולח מבנה אחר */
+  const wrap = (type, d, id) => type === 'CANDIDATE' ? { candidate: d, type: 'data', connectionId: id } : { sdp: { type: d.type, sdp: d.sdp }, type: 'data', connectionId: id, browser: 'chrome', ...(type === 'OFFER' && { label: id, reliable: true, serialization: 'json' }) };
 
   /* קו להיכרות, שמתחבר מחדש לבד */
   function line(id, token, on) {
@@ -45,14 +48,14 @@ const Net = (() => {
         taken() { settled ? on.lost?.() : fail(Object.assign(new Error('taken'), { taken: true })); },
         down(n) { if (!settled && n > 2) { settled = true; l.close(); fail(new Error('אין חיבור לשירות ההיכרות. בדקו את האינטרנט ונסו שוב')); } },
         async msg(m) {
-          const { type, src, payload } = m; if (typeof src !== 'string' || !payload) return;
+          const { type, src, payload } = m; if (typeof src !== 'string' || !payload) return; const id = String(payload.connectionId);
           if (type === 'OFFER') {
             drop(src); if (peers.size >= 80) return;
-            const x = peer((t, d) => l.send(t, src, { d })); peers.set(src, x); x.t = setTimeout(() => drop(src), 30000);
+            const x = peer((t, d) => l.send(t, src, wrap(t, d, id))); peers.set(src, x); x.t = setTimeout(() => drop(src), 30000);
             x.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(x.pc.connectionState) && peers.get(src) === x) drop(src); };
             x.pc.ondatachannel = e => { const ch = e.channel; x.link = { close: () => drop(src) }; x.link.send = pipe(ch, m => x.link.onMsg?.(m), MAX_IN); clearTimeout(x.t); on.peer(x.link); ch.onclose = () => peers.get(src) === x && drop(src); };
-            try { await x.remote(payload.d); await x.pc.setLocalDescription(await x.pc.createAnswer()); l.send('ANSWER', src, { d: x.pc.localDescription }); } catch { drop(src); }
-          } else if (type === 'CANDIDATE') peers.get(src)?.ice(payload.d);
+            try { await x.remote(payload.sdp); await x.pc.setLocalDescription(await x.pc.createAnswer()); l.send('ANSWER', src, wrap('ANSWER', x.pc.localDescription, id)); } catch { drop(src); }
+          } else if (type === 'CANDIDATE') peers.get(src)?.ice(payload.candidate);
         }
       });
     });
@@ -60,15 +63,15 @@ const Net = (() => {
   /* חיבור אחד למארח. נכשל עם none=true כשאין משחק בקוד הזה */
   function join(pin) {
     return new Promise((done, fail) => {
-      let ok = false, dead = false; const dst = PREFIX + pin, me = PREFIX + 'p-' + code(16);
+      let ok = false, dead = false; const dst = PREFIX + pin, me = PREFIX + 'p-' + code(16), cid = 'dc_' + code(11);
       const end = (msg, none) => { if (dead) return; dead = true; clearTimeout(t); l.close(); x.pc.close(); ok ? link.onClose?.() : fail(Object.assign(new Error(msg), { none })); };
       const t = setTimeout(() => end('לא הצלחנו להתחבר לטלפון או למחשב של המארח. נסו להיות באותה רשת Wi-Fi'), 20000), link = { close: () => { link.onClose = null; end(); } };
       const l = line(me, code(12), {
-        async open() { if (ok || x.pc.localDescription) return; try { await x.pc.setLocalDescription(await x.pc.createOffer()); l.send('OFFER', dst, { d: x.pc.localDescription }); } catch { end('החיבור נכשל'); } },
+        async open() { if (ok || x.pc.localDescription) return; try { await x.pc.setLocalDescription(await x.pc.createOffer()); l.send('OFFER', dst, wrap('OFFER', x.pc.localDescription, cid)); } catch { end('החיבור נכשל'); } },
         down(n) { if (!ok && n > 2) end('אין חיבור לאינטרנט'); },
-        async msg(m) { if (m.type === 'EXPIRE') return ok || end('לא מצאנו משחק עם הקוד הזה', true); if (m.src !== dst || !m.payload) return; if (m.type === 'ANSWER') x.remote(m.payload.d).catch(() => end('החיבור נכשל')); else if (m.type === 'CANDIDATE') x.ice(m.payload.d); }
+        async msg(m) { if (m.type === 'EXPIRE') return ok || end('לא מצאנו משחק עם הקוד הזה', true); if (m.src !== dst || !m.payload) return; if (m.type === 'ANSWER') x.remote(m.payload.sdp).catch(() => end('החיבור נכשל')); else if (m.type === 'CANDIDATE') x.ice(m.payload.candidate); }
       });
-      const x = peer((type, d) => l.send(type, dst, { d })), ch = x.pc.createDataChannel('game');
+      const x = peer((type, d) => l.send(type, dst, wrap(type, d, cid))), ch = x.pc.createDataChannel('game');
       link.send = pipe(ch, m => link.onMsg?.(m));
       ch.onopen = () => { ok = true; clearTimeout(t); done(link); setTimeout(() => l.close(), 8000); }; ch.onclose = () => end('החיבור נסגר');
       x.pc.onconnectionstatechange = () => { if (x.pc.connectionState === 'failed') end('לא הצלחנו להתחבר למארח. נסו להיות באותה רשת Wi-Fi'); };
