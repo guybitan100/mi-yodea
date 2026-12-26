@@ -5,7 +5,8 @@ const { validateQuiz, GameError } = require('./public/engine.js');
 class Library {
   constructor(dir) {
     fs.mkdirSync(dir, { recursive: true }); this.file = path.join(dir, 'quizzes.json');
-    this.list = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : [];
+    /* קובץ פגום עוצר את ההפעלה בכוונה, כדי לא לדרוס חידונים */
+    try { this.list = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : []; if (!Array.isArray(this.list)) throw new Error('לא רשימה'); } catch (e) { throw new Error(`הקובץ ${this.file} פגום. שחזרו אותו מגיבוי, או העבירו אותו הצידה כדי להתחיל מחדש (${e.message})`); }
   }
   write(list) { const tmp = this.file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(list)); fs.renameSync(tmp, this.file); this.list = list; }
   save(raw) {

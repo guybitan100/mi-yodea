@@ -219,3 +219,5 @@ test('סימון על תמונה: בול, קרוב ורחוק, והמקום לא
 test('רענון באמצע כתיבה ובאמצע בחירה', () => {
   for (const more of [false, true]) { const a = just({ type: 'typed', text: 'x', options: ['אמת'] }, { mode: 'bluff' }, 2); toWrite(a); if (more) { a.room.write(a.p[0], 'שקר'); a.room.host('next'); } const r = Room.load(JSON.parse(JSON.stringify(a.room.dump())), { schedule: () => () => {} }); assert.equal(r.phase, 'ready'); assert.equal(r.picks, null); assert.equal(r.index, 0); }
 });
+test('מסע משותף: המהירות לא נחשבת גם אם נבחרה קודם', () => { const { room, p, tick, open } = setup({ quiz: many(1), mode: 'together', pace: 'fast' }); open(); tick(19000); room.answer(p[0], 2); tick(9000); assert.equal(room.players.get(p[0]).score, 1000); });
+test('כתיבה: במילה קצרה לא סולחים על אות', () => { const { matches } = require('../public/engine.js'); assert.ok(!matches('מרים', ['מצרים'])); assert.ok(!matches('כינור', ['כיפור'])); assert.ok(matches('ירושלם', ['ירושלים'])); });

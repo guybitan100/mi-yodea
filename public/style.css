@@ -40,7 +40,7 @@ label{font-weight:600}
 .emo{font-size:clamp(38px,11vw,64px);line-height:1.2;text-align:center}
 .clock{height:16px;border-radius:9px;background:#2a142030;overflow:hidden}
 .clock i{display:block;height:100%;background:var(--ink);border-radius:9px;width:100%}
-.tiles{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;max-height:440px}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));flex:none;min-height:min(440px,50vh);grid-auto-rows:minmax(min-content,1fr)}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#fff;font-weight:700;font-size:19px;line-height:1.2;border-radius:20px;padding:12px;min-height:104px;border:5px solid transparent;overflow-wrap:break-word;width:100%}
 .t0{background:var(--c0)}.t1{background:var(--c1)}.t2{background:var(--c2)}.t3{background:var(--c3)}
 .tile.on{border-color:#fff;box-shadow:0 0 0 4px var(--ink)}
@@ -67,7 +67,7 @@ label{font-weight:600}
 .show{flex:1;display:flex;flex-direction:column;gap:clamp(12px,2.2vh,26px);padding:clamp(14px,2.6vw,36px);width:min(1320px,100%);margin:auto;justify-content:center}
 .show .ask{font-size:clamp(25px,4.2vw,56px);line-height:1.18}
 .show .emo{font-size:clamp(46px,8vw,110px)}
-.show .tiles{flex:none;max-height:none;gap:16px}
+.show .tiles{flex:none;min-height:0;gap:16px}
 .show .tile{flex-direction:row;justify-content:flex-start;text-align:start;font-size:clamp(17px,2.2vw,31px);min-height:clamp(74px,12vh,126px);padding-inline:clamp(12px,2vw,28px);gap:14px}
 .show .mark{width:clamp(28px,3.4vw,50px);height:clamp(28px,3.4vw,50px)}
 .tile .n{margin-inline-start:auto;background:#fff;color:var(--ink);border-radius:12px;padding:2px 12px;font-weight:800}
@@ -140,7 +140,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-block:12px}th,td
 .picbox{display:grid;justify-items:center;gap:8px}.picbox img,.pic{display:block;max-width:100%;max-height:min(34vh,340px);border-radius:16px;margin:auto;object-fit:contain}
 .picbox.add{border:3px dashed var(--ink);border-radius:18px;padding:22px;cursor:pointer;place-items:center}.picbox.add input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}.picbox.add:focus-within{outline:4px solid #1467c9}
 .canvas .tiles{flex:none;max-height:none}.canvas .tile{flex-direction:row;min-height:84px}
-.canvas .tile input:not([type=radio],[type=checkbox]){background:#ffffff26;color:#fff;border-color:#ffffff80;font-weight:700}.canvas .tile input::placeholder{color:#fff;opacity:.85}
+.canvas .tile input:not([type=radio],[type=checkbox]){background:#0000002e;color:#fff;border-color:#ffffff80;font-weight:700}.canvas .tile input::placeholder{color:#fff;opacity:.85}
 .tile input[type=radio]{appearance:none;width:44px;height:44px;min-height:0;flex:none;border:4px solid #fff;border-radius:50%;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
 .tile input[type=radio]:checked{background:#fff}.tile input[type=radio]:checked::after{content:"✓";color:var(--ink);font-size:26px;font-weight:800;line-height:1}
 .num{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center}
@@ -273,7 +273,7 @@ h3{margin:10px 0 0;font-size:18px}
 
 /* גרסה 3: תשובות שנכתבו, סימון על תמונה, מסך אחד ואתגר */
 .tiles.many{max-height:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}.show .tiles.many{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.show .tiles.many .tile{min-height:clamp(60px,9vh,96px);font-size:clamp(17px,1.8vw,25px)}
-.tile span small{display:block;font-size:.68em;font-weight:600;opacity:.92}.tile .drop{background:#ffffff2e;color:#fff;margin-inline-start:auto;flex:none}
+.tile span small{display:block;font-size:.68em;font-weight:600;opacity:.92}.tile .drop{background:#00000040;color:#fff;margin-inline-start:auto;flex:none}
 .pinpic{position:relative;display:block;width:fit-content;max-width:100%;margin:auto;padding:0;border-radius:16px;overflow:hidden;background:none;direction:ltr;touch-action:manipulation}button.pinpic{cursor:crosshair}button.pinpic:not(:disabled):active{transform:none}
 .pinpic img{display:block;max-width:100%;max-height:min(56vh,560px);-webkit-user-select:none;user-select:none}.canvas .pinpic img{max-height:40vh}
 .pinpic i,.pinpic .dot{position:absolute;transform:translate(-50%,-50%);pointer-events:none}.spot{aspect-ratio:1;border-radius:50%;border:5px solid #fff;outline:4px solid var(--ink);background:#50701b66}
@@ -285,3 +285,9 @@ h3{margin:10px 0 0;font-size:18px}
 button.tile:disabled{cursor:default}.rank .me{outline:4px solid var(--ink)}
 .tight .mid h1{font-size:54px}.tight .mid .fruit{width:120px;height:120px}
 .tile span,.teambar span,.rank span,.solved b{overflow-wrap:anywhere}.teambar div{min-width:0}
+
+/* גרסה 3.0.1: מסכים צרים, לובי מלא ומספרים ארוכים */
+.canvas .tiles{min-height:0}.tiles[hidden]{min-height:0}.tile .n{flex:none;white-space:nowrap}
+.quiz span,.dock b,.gate p,.bar .grow{overflow-wrap:anywhere}summary{min-height:44px;display:list-item;align-content:center}
+@media(min-width:761px){.gate{position:sticky;top:0;align-self:start;height:calc(100dvh - 70px);overflow:auto}}
+@media(max-width:480px){.dock{flex-wrap:wrap;gap:8px}.dock .grow{flex:1 0 100%}.dock button{flex:1}.teambar div{font-size:14px;padding:8px 4px;flex-direction:column}.teambar .now span::before{content:none}}

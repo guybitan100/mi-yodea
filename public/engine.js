@@ -25,8 +25,8 @@
     return Math.max(a.length, b.length) - i - j <= 1;
   };
   const plain = t => String(t).trim().normalize('NFC').replace(/^-(?=\d)/, '\u2212').replace(/(\d)\.(?=\d)/g, '$1\u00b7').replace(/[\u0591-\u05C7\u200e\u200f\u2066-\u2069"'׳״`.,!?]/g, '').replace(/[-־–\s]+/g, ' ').trim().toLowerCase();
-  /* תשובה כתובה: ניקוד, גרשיים ורווחים לא נחשבים. בעברית, במילים של 5 אותיות ומעלה, סולחים על טעות של אות אחת */
-  const matches = (given, list) => { const g = plain(given); return !!g && list.some(x => { const w = plain(x); return g === w || (/^[א-ת ]{5,}$/.test(w) && near(g, w)); }); };
+  /* תשובה כתובה: ניקוד, גרשיים ורווחים לא נחשבים. בעברית, במילים של 6 אותיות ומעלה, סולחים על טעות של אות אחת */
+  const matches = (given, list) => { const g = plain(given); return !!g && list.some(x => { const w = plain(x); return g === w || (/^[א-ת ]{6,}$/.test(w) && near(g, w)); }); };
 
   class GameError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
   const fail = (code, msg) => { throw new GameError(code, msg); };
@@ -100,7 +100,7 @@
       this.settings = { approve: opts.approve !== false, names: opts.names === 'free' ? 'free' : 'list',
         pace: PACES.includes(opts.pace) ? opts.pace : 'calm', time: TIMES.includes(opts.time) ? opts.time : 0, board: opts.board === true, second: opts.second !== false,
         teams: [2, 3, 4].includes(opts.teams) ? opts.teams : 0, shuffle: opts.shuffle === true, emotes: opts.emotes !== false, theme: THEMES.includes(opts.theme) ? opts.theme : 'sun', mode: MODES.includes(opts.mode) ? opts.mode : 'classic' };
-      const s = this.settings; if (['survive', 'together', 'bluff'].includes(s.mode)) s.teams = 0; if (s.mode === 'survive' || s.mode === 'bluff') s.second = false; if (s.mode === 'together') s.board = false;
+      const s = this.settings; if (['survive', 'together', 'bluff'].includes(s.mode)) s.teams = 0; if (s.mode === 'survive' || s.mode === 'bluff') s.second = false; if (s.mode === 'together') { s.board = false; if (s.pace === 'fast') s.pace = 'calm'; }
       this.max = Math.min(MAX_PLAYERS, opts.max || MAX_PLAYERS);
       this.pin = opts.pin; this.imageUrl = opts.imageUrl;
       this.now = opts.now || Date.now;

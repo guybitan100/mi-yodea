@@ -19,7 +19,7 @@ async def game(p,name,engines):
     await H.click('[data-do=next]')
     for k in ks:await k.click('.tile >> nth=0',timeout=15000)
     await H.wait_for_selector('.n',timeout=15000);t=await H.inner_text('body');assert f'מתוך {len(ks)} ידעו' in t
-    await H.click('[data-do=end]');await H.click('[data-do=close]')
+    await H.dblclick('[data-do=end]');await H.click('[data-do=close]')
     for k in ks:await k.wait_for_selector('text=החדר נסגר')
     print('עבר:',name,engines,'שגיאות:',errs,flush=True);return not errs
   except Exception as e:print('נכשל:',name,engines,str(e)[:300],errs,flush=True);print('\n'.join('  יומן '+x for x in net[:45]),flush=True);return False

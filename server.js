@@ -25,13 +25,14 @@ function createServer(opts = {}) {
   const ipOf = req => (trustProxy && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
   const blocked = (ip, limit) => { const m = misses.get(ip); if (m && m.until < Date.now()) { misses.delete(ip); return false; } return !!m && m.n >= limit; };
   const miss = ip => { const m = misses.get(ip); if (m && m.until > Date.now()) m.n++; else misses.set(ip, { n: 1, until: Date.now() + 60e3 }); };
-  const LIMIT = opts.missLimit || 30;
+  const LIMIT = opts.missLimit || 120;
+  /* כל כתיבה לזרם עוברת כאן. זרם שנסגר, או לקוח שלא קורא ומצטבר לו תור, מוצא מהרשימה ולא מפיל את השרת */
+  const put = (s, text) => { const r = s.res; if (r.writableEnded || r.destroyed) return s.entry.streams.delete(s); if (r.writableLength > 2e6) { s.entry.streams.delete(s); return r.destroy(); } r.write(text); };
 
   const send = (s, room) => {
     const view = room.view(s.remote ? 'remote' : s.role, s.pid);
-    if (s.res.writableEnded) return;
-    s.res.write('data: ' + JSON.stringify(view) + '\n\n');
-    if (view.phase === 'out') { s.res.end(); }
+    put(s, 'data: ' + JSON.stringify(view) + '\n\n');
+    if (view.phase === 'out') { s.entry.streams.delete(s); s.res.end(); }
   };
   const dirty = new Map(); // איחוד עדכונים צפופים לשידור אחד
   function broadcast(entry, only) {
@@ -46,14 +47,14 @@ function createServer(opts = {}) {
   function closeRoom(pin) {
     const e = rooms.get(pin); if (!e) return;
     e.room.stop(); rooms.delete(pin);
-    for (const s of e.streams) { s.res.write('event: gone\ndata: {}\n\n'); s.res.end(); }
+    for (const s of e.streams) { put(s, 'event: gone\ndata: {}\n\n'); s.res.end(); }
   }
   const sweeper = setInterval(() => {
     const now = Date.now();
     for (const [pin, e] of rooms) if (now - e.room.touched > (e.room.phase === 'ended' ? 10 * 60e3 : 2 * HOUR)) closeRoom(pin);
     for (const [ip, m] of misses) if (m.until < now) misses.delete(ip);
-    for (const e of rooms.values()) for (const s of e.streams) s.res.write(': ping\n\n');
-  }, 20e3); sweeper.unref();
+    for (const e of rooms.values()) for (const s of e.streams) put(s, ': ping\n\n');
+  }, opts.ping || 20e3); sweeper.unref();
 
   const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(body)); };
   const refuse = (code, msg, status) => Object.assign(new GameError(code, msg), { status });
@@ -99,14 +100,16 @@ function createServer(opts = {}) {
       const entry = { hostToken: token(), tokens: new Map(), streams: new Set() };
       const { approve, names, pace, time, board, second, teams, shuffle, emotes, theme, mode } = b.settings || {};
       entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, time, board, second, teams, shuffle, emotes, theme, mode,
-        onEmote: e => { const m = 'event: emote\ndata: ' + JSON.stringify(e) + '\n\n'; for (const s of entry.streams) if (s.role === 'host' && !s.remote) s.res.write(m); }, rand: () => crypto.randomInt(2 ** 32) / 2 ** 32, onChange: (r, only) => { if (r.phase === 'lobby') entry.learned = false; if (r.phase === 'ended' && !entry.learned) { entry.learned = true; try { bank?.learn(r.report); } catch (e) { console.error('שמירת הסיכום נכשלה:', e.message); } } broadcast(entry, only); } });
+        onEmote: e => { const m = 'event: emote\ndata: ' + JSON.stringify(e) + '\n\n'; for (const s of entry.streams) if (s.role === 'host' && !s.remote) put(s, m); }, rand: () => crypto.randomInt(2 ** 32) / 2 ** 32, onChange: (r, only) => { if (r.phase === 'lobby') entry.learned = false; if (r.phase === 'ended' && !entry.learned) { entry.learned = true; try { bank?.learn(r.report); } catch (e) { console.error('שמירת הסיכום נכשלה:', e.message); } } broadcast(entry, only); } });
       rooms.set(pin, entry);
       const port = req.socket.localPort, host = req.headers.host || '';
       const join = publicUrl || (/^(localhost|127\.|\[::1\])/.test(host) ? `http://${lanAddress()}:${port}` : `${trustProxy && req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${host}`);
       entry.join = join; return json(res, 201, { pin, token: entry.hostToken, join });
     }
-    if (blocked(ip, LIMIT)) throw refuse('slow_down', 'יותר מדי ניסיונות. נסו שוב בעוד דקה', 429);
     const entry = rooms.get(parts[1]);
+    /* מי שכבר בפנים מזדהה באסימון, ולכן קודים שגויים של אחרים מאותה כתובת לא עוצרים אותו */
+    const slow = () => { if (blocked(ip, LIMIT)) throw refuse('slow_down', 'יותר מדי ניסיונות. נסו שוב בעוד דקה', 429); }, inside = req.method === 'GET' ? parts[2] === 'events' : parts[2] === 'act';
+    if (!entry || !inside) slow();
     if (!entry) { miss(ip); throw refuse('no_room', 'לא מצאנו חדר עם הקוד הזה', 404); }
     const { room } = entry;
     if (req.method === 'GET' && parts.length === 2) return json(res, 200, { names: room.settings.names, taken: room.settings.names === 'list' ? [...room.players.values()].filter(p => p.status !== 'out').map(p => p.name) : [] });
@@ -120,9 +123,9 @@ function createServer(opts = {}) {
       const p = room.join(await body(req)), t = token(); entry.tokens.set(t, p.id);
       return json(res, 201, { token: t });
     }
-    const who = t => { if (t && same(t, entry.hostToken)) return { role: 'host' }; const pid = entry.tokens.get(t); if (pid) return { role: 'player', pid }; miss(ip); throw refuse('bad_token', 'החיבור פג. הצטרפו מחדש', 401); };
+    const who = t => { if (t && same(t, entry.hostToken)) return { role: 'host' }; const pid = entry.tokens.get(t); if (pid) return { role: 'player', pid }; slow(); miss(ip); throw refuse('bad_token', 'החיבור פג. הצטרפו מחדש', 401); };
     if (req.method === 'GET' && parts[2] === 'events') {
-      const s = { ...who(url.searchParams.get('t')), res }; if (s.role === 'host' && url.searchParams.get('remote') === '1') s.remote = true;
+      const s = { ...who(url.searchParams.get('t')), res, entry }; res.on('error', () => entry.streams.delete(s)); if (s.role === 'host' && url.searchParams.get('remote') === '1') s.remote = true;
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
       res.write('retry: 1000\n\n'); entry.streams.add(s); send(s, room);
       if (s.pid) room.setConnected(s.pid, true);
@@ -150,12 +153,13 @@ function createServer(opts = {}) {
     /* האפליקציות לטלפון פונות מכתובת פנימית קבועה. אין עוגיות, ולכל פעולה נדרש אסימון או סיסמה */
     if (APP_ORIGINS.has(req.headers.origin)) { res.setHeader('access-control-allow-origin', req.headers.origin); res.setHeader('vary', 'origin'); }
     try {
-      const url = new URL(req.url, 'http://x');
+      let url; try { url = new URL(req.url, 'http://x'); } catch { throw refuse('bad_url', 'כתובת לא תקינה', 400); }
       if (url.pathname === '/healthz') return json(res, 200, { ok: true, rooms: rooms.size, version: VERSION });
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-      if (req.method !== 'GET' || !FILES.has(name)) throw refuse('not_found', 'לא נמצא', 404);
+      if (!['GET', 'HEAD'].includes(req.method) || !FILES.has(name)) throw refuse('not_found', 'לא נמצא', 404);
       res.writeHead(200, { 'content-type': MIME[path.extname(name)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+      if (req.method === 'HEAD') return res.end();
       fs.createReadStream(path.join(PUB, name)).pipe(res);
     } catch (e) {
       if (!(e instanceof GameError)) console.error(e);

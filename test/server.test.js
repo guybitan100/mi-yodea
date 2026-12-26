@@ -45,3 +45,17 @@ test('התרגול סגור בזמן משחק', async () => {
   const { Bank } = require('../bank.js'), a = await up({ bank: new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pb-')) }) }), go = () => a.post('practice', { grade: 1, subjects: ['math'], count: 5 }); assert.equal((await go()).questions.length, 5);
   const room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }); await a.post(`rooms/${room.pin}/join`, { fruit: 1, trait: 1 }); await a.post(`rooms/${room.pin}/act`, { token: room.token, action: 'next' }); assert.equal((await go()).status, 409); await a.down();
 });
+test('לקוח שלא קורא ועזב לא מפיל את השרת', async () => {
+  const net = require('node:net'), a = await up({ ping: 40 }), long = { title: 't', questions: [{ type: 'order', text: 'w'.repeat(160), options: ['a', 'b', 'c', 'd'].map(x => x.repeat(70)) }] };
+  const room = await a.post('rooms', { password: 'סוד', quiz: long, settings: { approve: false, pace: 'open' } }), act = (token, action, data) => a.post(`rooms/${room.pin}/act`, { token, action, data });
+  const p = await a.post(`rooms/${room.pin}/join`, { fruit: 0, trait: 0 }); await a.post(`rooms/${room.pin}/join`, { fruit: 1, trait: 1 });
+  const s = net.connect(a.s.address().port, '127.0.0.1'); s.on('error', () => {}); s.pause(); s.write(`GET /api/rooms/${room.pin}/events?t=${p.token} HTTP/1.1\r\nHost: x\r\n\r\n`); const e = a.s.rooms.get(room.pin); await until(() => e.streams.size === 1);
+  const st = [...e.streams][0]; st.res.write(':' + 'x'.repeat(9e5) + '\n\n'); await act(p.token, 'leave'); await until(() => e.streams.size === 0); await new Promise(r => setTimeout(r, 200));
+  assert.equal((await fetch(a.base + '/healthz')).status, 200); s.destroy(); await a.down();
+});
+test('קודים שגויים מאותה כתובת לא עוצרים את מי שכבר בפנים', async () => {
+  const a = await up({ missLimit: 3 }), room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }), p = await a.post(`rooms/${room.pin}/join`, { fruit: 1, trait: 1 });
+  for (let i = 0; i < 5; i++) await fetch(a.base + '/api/rooms/00000' + i); assert.equal((await fetch(`${a.base}/api/rooms/${room.pin}`)).status, 429); // מי שמנחש קודים לא מגלה איזה קוד קיים
+  assert.equal((await a.post(`rooms/${room.pin}/act`, { token: room.token, action: 'next' })).status, 200); const l = a.listen(room.pin, p.token); await until(() => l.last); assert.equal((await a.post(`rooms/${room.pin}/act`, { token: 'x', action: 'next' })).status, 429);
+  assert.equal((await fetch(a.base, { method: 'HEAD' })).status, 200); await a.down();
+});

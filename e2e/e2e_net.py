@@ -54,7 +54,7 @@ async def main():
     # רענון של שחקן
     await ks[1].reload();await ks[1].wait_for_selector('text=כמעט',timeout=15000);print('player reload ok')
     await H.click('[data-do=next]');await ks[2].wait_for_selector('.clock',timeout=9000);assert len(await ks[2].get_attribute('.pic','src'))==len(big);print('big image ok')
-    await H.click('[data-do=end]');await ks[0].wait_for_selector('text=מקום 1');await H.click('[data-do=close]')
+    await H.dblclick('[data-do=end]');await ks[0].wait_for_selector('text=מקום 1');await H.click('[data-do=close]')
     for k in ks:await k.wait_for_selector('text=החדר נסגר')
     await H.reload();await H.wait_for_selector('#pin');print('closed ok')
     for mode in ('survive','together','treasure','sure'):
@@ -75,7 +75,7 @@ async def main():
         if r==2:
           await H.click('[data-do=next]');await asyncio.sleep(.5)
           if await H.query_selector('.podium,.stars'):break
-      if not await H.query_selector('[data-do=again]'):await H.click('[data-do=end]')
+      if not await H.query_selector('[data-do=again]'):await H.dblclick('[data-do=end]')
       await asyncio.sleep(2.6);await H.screenshot(path=f'/tmp/n_end_{mode}.png');await ks[0].screenshot(path=f'/tmp/n_kend_{mode}.png');await H.click('[data-do=close]');print(mode,'ok')
     await H.click('[data-do=bots]');await H.wait_for_selector('text=מסך המארח');print('bots ok');print('errors',set(errs))
   finally:srv.terminate()
