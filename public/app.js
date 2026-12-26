@@ -69,7 +69,7 @@ async function hostHere(quiz, settings, snap) {
 }
 async function hostRoom(quiz, settings, snap, free) {
   const tokens = new Map(snap?.tokens), links = new Set(), id = snap?.id || Net.code(16); let pin = snap?.room.pin, room, net, key = null, over = false, saving, warned = false;
-  const write = () => { saving = 0; if (over) return; const { quiz: _, ...state } = room.dump(); store.set('room', { at: Date.now() }); disk.set('room', { id, tokens: [...tokens], room: state }).catch(() => { if (!warned) toast('הדפדפן לא מאפשר לשמור את המשחק. אל תרעננו את הדף'); warned = true; }); };
+  const write = () => { saving = 0; if (over) return; const { quiz: _, ...state } = room.dump(); store.set('room', { at: Date.now() }); return disk.set('room', { id, tokens: [...tokens], room: state }).catch(() => { if (!warned) toast('הדפדפן לא מאפשר לשמור את המשחק. אל תרעננו את הדף'); warned = true; }); };
   const save = () => { if (!saving) saving = setTimeout(write, 250); }, flush = () => { if (saving) { clearTimeout(saving); write(); } }; addEventListener('pagehide', flush);
   const tell = (l, only) => {
     if (!l.pad && (!l.pid || only && l.pid !== only)) return; const v = room.view(l.pad ? 'remote' : 'player', l.pid), i = v.q?.image?.slice(4);
@@ -104,6 +104,7 @@ async function hostRoom(quiz, settings, snap, free) {
   }
   room = snap ? Engine.Room.load(snap.room, hooks) : new Engine.Room({ quiz, pin, ...settings, ...hooks });
   if (!snap) await disk.set('quiz', room.quiz).catch(() => {});
+  await write(); // רענון מיד אחרי הפתיחה לא מאבד את החדר
   const close = () => { if (over) return; over = true; clearTimeout(saving); removeEventListener('pagehide', flush); disk.clear(); free(); room.stop(); for (const l of links) l.send({ gone: true }); setTimeout(() => net.close(), 400); padUrl = ''; };
   return { pin, start: push, close, pad() { key = Net.code(10); return `${SITE}/#${pin}-${key}`; }, act(a, d) { if (a === 'close') return close(); try { room.host(a, d); } catch (e) { toast(e.message); } } };
 }

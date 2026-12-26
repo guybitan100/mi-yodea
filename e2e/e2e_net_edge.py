@@ -66,7 +66,12 @@ async def main():
     async def join_many(): # הצטרפות חייבת להצליח בכל פעם, לא רק ברוב הפעמים
       H=await page();pin=await host(H)
       for i in range(24):k=await page();await k.goto(U+'#'+pin);await k.click(f'.pick button >> nth={i%8}');await k.click(f'.chips button >> nth={i//8}');await k.click('text=זה אני');await k.wait_for_selector('text=אתם בפנים');await k.context.close()
-    for f in [join_many,approve_flow,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
+    async def instant_reload(): # רענון ברגע שהחדר מופיע, שוב ושוב
+      for _ in range(8):
+        H=await page();pin=await host(H)
+        for _ in range(2):await H.reload();await H.wait_for_selector('.gate .big');assert await H.inner_text('.gate .big')==pin
+        await H.context.close()
+    for f in [instant_reload,join_many,approve_flow,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
       if ONLY and f.__name__ not in ONLY:continue
       try:await f();print('PASS',f.__name__,flush=True)
       except Exception as e:fails.append(f.__name__);print('FAIL',f.__name__,str(e)[:420].replace('\n',' '),flush=True)
