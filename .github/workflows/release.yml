@@ -1,0 +1,23 @@
+name: שחרור גרסה
+# git tag v2.1.0 && git push --tags. השחרור נוצר רק אם שער ה-QA עבר והתג תואם לגרסה ב-package.json
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  qa:
+    uses: ./.github/workflows/qa.yml
+  release:
+    needs: qa
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" || { echo "התג לא תואם לגרסה ב-package.json"; exit 1; }
+          git archive --format=zip -o mi-yodea.zip HEAD
+          gh release create "$GITHUB_REF_NAME" mi-yodea.zip docs/mi-yodea-guide.pdf --title "מי יודע? $GITHUB_REF_NAME" --generate-notes

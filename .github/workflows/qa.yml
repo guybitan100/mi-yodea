@@ -1,0 +1,21 @@
+name: שער QA
+# כל פרסום של האתר עובר דרך כאן. אפשר גם להריץ ידנית לפני שחרור
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: npm run qa
+      - if: always()
+        run: cat qa/report.md >> "$GITHUB_STEP_SUMMARY"

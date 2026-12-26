@@ -5,3 +5,4 @@ site
 .env
 *.log
 .guide.tmp.html
+qa/report.md

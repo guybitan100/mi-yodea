@@ -11,7 +11,10 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  qa:
+    uses: ./.github/workflows/qa.yml
   deploy:
+    needs: qa
     # ב-GitHub Free אתר Pages עובד רק ממאגר ציבורי
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
