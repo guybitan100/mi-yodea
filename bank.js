@@ -27,7 +27,7 @@ class Bank {
   /* רק סיכומים לשאלה: כמה ענו נכון מתוך כמה. בלי שמות ובלי חדרים */
   learn(report) {
     const byText = new Map(this.live.map(q => [norm(q.text), q.id])); let hit = false;
-    for (const r of report) { const id = !r.second && r.type !== 'poll' && r.answered && byText.get(norm(r.text)); if (!id) continue; const s = this.d.stats[id] ??= { right: 0, of: 0 }; s.right += r.right; s.of += r.answered; hit = true; }
+    for (const r of report) { const id = !r.second && !['poll', 'open', 'bluff'].includes(r.type) && r.answered && byText.get(norm(r.text)); if (!id) continue; const s = this.d.stats[id] ??= { right: 0, of: 0 }; s.right += r.right; s.of += r.answered; hit = true; }
     if (hit) this.save();
   }
   practice({ grade, subjects, topic, count }) {

@@ -20,4 +20,6 @@ jobs:
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME" || { echo "התג לא תואם לגרסה ב-package.json"; exit 1; }
           git archive --format=zip -o mi-yodea.zip HEAD
+          # שחרור שנפתח ידנית באתר מקבל את הקבצים, ותג שנדחף יוצר שחרור חדש
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then gh release upload "$GITHUB_REF_NAME" mi-yodea.zip docs/mi-yodea-guide.pdf --clobber; exit 0; fi
           gh release create "$GITHUB_REF_NAME" mi-yodea.zip docs/mi-yodea-guide.pdf --title "מי יודע? $GITHUB_REF_NAME" --generate-notes

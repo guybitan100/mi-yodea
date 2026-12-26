@@ -186,3 +186,34 @@ test('דמות: סוג, צבע ותוספת נשמרים, וערך לא תקין
   for (const fruit of [16, 99, 800, 90000, -1, 1.5, '3', null, NaN, 1e12]) assert.throws(() => room.join({ fruit, trait: 1 }), /דמות/);
   assert.throws(() => room.join({ fruit: 8, trait: 0 }), /תפוס/); // אותו כינוי, גם אם הצבע אחר
 });
+const PIC = 'data:image/png;base64,iVBORw0KGgo=', just = (q, o, n) => setup({ quiz: { title: 'x', questions: [q] }, ...o }, n);
+const toWrite = a => { a.room.host('next'); a.tick(3500); assert.equal(a.room.phase, 'write'); };
+test('ממציאים תשובה: מזהים את האמת ומבלבלים אחרים', () => {
+  const a = just({ type: 'typed', text: 'בירת פרו?', options: ['לימה'] }, { mode: 'bluff', teams: 2 }, 3), [x, y, z] = a.p, r = a.room; assert.equal(r.settings.teams, 0); toWrite(a);
+  assert.throws(() => r.write(x, 'לימה'), /האמיתית/); assert.throws(() => r.write(x, '  '), /40/); assert.throws(() => r.answer(x, 0), /נגמר/);
+  r.write(x, 'קוסקו'); r.write(y, 'בוגוטה'); assert.ok(!JSON.stringify(r.view('player', z)).includes('קוסקו')); r.write(z, 'קוסקו!'); a.tick(3800); assert.equal(r.phase, 'active');
+  const v = r.view('player', x), at = t => v.q.options.findIndex(o => o.startsWith(t)); assert.equal(v.q.type, 'pick'); assert.equal(v.q.options.length, 3); assert.equal(v.me.own, at('קוסקו')); assert.ok(!('correct' in v.q) && !('by' in v.q));
+  assert.throws(() => r.answer(x, at('קוסקו')), /שכתבתם/); r.answer(x, at('לימה')); r.answer(y, at('קוסקו')); r.answer(z, at('בוגוטה')); a.tick(3800);
+  assert.equal(r.phase, 'reveal'); assert.deepEqual(a.p.map(i => r.players.get(i).score), [1500, 500, 500]); const w = r.view('host'); assert.equal(w.q.correct, at('לימה')); assert.match(w.q.by[at('קוסקו')], /, /); assert.equal(r.report[0].type, 'bluff');
+});
+test('ממציאים תשובה: בשאלת בחירה משלימים מהתשובות השגויות, ובלי המצאות עוברים לשאלה רגילה', () => {
+  const q = { type: 'choice', text: 'x', options: ['אמת', 'ב', 'ג', 'ד'], correct: 0 }, a = just(q, { mode: 'bluff' }, 2); toWrite(a); a.room.write(a.p[0], 'ב'); a.room.host('next');
+  assert.equal(a.room.picks.length, 4); assert.equal(a.room.picks.filter(x => x.text === 'ב').length, 1);
+  const b = just(q, { mode: 'bluff' }, 2); toWrite(b); b.room.host('next'); assert.equal(b.room.picks, null); assert.equal(b.room.view('host').q.type, 'choice'); b.room.answer(b.p[0], 0); b.tick(21000); assert.equal(b.room.players.get(b.p[0]).score, 1000);
+});
+test('שאלה פתוחה: ניקוד לפי קולות, והסרה של תשובה', () => {
+  const a = just({ type: 'open', text: 'שם לחתול?' }, {}, 4), r = a.room, [x, y, z, w] = a.p; toWrite(a); r.write(x, 'שמנת'); r.write(y, 'קפטן'); r.write(z, 'גס'); a.tick(46000); assert.equal(r.phase, 'active');
+  const i = t => r.picks.findIndex(p => p.text === t); r.answer(w, i('גס')); r.host('drop', { i: i('גס') }); assert.equal(r.players.get(w).answer, null); assert.throws(() => r.answer(w, i('גס')), /תקינה/); assert.ok(!JSON.stringify(r.view('host')).includes('גס'));
+  r.answer(w, i('שמנת')); r.answer(y, i('שמנת')); r.answer(x, i('קפטן')); r.answer(z, i('שמנת')); a.tick(3800); assert.equal(r.phase, 'reveal');
+  assert.deepEqual(a.p.map(p => r.players.get(p).score), [750, 250, 0, 0]); assert.equal(r.view('player', x).me.last.ok, null); assert.equal(r.goal().now, null);
+  const solo = just({ type: 'open', text: 'לבד' }, {}, 1); toWrite(solo); solo.room.write(solo.p[0], 'אני'); solo.tick(3800); assert.equal(solo.room.phase, 'reveal');
+});
+test('סימון על תמונה: בול, קרוב ורחוק, והמקום לא דולף', () => {
+  const q = { type: 'pin', text: 'איפה?', image: PIC, correct: { x: .5, y: .5 }, r: .1, ratio: .5 }, a = just(q, {}, 4), r = a.room; a.open(); assert.ok(!/spot|correct|pins/.test(JSON.stringify(r.view('player', a.p[0]).q)));
+  r.answer(a.p[0], { x: .55, y: .5 }); r.answer(a.p[1], { x: .5, y: .8 }); r.answer(a.p[2], { x: 0, y: 0 }); for (const v of [null, {}, { x: 2, y: 0 }, { x: '0', y: 0 }]) assert.throws(() => r.answer(a.p[3], v), /תמונה/); r.host('next');
+  assert.deepEqual(a.p.map(p => r.players.get(p).score), [1000, 500, 0, 0]); assert.equal(r.view('host').q.pins.length, 3); assert.equal(r.view('player', a.p[0]).q.spot.x, .5);
+  assert.throws(() => validateQuiz({ title: 'x', questions: [{ ...q, image: undefined }] }), /תמונה/); assert.throws(() => validateQuiz({ title: 'x', questions: [{ ...q, correct: null }] }), /סמנו/);
+});
+test('רענון באמצע כתיבה ובאמצע בחירה', () => {
+  for (const more of [false, true]) { const a = just({ type: 'typed', text: 'x', options: ['אמת'] }, { mode: 'bluff' }, 2); toWrite(a); if (more) { a.room.write(a.p[0], 'שקר'); a.room.host('next'); } const r = Room.load(JSON.parse(JSON.stringify(a.room.dump())), { schedule: () => () => {} }); assert.equal(r.phase, 'ready'); assert.equal(r.picks, null); assert.equal(r.index, 0); }
+});

@@ -135,6 +135,7 @@ function createServer(opts = {}) {
       else if (b.action === 'answer') room.answer(w.pid, b.data);
       else if (b.action === 'leave') room.leave(w.pid);
       else if (b.action === 'emote') room.emote(w.pid, b.data);
+      else if (b.action === 'lie') room.write(w.pid, b.data);
       else if (b.action === 'sure') room.setSure(w.pid, b.data);
       else if (b.action === 'chest') room.pickChest(w.pid, b.data);
       else throw refuse('forbidden', 'רק המארח יכול לעשות את זה', 403);

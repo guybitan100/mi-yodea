@@ -28,6 +28,7 @@ const browser = (file, args, pass) => async () => { const r = await sh('python3'
     await step('מקרי קצה בחיבור הישיר', browser('e2e_net_edge.py', ['.'], /failed \[\]/));
     await step('משחק מלא מול השרת', browser('e2e_game.py', ['.', demo], /\d+ \[\]\s*$/));
     await step('בניית חידון', browser('e2e_builder.py', ['.', demo], /err \[\]/));
+    await step('גרסה 3: המצאות, הצבעה, סימון, מסך אחד ואתגר', browser('e2e_v3.py', ['.'], /errors set\(\)/));
     await step('סוגי שאלות, קבוצות, שלט, דוח ותרגול', browser('e2e_v2.py', ['.', demo], /errors set\(\)/));
   }
   const failed = results.filter(r => !r.ok), cell = s => String(s).split('\n')[0].replace(/\|/g, '/');

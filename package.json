@@ -1,6 +1,6 @@
 {
   "name": "mi-yodea",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "private": true,
   "description": "משחק חידון חי לבית ולמשפחה",
   "main": "server.js",
