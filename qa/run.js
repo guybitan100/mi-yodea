@@ -11,7 +11,7 @@ const sh = (cmd, args, limit = 300e3) => new Promise(done => {
 const need = (ok, msg) => { if (!ok) throw new Error(msg); };
 const results = [];
 const step = async (name, f) => { const t = Date.now(); let ok = true, note = ''; try { note = await f() || ''; } catch (e) { ok = false; note = e.message; } results.push({ name, ok, note, s: ((Date.now() - t) / 1000).toFixed(0) }); console.log(`${ok ? '✓' : '✗'} ${name} (${results.at(-1).s} שניות)${note ? ': ' + note : ''}`); };
-const browser = (file, args, pass) => async () => { const r = await sh('python3', ['-u', path.join('e2e', file), ...args]); need(r.code === 0 && pass.test(r.out), 'נכשל. סוף הפלט:\n' + r.out.trim().split('\n').slice(-12).join('\n')); };
+const browser = (file, args, pass) => async () => { const r = await sh('python3', ['-u', path.join('e2e', file), ...args]); const at = (r.out.match(/File ".*e2e_\w+\.py", line \d+/g) || []).pop() || ''; need(r.code === 0 && pass.test(r.out), 'נכשל. ' + at + '\nסוף הפלט:\n' + r.out.trim().split('\n').slice(-12).join('\n')); };
 
 (async () => {
   await step('תחביר', async () => { for (const f of git('ls-files', '*.js').trim().split('\n').filter(f => fs.existsSync(path.join(ROOT, f)))) { const r = await sh('node', ['--check', f]); need(r.code === 0, f + '\n' + r.out); } });
