@@ -206,6 +206,8 @@ test('שאלה פתוחה: ניקוד לפי קולות, והסרה של תשו�
   const i = t => r.picks.findIndex(p => p.text === t); r.answer(w, i('גס')); r.host('drop', { i: i('גס') }); assert.equal(r.players.get(w).answer, null); assert.throws(() => r.answer(w, i('גס')), /תקינה/); assert.ok(!JSON.stringify(r.view('host')).includes('גס'));
   r.answer(w, i('שמנת')); r.answer(y, i('שמנת')); r.answer(x, i('קפטן')); r.answer(z, i('שמנת')); a.tick(3800); assert.equal(r.phase, 'reveal');
   assert.deepEqual(a.p.map(p => r.players.get(p).score), [750, 250, 0, 0]); assert.equal(r.view('player', x).me.last.ok, null); assert.equal(r.goal().now, null);
+  const late = just({ type: 'open', text: 'x' }, {}, 3), R3 = late.room; toWrite(late); late.p.forEach((i, n) => R3.write(i, 'תשובה ' + 'אבג'[n])); late.tick(3800); const own = n => R3.picks.findIndex(x => x.by.includes(late.p[n]));
+  R3.answer(late.p[0], own(1)); R3.answer(late.p[1], own(0)); R3.answer(late.p[2], own(0)); late.tick(2500); R3.host('drop', { i: own(1) }); late.tick(5000); assert.equal(R3.phase, 'active'); R3.answer(late.p[0], own(2)); late.tick(3800); assert.equal(R3.phase, 'reveal'); assert.equal(R3.answered, 3);
   const solo = just({ type: 'open', text: 'לבד' }, {}, 1); toWrite(solo); solo.room.write(solo.p[0], 'אני'); solo.tick(3800); assert.equal(solo.room.phase, 'reveal');
 });
 test('סימון על תמונה: בול, קרוב ורחוק, והמקום לא דולף', () => {

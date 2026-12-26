@@ -271,7 +271,12 @@
     /* המארח מסיר תשובה כתובה לא מתאימה. מי שכבר בחר בה בוחר שוב */
     drop(i) {
       const x = this.picks?.[i]; if (!x || x.truth || !['active', 'reveal'].includes(this.phase)) return;
-      x.off = true; if (this.phase === 'active') for (const p of this.active()) if (p.answer === i) p.answer = null;
+      x.off = true;
+      if (this.phase === 'active') {
+        let n = 0; for (const p of this.active()) if (p.answer === i) { p.answer = null; n++; }
+        /* מי שהבחירה שלו נמחקה מקבל לפחות 8 שניות לבחור שוב */
+        if (n && this.endsAt) { this.settling = false; this.endsAt = Math.max(this.endsAt, this.now() + 8000); this.after(this.endsAt - this.now() + GRACE_MS, () => this.reveal()); }
+      }
       const r = this.phase === 'reveal' && this.report[this.report.length - 1]; if (r && r.options && r.type !== 'poll') r.options[i] = 'הוסרה';
     }
     answer(id, value) {
@@ -442,6 +447,7 @@
         if (this.phase === 'write') v.q.type = kind;
         if (this.picks && open) Object.assign(v.q, { type: kind === 'lie' ? 'pick' : 'vote', options: this.picks.map(x => x.off ? 'הוסרה' : x.text), off: this.picks.flatMap((x, i) => x.off ? [i] : []) });
         else if (open && !hidden) v.q.options = this.shown.map(i => q.options[i]);
+        if (remote && this.picks && kind === 'lie') v.keyAt = this.picks.findIndex(x => x.truth);
         if (remote) v.key = FREE.includes(q.type) ? '' : q.type === 'pin' ? 'המקום המסומן בתמונה' : q.type === 'number' ? String(q.correct) : q.type === 'choice' || q.type === 'tf' ? q.options[q.correct] : q.type === 'multi' ? q.correct.map(i => q.options[i]).join(', ') : q.options.join(q.type === 'order' ? ', ' : ' / ');
         if (remote && done && q.type === 'typed' && !this.picks) v.others = this.others();
         if (done) {
@@ -453,7 +459,7 @@
       }
       const rank = this.ranking();
       if (this.settings.teams && (this.phase === 'board' || this.phase === 'ended')) v.teams = this.teams();
-      const mode = this.settings.mode; if (mode === 'together' && !v.survey) v.quest = this.quest();
+      const mode = this.settings.mode; if (mode === 'together' && this.quiz.questions.some(scores)) v.quest = this.quest();
       if (remote) v.remote = true;
       if (role === 'host') {
         v.players = [...this.players.values()].filter(p => p.status !== 'out').map(p => ({ id: p.id, name: p.name, fruit: p.fruit, status: p.status, connected: p.connected, answered: (this.phase === 'write' ? p.lie : p.answer) !== null, team: p.team, ...(mode === 'survive' && { lives: p.lives }), ...(mode === 'treasure' && p.chest && { chest: p.chest.pick === null ? 0 : 1 }) }));

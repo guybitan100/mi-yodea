@@ -284,3 +284,4 @@ h3{margin:10px 0 0;font-size:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(78px,13vw,170px),1fr));gap:12px}.grid button{color:#fff;font:700 clamp(40px,6vw,84px)/1 Karantina,Rubik,sans-serif;min-height:clamp(84px,15vh,150px);border-radius:20px}.grid button:disabled{background:#2a14201f;color:var(--ink);opacity:.35}.grid small{display:block;font:700 15px/1.3 Rubik,sans-serif}
 button.tile:disabled{cursor:default}.rank .me{outline:4px solid var(--ink)}
 .tight .mid h1{font-size:54px}.tight .mid .fruit{width:120px;height:120px}
+.tile span,.teambar span,.rank span,.solved b{overflow-wrap:anywhere}.teambar div{min-width:0}

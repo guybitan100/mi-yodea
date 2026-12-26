@@ -22,6 +22,7 @@ async def main():
     await H.click('[data-do=open]');await H.wait_for_selector('.gate .big');pin=await H.inner_text('.gate .big');ks=[]
     for i in range(3):
       k=await pg(360,740);await k.goto(U+'#'+pin);await k.click(f'.pick button >> nth={i}');await k.click('text=זה אני');await k.wait_for_selector('text=אתם בפנים');ks.append(k)
+    await ks[1].evaluate("h=>{location.hash=h}",'j=AAAA');await ks[1].wait_for_selector('#toast:has-text("באמצע משחק")');assert await ks[1].query_selector('text=אתם בפנים')
     # שאלה 1: ממציאים
     await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000)
     await ks[0].fill('#ta','לימה');await ks[0].click('form .go');await ks[0].wait_for_selector('#toast:has-text("האמיתית")')
@@ -55,7 +56,10 @@ async def main():
     await H.click('.grid button >> nth=0');await H.click('.tile:has-text("3")');await H.click('.tile:has-text("4")');await H.wait_for_selector('text=התמרים קיבלו 1000');await asyncio.sleep(.4);await H.screenshot(path='/tmp/w_couchq.png');await H.click('[data-do=couchNext]')
     await H.click('.grid button >> nth=1');await H.click('[data-do=couchShow]');await H.click('[data-do=couchYes]');await H.wait_for_selector('text=התמרים קיבלו 1000');await H.reload();await H.click('[data-do=setup]');await H.click('[data-do=couchBack]');await H.wait_for_selector('text=פריז');await H.click('[data-do=couchNext]')
     await H.click('.grid button >> nth=2');await H.click('[data-do=couchShow]');await H.wait_for_selector('.spot');await H.click('[data-do=couchNo]');await H.click('[data-do=couchNext]');await H.click('.grid button >> nth=3');await H.click('[data-do=couchShow]');await H.click('[data-do=couchYes]');await H.click('[data-do=couchNext]');await H.wait_for_selector('text=התמרים ניצחו!');await asyncio.sleep(.5);await H.screenshot(path='/tmp/w_couchend.png')
-    K=await pg(360,740);await H.click('[data-do=couchEnd]');assert not await H.query_selector('[data-do=couchBack]');print('couch ok')
+    await H.click('[data-do=couchAgain]')
+    for _ in range(3): # סדר לא מוצג פתור
+      await H.click('.grid button >> nth=3');assert (await H.locator('.tiles').inner_text()).split()!=['1','2','3'];await H.click('[data-do=couchShow]');await H.click('[data-do=couchYes]');await H.click('[data-do=couchNext]');await H.click('[data-do=couchEnd]');await H.click('[data-do=couchDrop]');await H.click('[data-do=open]')
+    await H.click('.grid button >> nth=0');await H.click('[data-do=couchEnd]');await H.click('[data-do=where][data-v=room]');await H.click('[data-do=open]');await H.wait_for_selector('.gate .big');await H.click('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איפה משחקים?');await H.reload();await H.click('[data-do=setup]');await H.wait_for_selector('[data-do=couchBack]');await H.click('[data-do=couchDrop]');print('couch ok')
     # אתגר בקישור, דרך שלושה אנשים
     Q3=[dict(type='choice',text='א?',options=['כן','לא'],correct=0,explain='ככה'),dict(type='typed',text='כתבו שלום',options=['שלום']),dict(type='multi',text='זוגיים',options=['2','3','4'],correct=[0,2]),dict(type='order',text='סדרו',options=['ראשון','שני']),dict(type='number',text='כמה זה 5+5',correct=10),dict(type='poll',text='דעה',options=['x','y']),QS[3]]
     await load('אתגר',Q3);await H.click('[data-do=where][data-v=dare]');await H.click('[data-do=open]');await H.wait_for_function('shared.length===1');url=(await H.evaluate('shared[0].url'));assert '#d=' in url and len(url)<1500
@@ -66,9 +70,10 @@ async def main():
       await k.click('.tile >> nth=0');await k.click('.tile:has-text("4")');await k.click('[data-do=sendMulti]');await k.click('[data-do=dareNext]')
       for _ in range(2):await k.click('[data-do=put] >> nth=0')
       await k.click('[data-do=dareNext]');await k.fill('#ta','10');await k.click('form .go');await k.click('[data-do=dareNext]');await k.click('.tile >> nth=0');await k.click('[data-do=dareNext]')
-      await k.wait_for_selector('[data-do=dareShare]');await wide(k);await asyncio.sleep(.6);await k.screenshot(path=f'/tmp/w_dareend{good}.png');await k.click('[data-do=dareShare]');await k.wait_for_function('shared.length===1');return k,await k.evaluate('shared[0]')
+      await k.wait_for_selector('[data-do=dareShare]');await wide(k);await asyncio.sleep(.6);assert await k.locator('.rank .me').count()==1;await k.screenshot(path=f'/tmp/w_dareend{good}.png');await k.click('[data-do=dareShare]');await k.wait_for_function('shared.length===1');return k,await k.evaluate('shared[0]')
     k,s=await play(url,'סבתא',0);k2,s2=await play(s['url'],'נועה',1);t=await k2.inner_text('#app');assert 'סבתא' in t and 'נועה' in t and 'ניצחתם' in t,t
     assert 'מתוך 5' in s2['text'],s2;await k2.reload();await k2.wait_for_selector('text=קיבלתם אתגר')
+    await k2.fill('#nm','נועה');await k2.click('form .go');await k2.wait_for_selector('.tile');await k2.evaluate("h=>{location.hash=h}",url.split('#')[1]);await k2.wait_for_selector('text=קיבלתם אתגר');assert '#d=' in k2.url
     bad=await pg(360,740);await bad.goto(U+'#d=AAAA');await bad.wait_for_selector('#toast:has-text("הקישור לאתגר")');evil=base64.urlsafe_b64encode(json.dumps({'t':'<img src=x onerror=alert(1)>','q':[dict(type='choice',text='<script>1</script>',options=['a','b'],correct=0)],'s':[{'n':'<b>','f':0,'s':1},{'n':'טוב','f':99,'s':1},{'n':'תקין','f':0,'s':1}]}).encode()).decode().rstrip('=');await bad.goto('about:blank');await bad.goto(U+'#j='+evil);await bad.wait_for_selector('text=קיבלתם אתגר');assert await bad.locator('.rank div').count()==1 and not await bad.query_selector('#app img');print('dare ok')
     # עורך: שאלה פתוחה וסימון
     await H.click('[data-do=create]');await H.click('[data-do=kind][data-v=pin]');await H.fill('#qt','עורך');await H.fill('#tx0','איפה?');await H.click('[data-do=save]');await H.wait_for_selector('#toast:has-text("תמונה")')
