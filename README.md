@@ -150,7 +150,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. מעלים את הגרסה ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v2.2.0 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v2.1.0 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 
