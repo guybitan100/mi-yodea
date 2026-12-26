@@ -131,12 +131,13 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `home/`, `mobile/`, `docs/` | שרת ביתי, אפליקציות, והמדריך |
 
 ```
-npm test                                   # 45 בדיקות
+npm test                                   # 49 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html
 npm run qa                                 # שער השחרור: הכול ביחד, ודוח ב-qa/report.md
 python3 e2e/e2e_net.py .                   # משחק בלי שרת בין דפדפנים נפרדים, וכל מצבי המשחק
+python3 e2e/e2e_net_edge.py .              # נפילות חיבור, רענונים, שתי לשוניות, קלט זדוני ו-24 הצטרפויות
 python3 e2e/e2e_v2.py . demo.html          # כל הסוגים, קבוצות, שלט ודוח
 python3 docs/build.py                      # בניית ה-PDF, דורש Playwright ו-pypdf
 ```

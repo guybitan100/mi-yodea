@@ -74,7 +74,7 @@ async def main():
     for x,u in ((await pg(390,780),B),(await pg(390,780),DEMO)):
       await x.goto(u);await x.screenshot(path='/tmp/v_home.png');await x.click('text=תרגול לבד');await x.click('[data-do=subj][data-v=english]');await x.click('[data-do=subj][data-v=parasha]');await x.screenshot(path='/tmp/v_train.png');await x.click('text=מתחילים');n=0
       while not await x.query_selector('text=עוד סיבוב'):
-        await x.click(f'.tile >> nth={n%4}');n+=1;await x.wait_for_selector('[data-do=more]')
+        await x.click(f'.tile >> nth={(n+n//4)%4}');n+=1;await x.wait_for_selector('[data-do=more]')
         if n==1:await x.screenshot(path='/tmp/v_drill.png')
         await x.click('[data-do=more]');await asyncio.sleep(.02)
         assert n<300

@@ -21,7 +21,9 @@ const Net = (() => {
       };
       ws.onclose = () => { clearInterval(beat); if (over) return; on.down?.(++tries); if (!over) wait = setTimeout(open, Math.min(15000, 800 * 2 ** Math.min(tries, 5))); };
     };
-    const close = () => { over = true; clearTimeout(wait); clearInterval(beat); ws.close(); };
+    /* טלפון שחזר מנעילת מסך לא מחכה לתור */
+    const wake = () => { if (document.visibilityState === 'visible' && !over && ws.readyState > 1) { clearTimeout(wait); open(); } }; document.addEventListener('visibilitychange', wake);
+    const close = () => { over = true; document.removeEventListener('visibilitychange', wake); clearTimeout(wait); clearInterval(beat); ws.close(); };
     open();
     return { send(type, dst, payload) { const s = JSON.stringify({ type, dst, payload }); ws.readyState === 1 ? ws.send(s) : queue.push(s); }, close };
   }
@@ -29,7 +31,10 @@ const Net = (() => {
   function pipe(ch, onMsg, limit) {
     let buf = '';
     ch.onmessage = e => { if (typeof e.data !== 'string') return; buf += e.data.slice(1); if (limit && buf.length > limit) { buf = ''; return ch.close(); } if (e.data[0] === '0') { const s = buf; buf = ''; let m; try { m = JSON.parse(s); } catch { return; } if (m && typeof m === 'object') onMsg(m); } };
-    return m => { if (ch.readyState !== 'open') return; const s = JSON.stringify(m); try { for (let i = 0; i < s.length; i += PART) ch.send((i + PART < s.length ? '1' : '0') + s.slice(i, i + PART)); } catch { } };
+    /* אצל המארח הודעה ראשונה יכולה להגיע רגע לפני שהערוץ מוכן לשליחה. התשובה מחכה ולא נזרקת */
+    const later = []; ch.addEventListener('open', () => { for (const m of later.splice(0)) send(m); });
+    const send = m => { if (ch.readyState === 'connecting') return later.push(m); if (ch.readyState !== 'open') return; const s = JSON.stringify(m); try { for (let i = 0; i < s.length; i += PART) ch.send((i + PART < s.length ? '1' : '0') + s.slice(i, i + PART)); } catch { } };
+    return send;
   }
   /* מועמדי רשת שהגיעו לפני התיאור מחכים בתור */
   function peer(send) {
@@ -53,28 +58,31 @@ const Net = (() => {
             drop(src); if (peers.size >= 80) return;
             const x = peer((t, d) => l.send(t, src, wrap(t, d, id))); peers.set(src, x); x.t = setTimeout(() => drop(src), 30000);
             x.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(x.pc.connectionState) && peers.get(src) === x) drop(src); };
-            x.pc.ondatachannel = e => { const ch = e.channel; x.link = { close: () => drop(src) }; x.link.send = pipe(ch, m => x.link.onMsg?.(m), MAX_IN); clearTimeout(x.t); on.peer(x.link); ch.onclose = () => peers.get(src) === x && drop(src); };
+            x.pc.ondatachannel = e => { const ch = e.channel; if (x.link) return ch.close(); x.link = { close: () => drop(src) }; x.link.send = pipe(ch, m => x.link.onMsg?.(m), MAX_IN); clearTimeout(x.t); on.peer(x.link); x.link.send({ hi: 1 }); ch.onclose = () => peers.get(src) === x && drop(src); };
             try { await x.remote(payload.sdp); await x.pc.setLocalDescription(await x.pc.createAnswer()); l.send('ANSWER', src, wrap('ANSWER', x.pc.localDescription, id)); } catch { drop(src); }
           } else if (type === 'CANDIDATE') peers.get(src)?.ice(payload.candidate);
         }
       });
     });
   }
-  /* חיבור אחד למארח. נכשל עם none=true כשאין משחק בקוד הזה */
-  function join(pin) {
+  /* לחיצת היד של WebRTC נתקעת לפעמים בלי שגיאה. לכן כל ניסיון קצר, והוא נחשב רק כשהמארח אישר שהערוץ חי */
+  async function join(pin) { for (let i = 1; ; i++) try { return await once(pin, [0, 4000, 7000, 9000][i]); } catch (e) { if (!e.retry || i === 3) throw e; } }
+  /* נכשל עם none=true כשאין משחק בקוד הזה */
+  function once(pin, ms) {
     return new Promise((done, fail) => {
       let ok = false, dead = false; const dst = PREFIX + pin, me = PREFIX + 'p-' + code(16), cid = 'dc_' + code(11);
-      const end = (msg, none) => { if (dead) return; dead = true; clearTimeout(t); l.close(); x.pc.close(); ok ? link.onClose?.() : fail(Object.assign(new Error(msg), { none })); };
-      const t = setTimeout(() => end('לא הצלחנו להתחבר לטלפון או למחשב של המארח. נסו להיות באותה רשת Wi-Fi'), 20000), link = { close: () => { link.onClose = null; end(); } };
+      const end = (msg, none, retry) => { if (dead) return; dead = true; clearTimeout(t); l.close(); x.pc.close(); ok ? link.onClose?.() : fail(Object.assign(new Error(msg), { none, retry })); };
+      const t = setTimeout(() => end('לא הצלחנו להתחבר לטלפון או למחשב של המארח. נסו להיות באותה רשת Wi-Fi', false, true), ms), link = { close: () => { link.onClose = null; end(); } };
       const l = line(me, code(12), {
-        async open() { if (ok || x.pc.localDescription) return; try { await x.pc.setLocalDescription(await x.pc.createOffer()); l.send('OFFER', dst, wrap('OFFER', x.pc.localDescription, cid)); } catch { end('החיבור נכשל'); } },
+        async open() { if (ok || x.pc.localDescription) return; try { await x.pc.setLocalDescription(await x.pc.createOffer()); l.send('OFFER', dst, wrap('OFFER', x.pc.localDescription, cid)); offered = true; for (const f of held.splice(0)) f(); } catch { end('החיבור נכשל'); } },
         down(n) { if (!ok && n > 2) end('אין חיבור לאינטרנט'); },
         async msg(m) { if (m.type === 'EXPIRE') return ok || end('לא מצאנו משחק עם הקוד הזה', true); if (m.src !== dst || !m.payload) return; if (m.type === 'ANSWER') x.remote(m.payload.sdp).catch(() => end('החיבור נכשל')); else if (m.type === 'CANDIDATE') x.ice(m.payload.candidate); }
       });
-      const x = peer((type, d) => l.send(type, dst, wrap(type, d, cid))), ch = x.pc.createDataChannel('game');
-      link.send = pipe(ch, m => link.onMsg?.(m));
-      ch.onopen = () => { ok = true; clearTimeout(t); done(link); setTimeout(() => l.close(), 8000); }; ch.onclose = () => end('החיבור נסגר');
-      x.pc.onconnectionstatechange = () => { if (x.pc.connectionState === 'failed') end('לא הצלחנו להתחבר למארח. נסו להיות באותה רשת Wi-Fi'); };
+      /* המארח מתעלם מנתיבים שמגיעים לפני ההצעה, ולכן הם מחכים לה */
+      let offered = false; const held = [], x = peer((type, d) => { const f = () => l.send(type, dst, wrap(type, d, cid)); offered ? f() : held.push(f); }), ch = x.pc.createDataChannel('game');
+      link.send = pipe(ch, m => { if (!m.hi) return link.onMsg?.(m); if (ok) return; ok = true; clearTimeout(t); done(link); setTimeout(() => l.close(), 8000); });
+      ch.onclose = () => end('החיבור נסגר', false, true);
+      x.pc.onconnectionstatechange = () => { if (x.pc.connectionState === 'failed') end('לא הצלחנו להתחבר למארח. נסו להיות באותה רשת Wi-Fi', false, true); };
     });
   }
   return { host, join, code };

@@ -153,3 +153,25 @@ test('שמירה וטעינה של חדר באמצע שאלה', () => {
   const { room, tick, p, open } = setup({ quiz: many(3), mode: 'survive' }); open(); room.answer(p[0], 2); room.answer(p[1], 0); tick(9000); open(); let t = 50, job; const r = Room.load(JSON.parse(JSON.stringify(room.dump())), { now: () => t, schedule: f => { job = f; return () => {}; } });
   assert.equal(r.phase, 'ready'); assert.equal(r.index, 1); assert.equal(r.players.get(p[1]).lives, 2); assert.equal(r.pin, '1'); job(); r.setConnected(p[0], true); r.answer(p[0], 2); r.host('next'); assert.equal(r.players.get(p[0]).score, 2000); assert.equal(r.settings.mode, 'survive');
 });
+/* ---------- QA 2.1.0 ---------- */
+test('תיבות אוצר: מתנה מהמשחק הקודם לא מופיעה אחרי "משחק נוסף"', () => {
+  const { room, tick, p, open } = setup({ quiz: many(1), mode: 'treasure' }); open(); room.answer(p[0], 2); room.answer(p[1], 0); tick(9000);
+  room.players.get(p[0]).chest.box = [['gift', .3], ['plus', .1], ['plus', .1]]; room.pickChest(p[0], 0); assert.equal(room.view('player', p[1]).me.present, 300);
+  room.host('end'); room.host('again'); open(); room.answer(p[0], 0); room.answer(p[1], 0); tick(9000);
+  assert.equal(room.players.get(p[1]).score, 0); assert.equal(room.view('player', p[1]).me.present, undefined);
+});
+test('תיבות אוצר: שתי מתנות באותה שאלה מוצגות יחד', () => {
+  const { room, tick, p, open } = setup({ quiz: many(1), mode: 'treasure' }, 3); open(); room.answer(p[0], 2); room.answer(p[1], 2); room.answer(p[2], 0); tick(9000);
+  for (const i of [p[0], p[1]]) { room.players.get(i).chest.box = [['gift', .3], ['plus', .1], ['plus', .1]]; room.pickChest(i, 0); }
+  assert.equal(room.players.get(p[2]).score, 600); assert.equal(room.view('player', p[2]).me.present, 600);
+});
+test('כל מצב: סקר בלבד, שחקן יחיד, ומשחק נוסף', () => {
+  for (const mode of ['classic', 'survive', 'together', 'treasure', 'sure']) {
+    const s = setup({ mode, quiz: one({ type: 'poll', options: ['x', 'y'] }) }, 1); for (let g = 0; g < 2; g++) { s.open(); s.room.answer(s.p[0], 1); s.tick(21000); assert.equal(s.room.phase, 'reveal'); s.room.host('next'); assert.equal(s.room.phase, 'ended', mode); assert.equal(s.room.view('host').survey, true); assert.equal(s.room.players.get(s.p[0]).score, 0); if (mode === 'survive') assert.equal(s.room.players.get(s.p[0]).lives, 3); s.room.host('again'); }
+    const a = setup({ mode, quiz: many(2) }, 1), x = a.room.players.get(a.p[0]); for (let g = 0; g < 2; g++) { for (const v of [2, 0]) { a.open(); a.room.answer(a.p[0], v); a.tick(9000); if (x.chest) { x.chest.box[1] = ['gift', .3]; a.room.pickChest(a.p[0], 1); assert.equal(x.score, 1300); assert.equal(x.chest.to, undefined); } } a.room.host('next'); assert.equal(a.room.phase, mode === 'survive' ? 'ended' : 'second'); if (mode !== 'survive') { a.open(); a.room.answer(a.p[0], a.room.shown.indexOf(2)); a.tick(9000); assert.equal(x.fixed, 1); a.room.host('next'); } assert.equal(a.room.phase, 'ended'); a.room.host('again'); assert.deepEqual([x.score, x.right, x.lives, x.fixed, x.chest], [0, 0, 3, 0, null]); }
+  }
+});
+test('עד המקסימום: המשתתף ה-41 נדחה, ומי שיצא מפנה מקום', () => {
+  const { room, p } = setup({ max: 40 }, 0), ids = []; for (let i = 0; i < 40; i++) ids.push(room.join({ fruit: i % 8, trait: Math.floor(i / 8) }).id);
+  assert.throws(() => room.join({ fruit: 0, trait: 9 }), /מלא/); room.leave(ids[3]); room.join({ fruit: 0, trait: 9 }); assert.throws(() => room.join({ fruit: 0, trait: 10 }), /מלא/);
+});

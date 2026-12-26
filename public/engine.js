@@ -106,7 +106,7 @@
     again() {
       if (this.phase !== 'ended') return;
       this.phase = 'lobby'; this.index = -1; this.report = []; this.over = false; this.deal();
-      for (const p of this.players.values()) Object.assign(p, { score: 0, right: 0, answer: null, last: null, missed: new Set(), fixed: 0, streak: 0, marks: [], lives: LIVES, sure: 0, chest: null });
+      for (const p of this.players.values()) Object.assign(p, { score: 0, right: 0, answer: null, last: null, missed: new Set(), fixed: 0, streak: 0, marks: [], lives: LIVES, sure: 0, chest: null, present: null });
     }
     get q() { return this.quiz.questions[this.queue[this.index]]; }
     get isSecond() { return this.index >= this.first; }
@@ -259,7 +259,7 @@
     }
     openChest(p, i) {
       const c = p.chest, [kind, part] = c.box[i]; c.pick = i; c.got = kind === 'double' ? p.last.gain : Math.round(c.full * part); p.score += c.got;
-      if (kind === 'gift') { const to = this.active().filter(x => x !== p).sort((a, b) => a.score - b.score)[0]; if (to) { to.score += c.got; to.present = { n: c.got, at: this.index }; c.to = to.name; } }
+      if (kind === 'gift') { const to = this.active().filter(x => x !== p).sort((a, b) => a.score - b.score)[0]; if (to) { to.score += c.got; to.present = { n: c.got + (to.present?.at === this.index ? to.present.n : 0), at: this.index }; c.to = to.name; } }
     }
     /* מי שלא בחר תיבה מקבל את הראשונה, כדי שלא יפסיד בגלל שהמארח המשיך */
     openChests() { for (const p of this.active()) if (p.chest && p.chest.pick === null) this.openChest(p, 0); }
@@ -370,7 +370,7 @@
       }
       const rank = this.ranking();
       if (this.settings.teams && (this.phase === 'board' || this.phase === 'ended')) v.teams = this.teams();
-      const mode = this.settings.mode; if (mode === 'together') v.quest = this.quest();
+      const mode = this.settings.mode; if (mode === 'together' && !v.survey) v.quest = this.quest();
       if (remote) v.remote = true;
       if (role === 'host') {
         v.players = [...this.players.values()].filter(p => p.status !== 'out').map(p => ({ id: p.id, name: p.name, fruit: p.fruit, status: p.status, connected: p.connected, answered: p.answer !== null, team: p.team, ...(mode === 'survive' && { lives: p.lives }), ...(mode === 'treasure' && p.chest && { chest: p.chest.pick === null ? 0 : 1 }) }));

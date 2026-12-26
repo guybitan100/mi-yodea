@@ -25,6 +25,7 @@ const browser = (file, args, pass) => async () => { const r = await sh('python3'
   if (quick) results.push({ name: 'דפדפנים', ok: false, note: 'דולגו (--quick). אי אפשר לשחרר כך', s: 0 });
   else {
     await step('משחק בלי שרת, כל המצבים', browser('e2e_net.py', ['.'], /errors set\(\)/));
+    await step('מקרי קצה בחיבור הישיר', browser('e2e_net_edge.py', ['.'], /failed \[\]/));
     await step('משחק מלא מול השרת', browser('e2e_game.py', ['.', demo], /\d+ \[\]\s*$/));
     await step('בניית חידון', browser('e2e_builder.py', ['.', demo], /err \[\]/));
     await step('סוגי שאלות, קבוצות, שלט, דוח ותרגול', browser('e2e_v2.py', ['.', demo], /errors set\(\)/));

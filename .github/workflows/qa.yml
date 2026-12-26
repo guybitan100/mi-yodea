@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: pip install playwright && playwright install --with-deps chromium
+      - run: pip install playwright pillow && playwright install --with-deps chromium
       - run: npm run qa
       - if: always()
         run: cat qa/report.md >> "$GITHUB_STEP_SUMMARY"
