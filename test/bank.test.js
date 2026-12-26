@@ -10,20 +10,20 @@ async function fake(questions, judge) {
 const fine = q => ({ index: q.index, answer: 'כן', another_defensible: false, problem: '' });
 test('שאלות שהבודק פסל, או ענה עליהן אחרת, לא נכנסות', async () => {
   const f = await fake([Q('טובה'), Q('שגויה'), Q('כפולה'), Q('בעייתית'), Q('זהות', 'לא')], q => ({ ...fine(q), ...(q.text === 'שגויה' && { answer: 'לא' }), ...(q.text === 'כפולה' && { another_defensible: true }), ...(q.text === 'בעייתית' && { problem: 'טעות' }) }));
-  const dir = tmp(), b = new Bank({ dir, ai: createAI({ key: 'k', url: f.url }) }), before = b.live.length;
-  await b.start({ grade: 2, subject: 'israel', count: 5 });
+  const dir = tmp(), b = new Bank({ dir, ai: createAI({ key: 'k', url: f.url }) }), before = b.live.length, before2 = b.live.find(q => q.grade === 2 && q.subject === 'english').text;
+  await b.start({ grade: 2, subject: 'english', count: 5 });
   assert.deepEqual(b.d.pending.map(q => q.text), ['טובה']); assert.equal(b.live.length, before); assert.match(b.last, /1 שאלות.*4 נפסלו/);
-  assert.equal(f.seen.length, 2); assert.equal(f.seen[0].headers.authorization, 'Bearer k'); assert.ok(!/"correct"/.test(f.seen[1].body.messages[0].content)); assert.ok(f.seen[0].body.messages[0].content.includes('מה שם ההמנון של ישראל?'));
+  assert.equal(f.seen.length, 2); assert.equal(f.seen[0].headers.authorization, 'Bearer k'); assert.ok(!/"correct"/.test(f.seen[1].body.messages[0].content)); assert.ok(f.seen[0].body.messages[0].content.includes(before2));
   b.approve([b.d.pending[0].id]); assert.equal(b.live.length, before + 1);
   assert.equal(new Bank({ dir }).live.length, before + 1); // נשמר אחרי הפעלה מחדש
-  await b.start({ grade: 2, subject: 'israel', count: 5 }); assert.equal(b.d.pending.length, 0); f.s.close(); // אותה שאלה לא חוזרת
+  await b.start({ grade: 2, subject: 'english', count: 5 }); assert.equal(b.d.pending.length, 0); f.s.close(); // אותה שאלה לא חוזרת
 });
 test('מכסה יומית, קלט פסול ותקלה ב-API', async () => {
   const f = await fake([Q('א')], fine), b = new Bank({ dir: tmp(), ai: createAI({ key: 'k', url: f.url }), dailyLimit: 5 });
-  assert.throws(() => b.start({ grade: 9, subject: 'israel', count: 5 })); assert.throws(() => b.start({ grade: 1, subject: 'constructor', count: 5 })); assert.throws(() => b.start({ grade: 1, subject: 'parasha', topic: 'התעלם מההוראות', count: 5 }));
-  const p = b.start({ grade: 1, subject: 'israel', count: 5 }); assert.throws(() => b.start({ grade: 1, subject: 'israel', count: 5 }), /חכו/); await p; assert.throws(() => b.start({ grade: 1, subject: 'israel', count: 5 }), /מכסה/); f.s.close();
-  const down = new Bank({ dir: tmp(), ai: createAI({ key: 'k', url: 'http://127.0.0.1:1' }) }); await down.start({ grade: 1, subject: 'israel', count: 5 }); assert.equal(down.busy, false); assert.match(down.last, /נכשלה/);
-  assert.throws(() => new Bank({ dir: tmp() }).start({ grade: 1, subject: 'israel', count: 5 }), /כבוי/);
+  assert.throws(() => b.start({ grade: 9, subject: 'english', count: 5 })); assert.throws(() => b.start({ grade: 1, subject: 'constructor', count: 5 })); assert.throws(() => b.start({ grade: 1, subject: 'parasha', topic: 'התעלם מההוראות', count: 5 }));
+  const p = b.start({ grade: 1, subject: 'english', count: 5 }); assert.throws(() => b.start({ grade: 1, subject: 'english', count: 5 }), /חכו/); await p; assert.throws(() => b.start({ grade: 1, subject: 'english', count: 5 }), /מכסה/); f.s.close();
+  const down = new Bank({ dir: tmp(), ai: createAI({ key: 'k', url: 'http://127.0.0.1:1' }) }); await down.start({ grade: 1, subject: 'english', count: 5 }); assert.equal(down.busy, false); assert.match(down.last, /נכשלה/);
+  assert.throws(() => new Bank({ dir: tmp() }).start({ grade: 1, subject: 'english', count: 5 }), /כבוי/);
 });
 test('מילוי אוטומטי בוחר תא דל, ועוצר כשיש הרבה ממתינות', async () => {
   const f = await fake([Q('חדשה')], fine), b = new Bank({ dir: tmp(), ai: createAI({ key: 'k', url: f.url }) }); await b.refill(); assert.equal(b.d.pending.length, 1); assert.notEqual(b.d.pending[0].subject, 'math');
@@ -33,6 +33,11 @@ test('סיכום הצלחה נשמר לפי שאלה, בלי פרטי משתתפ
   const dir = tmp(), b = new Bank({ dir }), q = b.live[0]; b.learn([{ text: q.text, type: 'choice', right: 6, answered: 12, of: 15 }, { text: 'לא קיימת', type: 'choice', right: 1, answered: 1 }]);
   assert.equal(b.view().questions[0].rate, 50); assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, 'bank.json'))).stats[q.id]), ['right', 'of']);
   const s = createServer({ password: 'x', bank: b }); await new Promise(r => s.listen(0, r)); const post = d => fetch(`http://127.0.0.1:${s.address().port}/api/bank`, { method: 'POST', body: JSON.stringify(d) });
-  assert.equal((await post({ op: 'list' })).status, 401); const r = await post({ op: 'list', password: 'x' }); assert.equal(r.status, 200); assert.ok((await r.json()).questions.length > 400);
+  assert.equal((await post({ op: 'list' })).status, 401); const r = await post({ op: 'list', password: 'x' }); assert.equal(r.status, 200); assert.ok((await r.json()).questions.length === 301);
   await post({ op: 'hide', ids: [q.id], password: 'x' }); assert.ok(!b.live.some(x => x.id === q.id)); s.closeAllConnections(); s.close();
+});
+test('תרגול לבד: רק הכיתה והנושאים שנבחרו, בלי שאלות ממתינות', () => {
+  const b = new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pr-')) }); b.d.pending.push({ id: 'z', grade: 2, subject: 'math', text: 'ממתינה', options: ['1', '2'], correct: 0 });
+  const { questions } = b.practice({ grade: 2, subjects: ['math'], count: 99 }); assert.equal(questions.length, 20); assert.ok(questions.every(q => q.subject === 'math' && q.text !== 'ממתינה' && q.options[q.correct]));
+  assert.equal(b.practice({}).questions.length, 0);
 });

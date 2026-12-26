@@ -2,7 +2,7 @@
 /* כתיבת שאלות עם Claude. שתי קריאות נפרדות: אחת כותבת, ואחת פותרת בלי לראות מה סומן כתשובה הנכונה.
    לשרת של Anthropic נשלחים רק כיתה, נושא ונוסחי שאלות. שום פרט על משתתפים לא נשלח. */
 const { validateQuiz } = require('./public/engine.js');
-const SUBJECTS = { parasha: 'פרשת שבוע ותנ"ך', math: 'חשבון', english: 'אנגלית לדוברי עברית', israel: 'ארץ ישראל: גאוגרפיה, טבע וסמלים', history: 'היסטוריה' };
+const SUBJECTS = { parasha: 'תורה: פרשת שבוע ותנ"ך', math: 'חשבון', english: 'אנגלית לדוברי עברית' };
 const GRADES = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
 const obj = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const S = { type: 'string' }, list = items => ({ type: 'array', items });
@@ -25,7 +25,7 @@ function createAI({ key, model = 'claude-sonnet-5-6', url = 'https://api.anthrop
   async function generate({ grade, subject, topic, count, avoid }) {
     const about = `כיתה ${GRADES[grade - 1]}' (גיל ${grade + 5}-${grade + 6}). נושא: ${SUBJECTS[subject]}.${topic ? ` פרשת ${topic} בלבד.` : ''}`;
     const { questions } = await ask(
-      'אתה כותב שאלות חידון בעברית לבתי ספר יסודיים בישראל. לכל שאלה תשובה נכונה אחת ושלוש תשובות שגויות שאי אפשר להצדיק, גם לא לפי מדרש, מפרש או שימוש לשוני נפוץ. ' +
+      'אתה כותב שאלות חידון בעברית למשחק משפחתי בבית, לילדים בגיל יסודי. לכל שאלה תשובה נכונה אחת ושלוש תשובות שגויות שאי אפשר להצדיק, גם לא לפי מדרש, מפרש או שימוש לשוני נפוץ. ' +
       'התשובות באורך דומה, השאלה לא רומזת לתשובה, והשפה מתאימה לגיל. כתוב רק עובדות שאתה בטוח בהן. ' +
       'הימנע מפוליטיקה בת זמננו, מאלימות מפורטת, מסטראוטיפים ומעובדות שמשתנות עם הזמן. בפסוקים שמור על נוסח המסורה. ' +
       'text עד 150 תווים, כל תשובה עד 60, explain משפט אחד עד 200, source ספר, פרק ופסוק בתנ"ך, ובשאר הנושאים מחרוזת ריקה.',

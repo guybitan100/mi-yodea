@@ -15,7 +15,7 @@ class Bank {
     if (fs.existsSync(this.file)) Object.assign(this.d, JSON.parse(fs.readFileSync(this.file, 'utf8')));
   }
   save() { const tmp = this.file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.d)); fs.renameSync(tmp, this.file); }
-  get live() { const h = new Set(this.d.hidden); return [...this.d.added, ...this.seed].filter(q => !h.has(q.id)); }
+  get live() { const h = new Set(this.d.hidden); return [...this.d.added, ...this.seed].filter(q => !h.has(q.id) && Object.hasOwn(SUBJECTS, q.subject)); }
   left() { const day = new Date(this.now()).toISOString().slice(0, 10); if (this.d.day !== day) { this.d.day = day; this.d.used = 0; } return Math.max(0, this.dailyLimit - this.d.used); }
   view() {
     const s = this.d.stats, withRate = q => { const x = s[q.id]; return x && x.of >= 10 ? { ...q, rate: Math.round(100 * x.right / x.of) } : q; };
@@ -30,8 +30,13 @@ class Bank {
     for (const r of report) { const id = !r.second && r.type !== 'poll' && r.answered && byText.get(norm(r.text)); if (!id) continue; const s = this.d.stats[id] ??= { right: 0, of: 0 }; s.right += r.right; s.of += r.answered; hit = true; }
     if (hit) this.save();
   }
+  practice({ grade, subjects, topic, count }) {
+    const s = Array.isArray(subjects) ? subjects : [], fits = this.live.filter(q => q.grade === grade && s.includes(q.subject) && (!topic || q.subject !== 'parasha' || q.topic === topic));
+    for (let i = fits.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [fits[i], fits[j]] = [fits[j], fits[i]]; }
+    return { questions: fits.slice(0, Math.min(20, Math.max(1, count | 0))).map(({ text, options, correct, explain, source, subject }) => ({ text, options, correct, explain, source, subject })) };
+  }
   check({ grade, subject, topic, count }) {
-    if (!Number.isInteger(grade) || grade < 1 || grade > 6 || !Object.hasOwn(SUBJECTS, subject)) throw new Error('בחרו כיתה ונושא');
+    if (!Number.isInteger(grade) || grade < 1 || grade > 6 || !Object.hasOwn(SUBJECTS, subject)) throw new Error('בחרו רמה ונושא');
     if (topic && !this.seed.some(q => q.topic === topic)) throw new Error('פרשה לא מוכרת');
     return { grade, subject, topic: subject === 'parasha' ? topic || '' : '', count: Math.min(10, Math.max(1, count | 0)) };
   }

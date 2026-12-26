@@ -1,8 +1,8 @@
 {
     "name": "mi-yodea",
-    "version": "0.1.0",
+    "version": "2.0.0",
     "private": true,
-    "description": "משחק חידון חי לכיתה ולמשפחה",
+    "description": "משחק חידון חי לבית ולמשפחה",
     "main": "server.js",
     "engines": {
         "node": ">=20"
@@ -10,6 +10,6 @@
     "scripts": {
         "start": "node server.js",
         "bank": "node bank/build.js",
-        "test": "node --test test/*.test.js"
+        "test": "node --test --test-timeout=60000 test/*.test.js"
     }
 }

@@ -2,7 +2,6 @@ FROM node:22-alpine
 WORKDIR /app
 COPY package.json server.js bank.js library.js ai.js bank.json ./
 COPY public ./public
-COPY quizzes ./quizzes
 RUN mkdir data && chown node data
 VOLUME /app/data
 USER node

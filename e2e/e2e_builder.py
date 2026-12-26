@@ -12,7 +12,7 @@ async def main():
     b=await p.chromium.launch();e=[]
     async def pg(w,h):
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda v:e.append(str(v)));return x
-    H=await pg(1280,760);await H.goto(B+'/#host');await H.fill('#pw','t');await H.click('button.go');await H.click('text=בניית חידון');await H.screenshot(path='/tmp/m0.png')
+    H=await pg(1280,760);await H.goto(B+'/#host');await H.fill('#pw','t');await H.click('button.go');await H.click('[data-do=create]');await H.screenshot(path='/tmp/m0.png')
     await H.click('text=מכירים את החברה');await H.set_input_files('#im0','/tmp/pic.png');await H.wait_for_selector('.picbox img')
     for j,v in enumerate(['1998','2004','2011','2019']):await H.fill(f'#op0-{j}',v)
     await H.click('#c0-2');await H.select_option('#po0','2');await H.screenshot(path='/tmp/m1.png')

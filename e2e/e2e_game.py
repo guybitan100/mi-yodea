@@ -10,7 +10,7 @@ async def main():
     b=await p.chromium.launch(); errs=[]
     async def pg(w,h):
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and errs.append(m.text));return x
-    H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=איך משחקים?'); await H.screenshot(path='/tmp/s1.png',full_page=True)
+    H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי'); await H.click('[data-do=paste]'); await H.fill('#js',open(ROOT+'/test/fixtures/quiz.json').read()); await H.click('form .go'); await H.wait_for_selector('text=איך משחקים?'); await H.screenshot(path='/tmp/s1.png',full_page=True)
     await H.click('text=פתיחת חדר'); await H.wait_for_selector('.gate .big'); pin=await H.inner_text('.gate .big')
     ks=[]
     for i in range(3):
@@ -37,7 +37,7 @@ async def main():
       if await H.query_selector('.podium'): break
     await asyncio.sleep(.6); await H.click('summary'); await H.screenshot(path='/tmp/hend.png',full_page=True); await ks[0].screenshot(path='/tmp/kend.png'); print('rounds',r+1)
     await H.click('text=סגירה ומחיקה'); await ks[0].wait_for_selector('text=החדר נסגר')
-    D=await pg(390,780); await D.goto(DEMO); await asyncio.sleep(.5); await D.screenshot(path='/tmp/d1.png'); await D.click('text=פתיחת משחק'); await D.click('text=פתיחת חדר'); await asyncio.sleep(2.5); await D.screenshot(path='/tmp/d2.png',full_page=True)
+    D=await pg(390,780); await D.goto(DEMO); await asyncio.sleep(.5); await D.screenshot(path='/tmp/d1.png'); await D.click('text=פתיחת משחק'); await D.click('[data-do=subject][data-v=math]'); await D.click('[data-do=compose]'); await D.click('text=פתיחת חדר'); await asyncio.sleep(2.5); await D.screenshot(path='/tmp/d2.png',full_page=True)
     await D.click('text=הטלפון שלי'); await D.click('text=זה אני'); await D.click('text=המארח ממשיך'); await D.wait_for_selector('.tile'); await D.click('.tile >> nth=2'); await D.wait_for_selector('.mid h1',timeout=15000); await D.screenshot(path='/tmp/d3.png')
     await D.click('text=מסך המארח'); await asyncio.sleep(.5); await D.screenshot(path='/tmp/d4.png'); print('overflow',await D.evaluate('document.documentElement.scrollWidth'))
     print('errors',set(errs))
@@ -46,7 +46,7 @@ asyncio.run(main())
 async def ed():
   async with P() as p:
     b=await p.chromium.launch(); x=await b.new_page(viewport={'width':360,'height':740}); errs=[]; x.on('pageerror',lambda e:errs.append(str(e)))
-    await x.goto(DEMO); await x.click('text=בניית חידון משלכם'); await x.click('text=חידון ריק'); await x.fill('#qt','ניסיון <b>'); await x.click('text=שמירה >> nth=0'); await asyncio.sleep(.2); print('toast:',await x.inner_text('#toast'))
+    await x.goto(DEMO); await x.click('text=בניית חידון משלכם'); await x.click('[data-do=kind][data-v=choice]'); await x.fill('#qt','ניסיון <b>'); await x.click('text=שמירה >> nth=0'); await asyncio.sleep(.2); print('toast:',await x.inner_text('#toast'))
     await x.fill('#tx0','כמה זה 2+2?'); await x.fill('#op0-0','3'); await x.fill('#op0-1','4'); await x.click('#c0-1'); await x.select_option('#ty0','tf'); await x.select_option('#ty0','choice'); print('kept',await x.input_value('#op0-1'),await x.is_checked('#c0-1')); await x.screenshot(path='/tmp/e1.png',full_page=True)
     await x.click('text=שמירה >> nth=0'); await x.wait_for_selector('text=ניסיון <b>'); await x.click('text=פתיחת חדר'); await x.click('text=הטלפון שלי'); await x.screenshot(path='/tmp/e2.png'); await x.click('text=זה אני'); await x.click('text=המארח ממשיך'); await x.wait_for_selector('.tile'); await x.click('.tile >> nth=1'); await asyncio.sleep(.3); await x.screenshot(path='/tmp/e3.png'); await x.wait_for_selector('text=נכון!',timeout=15000); await x.click('text=המארח ממשיך'); await asyncio.sleep(1); await x.screenshot(path='/tmp/e4.png'); print(await x.evaluate('document.documentElement.scrollWidth'),errs)
 asyncio.run(ed())

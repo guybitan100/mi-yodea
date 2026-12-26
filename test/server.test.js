@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { createServer } = require('../server.js');
-const quiz = JSON.parse(fs.readFileSync(path.join(__dirname, '../quizzes/shemot.json')));
+const quiz = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/quiz.json')));
 async function up(opts) {
   const s = createServer({ password: 'סוד', ...opts }); await new Promise(r => s.listen(0, r)); const base = 'http://127.0.0.1:' + s.address().port;
   const post = async (p, b) => { const r = await fetch(base + '/api/' + p, { method: 'POST', body: JSON.stringify(b) }); return { status: r.status, ...(await r.json()) }; };
@@ -25,10 +25,19 @@ test('100 משתתפים משחקים שאלה מלאה', async () => {
 test('סיסמה, קודים שגויים וקבצים', async () => {
   const a = await up({ missLimit: 5 }); assert.equal((await a.post('host', { password: 'x' })).status, 401); assert.equal((await a.post('rooms', { quiz })).status, 401);
   const st = []; for (let i = 0; i < 7; i++) st.push((await fetch(a.base + '/api/rooms/99999' + i)).status); assert.deepEqual(st, [404, 404, 404, 404, 404, 429, 429]);
-  for (const p of ['/../server.js', '/%2e%2e/server.js', '/quizzes/shemot.json', '/server.js']) assert.equal((await fetch(a.base + p)).status, 404);
+  for (const p of ['/../server.js', '/%2e%2e/server.js', '/bank.json', '/server.js']) assert.equal((await fetch(a.base + p)).status, 404);
   await a.down();
 });
 test('האפליקציות מורשות לפנות לשרת, ואתרים אחרים לא', async () => {
   const a = await up(), get = o => fetch(a.base + '/healthz', { headers: { origin: o } }).then(r => r.headers.get('access-control-allow-origin'));
   assert.equal(await get('capacitor://localhost'), 'capacitor://localhost'); assert.equal(await get('http://localhost'), 'http://localhost'); assert.equal(await get('https://evil.example'), null); await a.down();
+});
+test('שלט: חזרה למשחק פתוח עם סיסמה, והתשובה נשלחת רק אליו', async () => {
+  const a = await up(), room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }), act = (token, action, data) => a.post(`rooms/${room.pin}/act`, { token, action, data });
+  assert.equal((await a.post(`rooms/${room.pin}/host`, { password: 'לא' })).status, 401); assert.equal((await a.post('host', { password: 'סוד' })).rooms[0].pin, room.pin);
+  const r = await a.post(`rooms/${room.pin}/host`, { password: 'סוד' }); assert.equal(r.token, room.token); assert.equal(r.join, room.join);
+  const p = await a.post(`rooms/${room.pin}/join`, { fruit: 1, trait: 1 }), wall = a.listen(room.pin, room.token), pad = a.listen(room.pin, room.token + '&remote=1'), kid = a.listen(room.pin, p.token + '&remote=1');
+  await until(() => wall.last && pad.last && kid.last); await act(room.token, 'next'); await until(() => pad.last.phase === 'active' && kid.last.phase === 'active');
+  assert.ok(pad.last.key); assert.ok(!wall.views.join('').includes('"key"') && !kid.views.join('').includes('"key"')); assert.equal(kid.last.role, 'player'); assert.equal((await act(p.token, 'accept', { text: 'x' })).status, 403);
+  await a.down();
 });

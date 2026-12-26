@@ -2,7 +2,7 @@ name: אפליקציות
 on:
   push:
     branches: [main]
-    paths: ['mobile/**', 'public/**', 'bank.json', 'quizzes/**', 'build-demo.js', '.github/workflows/apps.yml']
+    paths: ['mobile/**', 'public/**', 'bank.json', 'build-demo.js', '.github/workflows/apps.yml']
   workflow_dispatch:
 permissions:
   contents: read

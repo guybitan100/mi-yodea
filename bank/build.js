@@ -9,11 +9,12 @@ function add(grade, subject, topic, text, right, wrong, explain = '', source = '
   const options = shuffle([right, ...wrong].map(String));
   bank.push({ grade, subject, topic, type: 'choice', text, options, correct: options.indexOf(String(right)), seconds: subject === 'math' ? [30, 30, 30, 40, 45, 60][grade - 1] : grade < 3 ? 30 : 25, explain, source });
 }
-for (const s of ['parasha', 'english', 'israel', 'history']) for (const line of fs.readFileSync(path.join(__dirname, s + '.txt'), 'utf8').split('\n')) {
+const read = list => { for (const s of list) for (const line of fs.readFileSync(path.join(__dirname, s + '.txt'), 'utf8').split('\n')) {
   if (!line.trim() || line[0] === '#') continue;
   const f = line.split('|'); if (f.length !== 7) throw new Error('שורה לא תקינה: ' + line);
   add(+f[0], s, f[1], f[2], f[3], f[4].split(';'), f[5], f[6]);
-}
+} };
+read(['parasha', 'english']);
 /* שלוש תשובות שגויות וקרובות, שונות זו מזו ולא שליליות */
 const near = (n, tricks = [], step = 1) => { const s = new Set(tricks.filter(x => x !== n && x > 0 && Number.isInteger(x))); while (s.size < 3) { const x = n + step * pick([-3, -2, -1, 1, 2, 3]); if (x !== n && x > 0) s.add(x); } return [...s].slice(0, 3); };
 const frac = (a, b) => { const g = (x, y) => y ? g(y, x % y) : x, d = g(a, b); return b === d ? String(a / d) : `${a / d}/${b / d}`; };

@@ -71,5 +71,47 @@ test('קלט פסול נדחה', () => {
   for (const bad of [null, {}, { title: 'x', questions: [] }, { title: 'x', questions: [{ type: 'choice', text: 'a', options: ['1', '1'], correct: 0 }] }, { title: 'x', questions: [{ type: 'choice', text: 'a', options: ['1', '2'], correct: 5 }] }]) assert.throws(() => validateQuiz(bad));
   const f = setup({ names: 'free' }, 0).room; assert.throws(() => f.join({ fruit: 0, name: '<b>x</b>' })); assert.equal(f.join({ fruit: 0, name: ' נועה  ל ' }).name, 'נועה ל');
 });
-test('כל החידונים המצורפים תקינים', () => { const d = path.join(__dirname, '../quizzes'); for (const f of fs.readdirSync(d)) validateQuiz(JSON.parse(fs.readFileSync(path.join(d, f)))); });
+test('חידון שכולל את כל הסוגים תקין', () => validateQuiz(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/all-types.json')))));
 test('אחרי הסיום, התנתקות לא דוחה את המחיקה', () => { const { room, tick, p } = setup(); tick(50); room.host('end'); const t = room.touched; tick(60000); room.setConnected(p[0], false); assert.equal(room.touched, t); });
+/* ---------- גרסה 2 ---------- */
+const { matches } = require('../public/engine.js');
+const one = q => ({ title: 'x', questions: [{ seconds: 20, text: 'ש', ...q }] });
+test('כמה תשובות נכונות: מלא, חלקי, וסימון הכול לא משתלם', () => {
+  const { room, tick, p, open } = setup({ quiz: one({ type: 'multi', options: ['a', 'b', 'c', 'd'], correct: [0, 2] }) }, 4); open();
+  room.answer(p[0], [2, 0]); room.answer(p[1], [0]); room.answer(p[2], [0, 1, 2, 3]); room.answer(p[3], [1]); assert.throws(() => room.answer(p[3], [])); assert.throws(() => room.answer(p[3], [1, 1])); tick(9000);
+  assert.deepEqual(p.map(i => room.players.get(i).score), [1000, 250, 0, 0]); assert.deepEqual(room.view('host').q.correct, [0, 2]); assert.equal(room.rightCount, 1);
+});
+test('תשובה כתובה: סלחנות בעברית, דיוק באנגלית, והמארח יכול לקבל תשובה', () => {
+  assert.ok(matches('יְרוּשָׁלַיִם', ['ירושלים']) && matches('ירושליים', ['ירושלים']) && matches('צהל', ['צה"ל'])); assert.ok(!matches('ירדן', ['ירדנ']) && !matches('hause', ['house']) && matches('House ', ['house']) && !matches('', ['x']) && !matches('1949', ['1948']));
+  const { room, tick, p, open } = setup({ quiz: one({ type: 'typed', options: ['סוד-התשובה'], explain: 'e' }) }, 3); open();
+  for (const v of [room.view('player', p[0]), room.view('host')]) assert.ok(!JSON.stringify(v).includes('סוד-התשובה')); assert.equal(room.view('remote').key, 'סוד-התשובה');
+  room.answer(p[0], 'סוד התשובה'); room.answer(p[1], 'מילה אחרת'); room.answer(p[2], 'מילה  אחרת!'); tick(9000);
+  assert.ok(!JSON.stringify(room.view('host')).includes('מילה')); assert.deepEqual(room.view('remote').others, [{ text: 'מילה אחרת', n: 2 }]);
+  room.host('accept', { text: 'מילה אחרת' }); room.host('accept', { text: 'מילה אחרת' }); assert.deepEqual(p.map(i => room.players.get(i).score), [1000, 1000, 1000]); assert.equal(room.report[0].right, 3); assert.equal(room.view('host').q.right, 3); assert.equal(room.missedMost().length, 0);
+});
+test('ניחוש מספר: בתוך הסטייה מלא, והכי קרוב חצי', () => {
+  const { room, tick, p, open } = setup({ quiz: one({ type: 'number', correct: 100, margin: 5 }) }, 4); open(); assert.ok(!('correct' in room.view('host').q));
+  room.answer(p[0], 104); room.answer(p[1], 120); room.answer(p[2], 500); tick(21000); assert.deepEqual(p.map(i => room.players.get(i).score), [1000, 0, 0, 0]);
+  const b = setup({ quiz: one({ type: 'number', correct: 100 }) }, 3); b.open(); b.room.answer(b.p[0], 90); b.room.answer(b.p[1], 110); b.room.answer(b.p[2], 200); b.tick(9000); assert.deepEqual(b.p.map(i => b.room.players.get(i).score), [500, 500, 0]);
+  const c = setup({ quiz: one({ type: 'number', correct: 1 }) }, 1); c.open(); c.tick(21000); assert.equal(c.room.phase, 'reveal'); assert.equal(c.room.view('host').q.best, null);
+  for (const v of ['5', NaN, Infinity, null]) { const d = setup({ quiz: one({ type: 'number', correct: 1 }) }, 1); d.open(); assert.throws(() => d.room.answer(d.p[0], v)); }
+});
+test('קבוצות: חלוקה שווה, ניקוד ממוצע, ומעבר קבוצה', () => {
+  const { room, tick, p, open } = setup({ teams: 2 }, 3); assert.deepEqual(p.map(i => room.players.get(i).team), [0, 1, 0]);
+  open(); room.answer(p[0], 2); room.answer(p[1], 2); tick(21000); assert.equal(room.view('host').teams, undefined); room.host('team', { id: p[2] }); room.host('end');
+  assert.deepEqual(room.view('player', p[0]).teams.map(t => [t.i, t.score, t.n, t.place]), [[0, 1000, 1, 1], [1, 500, 2, 2]]);
+});
+test('משחק נוסף: אותם משתתפים מתחילים מאפס', () => {
+  const { room, tick, p, open } = setup(); open(); room.answer(p[0], 2); tick(21000); room.host('again'); assert.equal(room.phase, 'reveal');
+  room.host('end'); room.host('again'); assert.equal(room.phase, 'lobby'); assert.equal(room.active().length, 2); assert.equal(room.players.get(p[0]).score, 0); assert.equal(room.report.length, 0);
+  tick(500); room.host('lock', { on: false }); assert.equal(room.touched, room.now()); open(); room.answer(p[1], 2); tick(21000); assert.equal(room.players.get(p[1]).score, 1000);
+});
+test('תגובות: רק בין שאלות, ובקצב מוגבל', () => {
+  const got = [], { room, tick, p, open } = setup({ onEmote: e => got.push(e.i) }); room.emote(p[0], 1); room.emote(p[0], 2); tick(1000); room.emote(p[0], 9); room.emote(p[0], 3); open(); room.emote(p[0], 0); assert.deepEqual(got, [1, 3]);
+  const off = setup({ emotes: false, onEmote: () => assert.fail() }); off.room.emote(off.p[0], 1);
+});
+test('ערבוב: כל השאלות מופיעות פעם אחת והתשובה נשארת נכונה', () => {
+  let n = 7; const rand = () => (n = (n * 16807) % 2147483647) / 2147483647, quiz = { title: 'x', questions: Array.from({ length: 6 }, (_, i) => ({ type: 'choice', text: 'ש' + i, options: ['טוב', 'ב', 'ג', 'ד'], correct: 0, seconds: 20 })) };
+  const { room, tick, p, open } = setup({ quiz, shuffle: true, rand }, 1); const seen = []; for (let i = 0; i < 6; i++) { open(); const q = room.view('player', p[0]).q; seen.push(q.text); room.answer(p[0], q.options.indexOf('טוב')); tick(9000); }
+  assert.equal(new Set(seen).size, 6); assert.notDeepEqual(seen, quiz.questions.map(q => q.text)); assert.equal(room.players.get(p[0]).score, 6000);
+});

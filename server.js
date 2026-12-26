@@ -1,13 +1,13 @@
 'use strict';
 /* שרת "מי יודע?". בלי תלויות: Node 20 ומעלה, ותו לא. עדכונים חיים עוברים ב-Server-Sent Events. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
-const { Room, GameError, validateQuiz } = require('./public/engine.js');
+const { Room, GameError } = require('./public/engine.js');
 const { Bank } = require('./bank.js'), { createAI } = require('./ai.js'), { Library } = require('./library.js');
 
-const PUB = path.join(__dirname, 'public'), QUIZ_DIR = path.join(__dirname, 'quizzes');
+const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const FILES = new Set(fs.readdirSync(PUB));
-const HOUR = 3600e3, APP_ORIGINS = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost']);
+const VERSION = require('./package.json').version, HOUR = 3600e3, APP_ORIGINS = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost']);
 
 function lanAddress() {
   const all = Object.values(os.networkInterfaces()).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address);
@@ -20,9 +20,6 @@ function createServer(opts = {}) {
   const rooms = new Map();  // pin -> {room, hostToken, tokens: Map(token -> playerId), streams: Set}
   const misses = new Map(); // ip -> {n, until}. נספרים רק כישלונות, כי כיתה שלמה יוצאת מאותה כתובת
 
-  const builtin = fs.readdirSync(QUIZ_DIR).filter(f => f.endsWith('.json')).sort().reverse()
-    .map(f => ({ id: f.slice(0, -5), ...validateQuiz(JSON.parse(fs.readFileSync(path.join(QUIZ_DIR, f), 'utf8'))) }));
-
   const token = () => crypto.randomBytes(24).toString('base64url');
   const same = (a, b) => { const h = x => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
   const ipOf = req => (trustProxy && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
@@ -31,7 +28,7 @@ function createServer(opts = {}) {
   const LIMIT = opts.missLimit || 30;
 
   const send = (s, room) => {
-    const view = room.view(s.role, s.pid);
+    const view = room.view(s.remote ? 'remote' : s.role, s.pid);
     s.res.write('data: ' + JSON.stringify(view) + '\n\n');
     if (view.phase === 'out') { s.res.end(); }
   };
@@ -72,7 +69,9 @@ function createServer(opts = {}) {
 
   async function api(req, res, url) {
     const ip = ipOf(req), parts = url.pathname.split('/').slice(2);
-    if (req.method === 'POST' && parts[0] === 'host') { const b = await body(req); checkHost(req, ip, b.password); return json(res, 200, { quizzes: builtin, mine: library ? library.list : null }); }
+    if (req.method === 'POST' && parts[0] === 'host') { const b = await body(req); checkHost(req, ip, b.password); return json(res, 200, { mine: library ? library.list : null, rooms: [...rooms].map(([pin, e]) => ({ pin, title: e.room.quiz.title, players: e.room.active().length, phase: e.room.phase })) }); }
+    /* תרגול לבד: שאלות מהמאגר בלבד, בלי סיסמה. חידונים שהמנהל בנה לא נחשפים כאן */
+    if (req.method === 'POST' && parts[0] === 'practice' && bank && opts.practice !== false) return json(res, 200, bank.practice(await body(req)));
     if (req.method === 'POST' && parts[0] === 'quizzes' && library) {
       const b = await body(req, 9e6); checkHost(req, ip, b.password);
       if (b.op === 'save') return json(res, 200, library.save(b.quiz || {}));
@@ -94,12 +93,13 @@ function createServer(opts = {}) {
       if (rooms.size >= 500) throw refuse('busy', 'השרת מלא כרגע', 503);
       let pin; do pin = String(crypto.randomInt(100000, 1000000)); while (rooms.has(pin));
       const entry = { hostToken: token(), tokens: new Map(), streams: new Set() };
-      const { approve, names, pace, board, second } = b.settings || {};
-      entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, board, second, rand: () => crypto.randomInt(2 ** 32) / 2 ** 32, onChange: (r, only) => { if (r.phase === 'ended' && !entry.learned) { entry.learned = true; try { bank?.learn(r.report); } catch (e) { console.error('שמירת הסיכום נכשלה:', e.message); } } broadcast(entry, only); } });
+      const { approve, names, pace, board, second, teams, shuffle, emotes, theme } = b.settings || {};
+      entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, board, second, teams, shuffle, emotes, theme,
+        onEmote: e => { const m = 'event: emote\ndata: ' + JSON.stringify(e) + '\n\n'; for (const s of entry.streams) if (s.role === 'host' && !s.remote) s.res.write(m); }, rand: () => crypto.randomInt(2 ** 32) / 2 ** 32, onChange: (r, only) => { if (r.phase === 'lobby') entry.learned = false; if (r.phase === 'ended' && !entry.learned) { entry.learned = true; try { bank?.learn(r.report); } catch (e) { console.error('שמירת הסיכום נכשלה:', e.message); } } broadcast(entry, only); } });
       rooms.set(pin, entry);
       const port = req.socket.localPort, host = req.headers.host || '';
       const join = publicUrl || (/^(localhost|127\.|\[::1\])/.test(host) ? `http://${lanAddress()}:${port}` : `${trustProxy && req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${host}`);
-      return json(res, 201, { pin, token: entry.hostToken, join });
+      entry.join = join; return json(res, 201, { pin, token: entry.hostToken, join });
     }
     if (blocked(ip, LIMIT)) throw refuse('slow_down', 'יותר מדי ניסיונות. נסו שוב בעוד דקה', 429);
     const entry = rooms.get(parts[1]);
@@ -110,13 +110,15 @@ function createServer(opts = {}) {
       const m = /^data:(image\/\w+);base64,(.+)$/.exec(room.image(Number(parts[3])) || ''); if (!m) throw refuse('not_found', 'לא נמצא', 404);
       res.writeHead(200, { 'content-type': m[1], 'cache-control': 'private, max-age=600' }); return res.end(Buffer.from(m[2], 'base64'));
     }
+    /* חזרה למשחק פתוח ממכשיר אחר, למשל שלט בטלפון */
+    if (req.method === 'POST' && parts[2] === 'host') { checkHost(req, ip, (await body(req)).password); return json(res, 200, { pin: parts[1], token: entry.hostToken, join: entry.join }); }
     if (req.method === 'POST' && parts[2] === 'join') {
       const p = room.join(await body(req)), t = token(); entry.tokens.set(t, p.id);
       return json(res, 201, { token: t });
     }
     const who = t => { if (t && same(t, entry.hostToken)) return { role: 'host' }; const pid = entry.tokens.get(t); if (pid) return { role: 'player', pid }; miss(ip); throw refuse('bad_token', 'החיבור פג. הצטרפו מחדש', 401); };
     if (req.method === 'GET' && parts[2] === 'events') {
-      const s = { ...who(url.searchParams.get('t')), res };
+      const s = { ...who(url.searchParams.get('t')), res }; if (s.role === 'host' && url.searchParams.get('remote') === '1') s.remote = true;
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
       res.write('retry: 1000\n\n'); entry.streams.add(s); send(s, room);
       if (s.pid) room.setConnected(s.pid, true);
@@ -128,6 +130,7 @@ function createServer(opts = {}) {
       if (w.role === 'host') { if (b.action === 'close') closeRoom(parts[1]); else room.host(b.action, b.data || {}); }
       else if (b.action === 'answer') room.answer(w.pid, b.data);
       else if (b.action === 'leave') room.leave(w.pid);
+      else if (b.action === 'emote') room.emote(w.pid, b.data);
       else throw refuse('forbidden', 'רק המארח יכול לעשות את זה', 403);
       return json(res, 200, { ok: true });
     }
@@ -141,7 +144,7 @@ function createServer(opts = {}) {
     if (APP_ORIGINS.has(req.headers.origin)) { res.setHeader('access-control-allow-origin', req.headers.origin); res.setHeader('vary', 'origin'); }
     try {
       const url = new URL(req.url, 'http://x');
-      if (url.pathname === '/healthz') return json(res, 200, { ok: true, rooms: rooms.size });
+      if (url.pathname === '/healthz') return json(res, 200, { ok: true, rooms: rooms.size, version: VERSION });
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
       const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
       if (req.method !== 'GET' || !FILES.has(name)) throw refuse('not_found', 'לא נמצא', 404);
@@ -165,7 +168,7 @@ if (require.main === module) {
   const bank = new Bank({ dir, ai, dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 100 });
   const every = Number(process.env.AI_REFILL_HOURS) || 0;
   if (ai && every > 0) { const go = () => { try { bank.refill(); } catch (e) { console.error(e.message); } }; setTimeout(go, 10e3); setInterval(go, every * HOUR); }
-  createServer({ bank, library, password, publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => {
+  createServer({ bank, library, password, practice: process.env.PRACTICE !== '0', publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => {
     console.log(`\nמי יודע? פועל\n  מארח:     http://localhost:${port}/#host\n  משתתפים:  ${process.env.PUBLIC_URL || `http://${lanAddress()}:${port}`}\n  סיסמת מארח: ${own ? '(מ-HOST_PASSWORD)' : password}\n  מאגר: ${bank.live.length} שאלות, AI ${ai ? 'פועל (' + ai.model + ')' + (every ? `, מילוי כל ${every} שעות` : '') : 'כבוי (חסר ANTHROPIC_API_KEY)'}\n`);
   });
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(0));
