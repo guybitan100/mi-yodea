@@ -31,7 +31,7 @@ async def main():
         await k.goto(U);await k.fill('#pin','111111');await k.wait_for_selector('text=לא מצאנו משחק');await k.fill('#pin',pin)
       else:await k.goto(U+'#'+pin)
       if i==1: # עיצוב פגום באחסון לא שובר את המסך
-        await k.evaluate('localStorage["mi:look"]=JSON.stringify({f:null,c:"x",a:99})');await k.reload();await k.wait_for_selector('.pick button');assert 'undefined' not in await k.inner_text('form')
+        await k.evaluate('localStorage["mi:look"]=JSON.stringify({f:null,c:"x",a:99})');await k.goto('about:blank');await k.goto(U+'#'+pin);await k.wait_for_selector('.pick button');assert 'undefined' not in await k.inner_text('form')
       await k.click(f'.pick button >> nth={i}')
       if i==2: # דמות אישית: חתול ירוק עם כיפה, שמופיעה גם במסך הגדול
         await k.click('.pick button >> nth=12');await k.click('[data-do=lookTab][data-v=c]');await k.click('.pick button >> nth=4');await k.click('[data-do=lookTab][data-v=a]');await k.click('.pick button >> nth=1');await asyncio.sleep(.3);await k.screenshot(path='/tmp/n_avatar.png',full_page=True)
