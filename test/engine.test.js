@@ -115,3 +115,11 @@ test('ערבוב: כל השאלות מופיעות פעם אחת והתשובה 
   const { room, tick, p, open } = setup({ quiz, shuffle: true, rand }, 1); const seen = []; for (let i = 0; i < 6; i++) { open(); const q = room.view('player', p[0]).q; seen.push(q.text); room.answer(p[0], q.options.indexOf('טוב')); tick(9000); }
   assert.equal(new Set(seen).size, 6); assert.notDeepEqual(seen, quiz.questions.map(q => q.text)); assert.equal(room.players.get(p[0]).score, 6000);
 });
+test('ממצאי בדיקת האיכות: קרוב שלא נחשב, תגובה פסולה, קבלת תשובה בטבלה, סדר של שניים, מספרים כתובים', () => {
+  const a = setup({ quiz: one({ type: 'number', correct: 15, closest: false }) }, 1); a.open(); a.room.answer(a.p[0], 16); a.tick(9000); assert.equal(a.room.players.get(a.p[0]).score, 0);
+  const got = []; const b = setup({ onEmote: e => got.push(e) }); b.room.emote(b.p[0], 'map'); assert.equal(got.length, 0);
+  const c = setup({ board: true, quiz: { title: 'x', questions: [{ type: 'typed', text: 'א', options: ['כן'] }, { type: 'typed', text: 'ב', options: ['כן'] }] } }, 1); c.open(); c.room.answer(c.p[0], 'כן'); c.tick(9000); c.room.host('next'); c.open(); c.room.answer(c.p[0], 'בטח'); c.tick(9000); c.room.host('next'); assert.equal(c.room.phase, 'board'); c.room.host('accept', { text: 'בטח' }); assert.equal(c.room.players.get(c.p[0]).last.gain, 1000); assert.equal(c.room.players.get(c.p[0]).streak, 2);
+  const seen = new Set(); for (const r of [.1, .9]) { const d = setup({ rand: () => r, quiz: one({ type: 'order', options: ['1', '2'] }) }, 1); d.open(); seen.add(d.room.shown.join()); } assert.equal(seen.size, 2);
+  assert.ok(!matches('35', ['3.5']) && matches('3.5', ['3.5']) && !matches('5', ['-5']));
+  const e = setup({ teams: 2 }, 0); e.room.host('end'); assert.deepEqual(e.room.view('host').teams, []);
+});

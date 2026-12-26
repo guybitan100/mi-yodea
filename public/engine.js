@@ -15,7 +15,7 @@
     let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
     return Math.max(a.length, b.length) - i - j <= 1;
   };
-  const plain = t => String(t).normalize('NFC').replace(/[\u0591-\u05C7\u200e\u200f\u2066-\u2069"'׳״`.,!?]/g, '').replace(/[-־–\s]+/g, ' ').trim().toLowerCase();
+  const plain = t => String(t).trim().normalize('NFC').replace(/^-(?=\d)/, '\u2212').replace(/(\d)\.(?=\d)/g, '$1\u00b7').replace(/[\u0591-\u05C7\u200e\u200f\u2066-\u2069"'׳״`.,!?]/g, '').replace(/[-־–\s]+/g, ' ').trim().toLowerCase();
   /* תשובה כתובה: ניקוד, גרשיים ורווחים לא נחשבים. בעברית, במילים של 5 אותיות ומעלה, סולחים על טעות של אות אחת */
   const matches = (given, list) => { const g = plain(given); return !!g && list.some(x => { const w = plain(x); return g === w || (/^[א-ת ]{5,}$/.test(w) && near(g, w)); }); };
 
@@ -51,7 +51,7 @@
       }
       if (q.type === 'tf') { out.options = ['נכון', 'לא נכון']; }
       else if (q.type === 'number') {
-        out.options = []; out.correct = q.correct; out.margin = q.margin || 0;
+        out.options = []; out.correct = q.correct; out.margin = q.margin || 0; out.closest = q.closest !== false; // האם הכי קרוב מקבל חצי כשאף אחד לא דייק
         if (typeof q.correct !== 'number' || !(q.correct >= 0 && q.correct <= 1e12)) fail('bad_quiz', at + ': צריך לכתוב מספר נכון, 0 ומעלה');
         if (typeof out.margin !== 'number' || !(out.margin >= 0 && out.margin <= 1e12)) fail('bad_quiz', at + ': הסטייה המותרת לא תקינה');
       } else if (q.type === 'typed') {
@@ -141,7 +141,7 @@
       return all.sort((a, b) => b.score - a.score).map(t => ({ ...t, place: 1 + all.filter(x => x.score > t.score).length }));
     }
     emote(id, i) {
-      const p = this.players.get(id); if (!p || p.status !== 'in' || !this.settings.emotes || !EMOTES[i] || ['ready', 'active'].includes(this.phase)) return;
+      const p = this.players.get(id); if (!p || p.status !== 'in' || !this.settings.emotes || !Number.isInteger(i) || !EMOTES[i] || ['ready', 'active'].includes(this.phase)) return;
       if (this.now() - p.emoted < 900) return; p.emoted = this.now(); this.onEmote({ i, fruit: p.fruit });
     }
     setConnected(id, on) {
@@ -202,8 +202,8 @@
       else if (this.q.type === 'order' || (this.isSecond && ['choice', 'multi'].includes(this.q.type))) {
         do {
           this.mix(this.shown);
-          if (this.shown.every((v, i) => v === i)) this.shown.push(this.shown.shift());
-        } while (this.shown.every((v, i) => v === i));
+          if (this.shown.length > 2 && this.shown.every((v, i) => v === i)) this.shown.push(this.shown.shift());
+        } while (this.shown.length > 2 && this.shown.every((v, i) => v === i)); // בשני פריטים מותר גם הסדר המקורי, אחרת הוא תמיד הפוך
       }
       this.endsAt = this.now() + READY_MS;
       this.after(READY_MS, () => this.openAnswers()); this.changed();
@@ -263,12 +263,12 @@
             const hit = a.filter(x => q.correct.includes(x)).length; ok = hit === q.correct.length && a.length === hit;
             if (!ok) gain = Math.max(0, Math.round(full / 2 * (2 * hit - a.length) / q.correct.length)); // חלק מהנכונות, פחות מה שסומן בטעות
           } else if (q.type === 'typed') ok = matches(a, q.options);
-          else if (q.type === 'number') { const off = Math.abs(a - q.correct); ok = off <= q.margin + 1e-9; if (!ok && off === best) { close = true; gain = full / 2; } }
+          else if (q.type === 'number') { const off = Math.abs(a - q.correct); ok = off <= q.margin + 1e-9; if (!ok && q.closest && off === best) { close = true; gain = full / 2; } }
           else { counts[a]++; ok = a === q.correct; }
           if (ok && q.type !== 'poll') gain = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / (q.seconds * 1000)) / 2)) : full;
           if (q.type === 'poll') ok = false;
         }
-        if (ok) { right++; this.credit(p); } else if (q.type !== 'poll') { p.streak = 0; if (!this.isSecond) p.missed.add(this.queue[this.index]); }
+        p.before = p.streak; if (ok) { right++; this.credit(p); } else if (q.type !== 'poll') { p.streak = 0; if (!this.isSecond) p.missed.add(this.queue[this.index]); }
         p.score += gain; p.last = { ok: q.type === 'poll' ? null : ok, gain, answered: a !== null, ...(close && { close }), ...(p.streak > 1 && { streak: p.streak }) };
         p.marks[this.index] = q.type === 'poll' ? null : ok;
       }
@@ -285,10 +285,10 @@
     }
     /* המארח מחליט שתשובה כתובה נכונה בכל זאת. מי שכתב אותה מקבל ניקוד מלא */
     accept(text) {
-      if (this.phase !== 'reveal' || this.q.type !== 'typed' || typeof text !== 'string' || !plain(text)) return;
+      if (!['reveal', 'board'].includes(this.phase) || this.q.type !== 'typed' || typeof text !== 'string' || !plain(text)) return;
       const full = (this.isSecond ? SECOND_POINTS : POINTS) * (this.q.points || 1), k = plain(text);
       for (const p of this.active()) if (p.answer !== null && !p.last.ok && plain(p.answer) === k) {
-        this.credit(p); p.score += full; p.last = { ok: true, gain: full, answered: true }; p.marks[this.index] = true;
+        p.streak = p.before; this.credit(p); p.score += full; p.last = { ok: true, gain: full, answered: true }; p.marks[this.index] = true;
         if (!this.isSecond) p.missed.delete(this.queue[this.index]); this.rightCount++; this.report[this.report.length - 1].right++;
       }
       this.changed();
@@ -318,7 +318,7 @@
       };
       const q = this.q, open = ['active', 'reveal', 'board'].includes(this.phase), done = ['reveal', 'board'].includes(this.phase);
       if (q && this.phase !== 'ended') {
-        v.q = { type: q.type, text: q.text, emoji: q.emoji, seconds: q.seconds, points: q.points || 1 };
+        v.q = { type: q.type, text: q.text, emoji: q.emoji, seconds: q.seconds, points: q.points || 1, ...(q.type === 'number' && { closest: q.closest }) };
         if (q.image) v.q.image = this.imageUrl ? this.imageUrl(this.queue[this.index]) : q.image;
         const hidden = q.type === 'typed' || q.type === 'number';
         if (open && !hidden) v.q.options = this.shown.map(i => q.options[i]);

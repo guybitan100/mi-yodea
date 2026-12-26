@@ -29,6 +29,7 @@ function createServer(opts = {}) {
 
   const send = (s, room) => {
     const view = room.view(s.remote ? 'remote' : s.role, s.pid);
+    if (s.res.writableEnded) return;
     s.res.write('data: ' + JSON.stringify(view) + '\n\n');
     if (view.phase === 'out') { s.res.end(); }
   };
@@ -71,7 +72,10 @@ function createServer(opts = {}) {
     const ip = ipOf(req), parts = url.pathname.split('/').slice(2);
     if (req.method === 'POST' && parts[0] === 'host') { const b = await body(req); checkHost(req, ip, b.password); return json(res, 200, { mine: library ? library.list : null, rooms: [...rooms].map(([pin, e]) => ({ pin, title: e.room.quiz.title, players: e.room.active().length, phase: e.room.phase })) }); }
     /* תרגול לבד: שאלות מהמאגר בלבד, בלי סיסמה. חידונים שהמנהל בנה לא נחשפים כאן */
-    if (req.method === 'POST' && parts[0] === 'practice' && bank && opts.practice !== false) return json(res, 200, bank.practice(await body(req)));
+    if (req.method === 'POST' && parts[0] === 'practice' && bank && opts.practice !== false) {
+      if ([...rooms.values()].some(e => !['lobby', 'ended'].includes(e.room.phase))) throw refuse('busy', 'יש משחק באמצע. אפשר לתרגל אחרי שהוא נגמר', 409);
+      return json(res, 200, bank.practice(await body(req)));
+    }
     if (req.method === 'POST' && parts[0] === 'quizzes' && library) {
       const b = await body(req, 9e6); checkHost(req, ip, b.password);
       if (b.op === 'save') return json(res, 200, library.save(b.quiz || {}));

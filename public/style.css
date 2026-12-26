@@ -251,3 +251,4 @@ h3{margin:10px 0 0;font-size:18px}
 .seg .fruit{width:64px;height:64px;margin:auto}.seg b{font-size:20px}
 .kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}.kinds button{background:var(--paper);text-align:start;padding:14px 18px}.kinds b{display:block;font-size:19px}.kinds small{font-weight:400}
 .teams .num{font-size:20px;line-height:1}
+.home .in>h1{width:auto}

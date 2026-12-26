@@ -47,6 +47,13 @@ const M = {
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
 for (const q of bank) validateQuiz({ title: 'x', questions: [q] });
+/* נוסחים שמתקבלים בסגנון "כתיבת תשובה" */
+for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').split('\n')) {
+  if (!line.trim() || line[0] === '#') continue;
+  const [text, ...typed] = line.split('|'), q = bank.find(q => q.text === text);
+  if (!q) throw new Error('typed.txt: אין במאגר שאלה כזאת: ' + text); if (!typed.includes(q.options[q.correct])) throw new Error('typed.txt: חסרה התשובה מהמאגר: ' + text);
+  validateQuiz({ title: 'x', questions: [{ type: 'typed', text, options: typed }] }); q.typed = typed;
+}
 const texts = new Set(bank.map(q => q.grade + q.text)); if (texts.size !== bank.length) throw new Error('יש שאלה כפולה');
 fs.writeFileSync(path.join(__dirname, '../bank.json'), '[\n' + bank.map(q => JSON.stringify(q)).join(',\n') + '\n]\n');
 const n = {}; for (const q of bank) (n[q.subject] ??= [0, 0, 0, 0, 0, 0])[q.grade - 1]++; console.log(n, bank.length, 'פרשות:', new Set(bank.map(q => q.topic).filter(Boolean)).size);

@@ -83,7 +83,7 @@ cd mi-yodea
 רמה|פרשה|שאלה|תשובה נכונה|שגויה;שגויה;שגויה|הסבר|מקור
 ```
 
-הנושאים הם `parasha` ו-`english`. הרמה היא מספר מ-1 עד 6. באנגלית משאירים את שדה הפרשה ריק. שאלות החשבון נוצרות ב-`bank/build.js`. ב-Docker מריצים אחר כך שוב `./home/start.sh`.
+הנושאים הם `parasha` ו-`english`. הרמה היא מספר מ-1 עד 6. באנגלית משאירים את שדה הפרשה ריק. כדי שאפשר יהיה לענות על שאלה גם בכתיבה, מוסיפים את הנוסחים המקובלים ל-`bank/typed.txt`. שאלות החשבון נוצרות ב-`bank/build.js`. ב-Docker מריצים אחר כך שוב `./home/start.sh`.
 
 ## אפליקציות
 
@@ -111,7 +111,7 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `home/`, `mobile/`, `docs/` | שרת ביתי, אפליקציות, והמדריך |
 
 ```
-npm test                                   # 31 בדיקות
+npm test                                   # 34 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html

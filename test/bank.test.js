@@ -41,3 +41,7 @@ test('תרגול לבד: רק הכיתה והנושאים שנבחרו, בלי �
   const { questions } = b.practice({ grade: 2, subjects: ['math'], count: 99 }); assert.equal(questions.length, 20); assert.ok(questions.every(q => q.subject === 'math' && q.text !== 'ממתינה' && q.options[q.correct]));
   assert.equal(b.practice({}).questions.length, 0);
 });
+test('כתיבת תשובה: כל נוסח מתקבל, ואף תשובה שגויה לא', () => {
+  const { matches } = require('../public/engine.js'), list = require('../bank.json').filter(q => q.typed); assert.ok(list.length > 60);
+  for (const q of list) { for (const t of q.typed) assert.ok(matches(t, q.typed)); q.options.forEach((o, i) => { if (i !== q.correct) assert.ok(!matches(o, q.typed), q.text + ' ' + o); }); }
+});

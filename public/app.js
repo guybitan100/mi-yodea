@@ -75,9 +75,10 @@ const STYLE = [['choice', 'בחירה מ-4'], ['tf', 'נכון או לא נכו�
 const styled = (q, style, i) => {
   if (style === 'mix') style = ['choice', 'tf', 'typed'][i % 3];
   const answer = q.options[q.correct], bare = answer.replace(/[\u2066-\u2069]/g, '').trim();
-  if (style === 'tf') { const yes = rnd(2) === 0, wrong = q.options.filter((_, j) => j !== q.correct), text = `${q.text} ${yes ? answer : wrong[rnd(wrong.length)]}`, explain = yes ? q.explain : `התשובה הנכונה: ${answer}. ${q.explain || ''}`.trim(); if (text.length <= 160 && explain.length <= 240) return { ...q, type: 'tf', text, options: ['נכון', 'לא נכון'], correct: yes ? 0 : 1, explain }; }
-  if (style === 'typed' && /^\d+$/.test(bare)) return { ...q, type: 'number', options: [], correct: +bare, margin: 0, seconds: Math.max(30, q.seconds) };
-  if (style === 'typed' && bare.length <= 16 && bare.split(' ').length <= 2 && !/[/.\d]/.test(bare) && !/(מהם|מהן|מאלה|מאלו|מהבאים|מהמילים|אילו|which of)/i.test(q.text)) return { ...q, type: 'typed', options: [bare], correct: undefined, seconds: Math.max(40, q.seconds) };
+  if (style === 'tf' && !/השלימו|___/.test(q.text)) { const yes = rnd(2) === 0, wrong = q.options.filter((_, j) => j !== q.correct), text = `${q.text} התשובה: ${yes ? answer : wrong[rnd(wrong.length)]}`, explain = yes ? q.explain : `התשובה הנכונה: ${answer}. ${q.explain || ''}`.trim(); if (text.length <= 160 && explain.length <= 240) return { ...q, type: 'tf', text, options: ['נכון', 'לא נכון'], correct: yes ? 0 : 1, explain }; }
+  if (style === 'typed' && /^\d+$/.test(bare)) return { ...q, type: 'number', options: [], correct: +bare, margin: 0, closest: false, seconds: Math.max(30, q.seconds) };
+  /* רק שאלות שהוגדרו להן נוסחים מקובלים ב-bank/typed.txt */
+  if (style === 'typed' && q.typed) return { ...q, type: 'typed', text: /^[A-Za-z]/.test(q.typed[0]) ? q.text + ' (כתבו באנגלית)' : q.text, options: [...q.typed], correct: undefined, seconds: Math.max(40, q.seconds) };
   return q;
 };
 const fits = q => q.grade === pickq.grade && pickq.subjects.includes(q.subject) && (!pickq.topic || q.subject !== 'parasha' || q.topic === pickq.topic);
@@ -154,9 +155,9 @@ const S = {
       <div class="mk"><nav class="film" aria-label="השאלות">${draft.questions.map((x, j) => `<button data-do="cur" data-i="${j}" aria-pressed="${j === i}"><b>${j + 1}</b><span>${esc(x.text || 'שאלה ריקה')}</span></button>`).join('')}<button data-do="add" class="plus">שאלה חדשה</button></nav>
       <section class="canvas"><textarea id="tx${i}" class="qtext" rows="2" aria-label="השאלה" placeholder="מה השאלה?" maxlength="160" data-q="${i}" data-f="text">${esc(q.text)}</textarea>
         ${q.image ? `<div class="picbox"><img src="${esc(q.image)}" alt="התמונה של השאלה"><button class="small" data-do="unpic">הסרת התמונה</button></div>` : `<label class="picbox add" for="im${i}">הוספת תמונה<input id="im${i}" type="file" accept="image/*" data-img></label>`}
-        <p class="muted" style="text-align:center">${q.type === 'order' ? 'כתבו את הפריטים בסדר הנכון. במשחק הם יתערבבו.' : q.type === 'poll' ? 'בסקר אין תשובה נכונה ואין ניקוד.' : q.type === 'multi' ? 'סמנו את כל התשובות הנכונות. מי שמוצא רק חלק מהן מקבל חלק מהניקוד.' : q.type === 'typed' ? 'כתבו את התשובה, ועוד נוסחים שתרצו לקבל. ניקוד וגרשיים לא נחשבים, ובמילים ארוכות בעברית סולחים על טעות של אות אחת.' : q.type === 'number' ? 'מי שמנחש בדיוק, או בתוך הסטייה המותרת, מקבל ניקוד מלא. מי שהכי קרוב מקבל חצי.' : 'סמנו בעיגול את התשובה הנכונה.'}</p>
+        <p class="muted" style="text-align:center">${q.type === 'order' ? 'כתבו את הפריטים בסדר הנכון. במשחק הם יתערבבו.' : q.type === 'poll' ? 'בסקר אין תשובה נכונה ואין ניקוד.' : q.type === 'multi' ? 'סמנו את כל התשובות הנכונות. מי שמוצא רק חלק מהן מקבל חלק מהניקוד.' : q.type === 'typed' ? 'כתבו את התשובה, ועוד נוסחים שתרצו לקבל. ניקוד וגרשיים לא נחשבים, ובמילים ארוכות בעברית סולחים על טעות של אות אחת.' : q.type === 'number' ? 'מי שמנחש בדיוק, או בתוך הסטייה המותרת, מקבל ניקוד מלא. אם אף אחד לא דייק, הכי קרוב מקבל חצי.' : 'סמנו בעיגול את התשובה הנכונה.'}</p>
         ${q.type === 'number' ? `<div class="two"><div><label for="nu${i}">המספר הנכון</label><input id="nu${i}" inputmode="decimal" dir="ltr" data-q="${i}" data-f="correct" value="${esc(q.correct)}"></div><div><label for="ma${i}">סטייה מותרת</label><input id="ma${i}" inputmode="decimal" dir="ltr" placeholder="0" data-q="${i}" data-f="margin" value="${esc(q.margin || '')}"></div></div>` : ''}
-        <div class="tiles" ${q.type === 'number' ? 'hidden' : ''}>${(tf ? ['נכון', 'לא נכון'] : q.options).map((o, j) => `<div class="tile t${j}">${q.type === 'order' ? `<b class="num">${j + 1}</b>` : Sprites.mark(j)}<input id="op${i}-${j}" aria-label="תשובה ${j + 1}" placeholder="${q.type === 'typed' ? j ? 'עוד נוסח (לא חובה)' : 'התשובה' : j > 1 ? 'תשובה (לא חובה)' : 'תשובה'}" maxlength="70" data-q="${i}" data-o="${j}" value="${esc(o)}" ${tf ? 'readonly' : ''}>${pick ? `<input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="c${i}" id="c${i}-${j}" aria-label="תשובה ${j + 1} נכונה" data-q="${i}" data-ok="${j}" ${isRight(q, j) ? 'checked' : ''}>` : ''}</div>`).join('')}</div></section>
+        <div class="tiles" ${q.type === 'number' ? 'hidden' : ''}>${(tf ? ['נכון', 'לא נכון'] : q.options).map((o, j) => `<div class="tile t${j}">${q.type === 'order' ? `<b class="num">${j + 1}</b>` : Sprites.mark(j)}<input id="op${i}-${j}" aria-label="תשובה ${j + 1}" placeholder="${q.type === 'typed' ? j ? 'עוד נוסח (לא חובה)' : 'התשובה' : j > 1 ? 'תשובה (לא חובה)' : 'תשובה'}" maxlength="${q.type === 'typed' ? 40 : 70}" data-q="${i}" data-o="${j}" value="${esc(o)}" ${tf ? 'readonly' : ''}>${pick ? `<input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="c${i}" id="c${i}-${j}" aria-label="תשובה ${j + 1} נכונה" data-q="${i}" data-ok="${j}" ${isRight(q, j) ? 'checked' : ''}>` : ''}</div>`).join('')}</div></section>
       <aside class="side"><div><label for="ty${i}">סוג השאלה</label><select id="ty${i}" data-q="${i}" data-f="type">${Object.entries(TYPE).map(([k, n]) => `<option value="${k}" ${q.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
         <div><label for="se${i}">זמן לתשובה</label><select id="se${i}" data-q="${i}" data-f="seconds">${[...new Set([5, 10, 20, 30, 45, 60, 90, 120, +q.seconds || 20])].sort((x, y) => x - y).map(n => `<option value="${n}" ${n === (+q.seconds || 20) ? 'selected' : ''}>${n} שניות</option>`).join('')}</select></div>
         ${q.type === 'poll' ? '' : `<div><label for="po${i}">ניקוד</label><select id="po${i}" data-q="${i}" data-f="points"><option value="1">רגיל</option><option value="2" ${q.points === 2 ? 'selected' : ''}>כפול</option></select></div>`}
@@ -199,14 +200,14 @@ function host(v) {
   } else if (v.phase === 'ready') body = `<div class="show get">${head(q)}<div class="three"><b data-secs></b></div></div>`;
   else if (v.phase === 'active' || v.phase === 'reveal') {
     const done = v.phase === 'reveal', n = inn.filter(p => p.answered).length;
-    body = `<div class="show">${done ? '' : clock(v)}${head(q)}` + (writes(q) ? done ? `<div class="solved"><b dir="auto">${esc(truth(q))}</b>${q.type === 'number' && !q.right && q.best != null ? `<span>הניחוש הכי קרוב: ${num(q.best)}</span>` : ''}</div>` : `<div class="solved wait"><span>${q.type === 'number' ? 'מנחשים מספר בטלפון. הכי קרוב מקבל חצי מהניקוד.' : 'כותבים את התשובה בטלפון'}</span></div>` : q.type === 'order' ? `<div class="slots">${(done ? q.solution : q.options).map((o, i) => `<button class="t${i}" disabled style="opacity:1">${done ? `<b>${i + 1}</b>` : ''}${esc(o)}</button>`).join('')}</div>`
+    body = `<div class="show">${done ? '' : clock(v)}${head(q)}` + (writes(q) ? done ? `<div class="solved"><b dir="auto">${esc(truth(q))}</b>${q.closest && !q.right && q.best != null ? `<span>הניחוש הכי קרוב: ${num(q.best)}</span>` : ''}</div>` : `<div class="solved wait"><span>${q.type === 'number' ? q.closest ? 'מנחשים מספר בטלפון. אם אף אחד לא מדייק, הכי קרוב מקבל חצי מהניקוד.' : 'כותבים את המספר בטלפון' : 'כותבים את התשובה בטלפון'}</span></div>` : q.type === 'order' ? `<div class="slots">${(done ? q.solution : q.options).map((o, i) => `<button class="t${i}" disabled style="opacity:1">${done ? `<b>${i + 1}</b>` : ''}${esc(o)}</button>`).join('')}</div>`
       : `<div class="tiles">${q.options.map((o, i) => `<div class="tile t${i} ${done && q.type !== 'poll' ? isRight(q, i) ? 'on' : 'dim' : ''}">${mark(i)}<span dir="auto">${esc(o)}</span>${done ? `<span class="n">${q.counts[i]}</span><i class="fill" style="--w:${q.answered ? 100 * q.counts[i] / q.answered : 0}%"></i>` : ''}</div>`).join('')}</div>`)
       + (done ? about(q) + (q.type === 'poll' ? '' : `<div class="row"><p class="ask" style="font-size:24px">${q.right} מתוך ${inn.length} ידעו</p><div class="grow">${goalBar(v.goal)}</div></div>`) : `<div class="in-row"><p class="ask">${n} מתוך ${inn.length} ענו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div>`) + '</div>';
   } else if (v.phase === 'board') body = v.teams ? `<div class="show"><h1 style="font-size:64px;text-align:center">מצב הקבוצות</h1>${teamRank(v)}</div>` : `<div class="show"><h1 style="font-size:64px;text-align:center">המובילים</h1><div class="rank">${v.board.map(b => `<div>${fruit(b.fruit)}<span>${esc(b.name)}</span><span>${b.score}</span></div>`).join('')}</div></div>`;
   else if (v.phase === 'second') body = `<div class="show rays" style="text-align:center"><h1 class="huge">הזדמנות שנייה</h1><p class="ask">אלה השאלות שהכי התקשינו בהן. עכשיו כולנו יודעים יותר.</p><div class="rank">${v.again.map(t => `<div>${esc(t)}</div>`).join('')}</div></div>`;
   else {
     const top3 = [v.board[1], v.board[0], v.board[2]], g = v.goal;
-    body = v.survey ? `<div class="show"><h1 style="font-size:64px;text-align:center">תודה ששיתפתם</h1>${v.report.map(r => `<div class="note"><b>${esc(r.text)}</b>${r.options.map((o, i) => `<div class="goal"><span><bdi>${esc(o)}</bdi>: ${r.counts[i]}</span><div><i style="width:${r.answered ? 100 * r.counts[i] / r.answered : 0}%"></i></div></div>`).join('')}</div>`).join('')}</div>` : `<div class="show rays fin">${v.teams ? `<h1 class="huge" style="text-align:center;font-size:clamp(56px,9vw,120px)">${v.teams.filter(t => t.place === 1).length > 1 ? 'תיקו!' : `${v.teams[0].name} ניצחו!`}</h1>${teamRank(v)}` : `<div class="podium">${top3.map((b, i) => `<div class="p${[2, 1, 3][i]}">${b ? `<div class="who">${fruit(b.fruit, i === 1 ? 'wow' : 'happy')}<b>${esc(b.name)}</b>${b.score}</div><span>${b.place}</span>` : ''}</div>`).join('')}</div>`}${goalBar(g)}
+    body = v.survey ? `<div class="show"><h1 style="font-size:64px;text-align:center">תודה ששיתפתם</h1>${v.report.map(r => `<div class="note"><b>${esc(r.text)}</b>${r.options.map((o, i) => `<div class="goal"><span><bdi>${esc(o)}</bdi>: ${r.counts[i]}</span><div><i style="width:${r.answered ? 100 * r.counts[i] / r.answered : 0}%"></i></div></div>`).join('')}</div>`).join('')}</div>` : `<div class="show rays fin">${v.teams?.length ? `<h1 class="huge" style="text-align:center;font-size:clamp(56px,9vw,120px)">${v.teams.filter(t => t.place === 1).length > 1 ? 'תיקו!' : `${v.teams[0].name} ניצחו!`}</h1>${teamRank(v)}` : `<div class="podium">${top3.map((b, i) => `<div class="p${[2, 1, 3][i]}">${b ? `<div class="who">${fruit(b.fruit, i === 1 ? 'wow' : 'happy')}<b>${esc(b.name)}</b>${b.score}</div><span>${b.place}</span>` : ''}</div>`).join('')}</div>`}${goalBar(g)}
       ${g.after !== null ? `<p class="ask">בסיבוב השני ${g.after > g.before ? `עלינו מ-${g.before}% ל-${g.after}%` : `ענינו נכון על ${g.after}%`}</p>` : ''}
       <details><summary>דוח למארח</summary><table><tr><th>שאלה</th><th>ענו נכון</th></tr>${v.report.map(r => `<tr><td>${esc(r.text)}${r.second ? ' (סיבוב שני)' : ''}</td><td>${r.type === 'poll' ? 'לדיון' : `${r.right} מתוך ${r.of}`}</td></tr>`).join('')}</table><table><tr><th>משתתף</th><th>נכונות</th><th>ניקוד</th></tr>${v.results.map(r => `<tr><td>${esc(r.name)}</td><td>${r.right}</td><td>${r.score}</td></tr>`).join('')}</table><div class="row"><button class="go" data-do="file">הורדת דוח מלא</button><button data-do="csv">העתקה לגיליון</button>${played && v.report.some(r => !r.second && r.type !== 'poll' && r.of && r.right / r.of < .7) ? '<button data-do="hard">חידון חזרה מהשאלות הקשות</button>' : ''}</div></details></div>`;
   }
@@ -294,7 +295,7 @@ function countUp() {
 }
 /* תגובות שמרחפות על המסך הגדול */
 function fly({ i, fruit: f }) {
-  const box = document.getElementById('fly'); if (!EMOTES[i] || box.childElementCount > 40) return;
+  const box = document.getElementById('fly'); if (!Number.isInteger(i) || !EMOTES[i] || box.childElementCount > 40) return;
   const e = document.createElement('div'); e.innerHTML = fruit(f, 'wow'); e.append(EMOTES[i]); e.style.insetInlineStart = 4 + Math.random() * 84 + '%'; box.append(e); setTimeout(() => e.remove(), calm.matches ? 1500 : 3400);
 }
 /* חגיגה: עלים, גרגירים ומשושים בצבעי הפירות */
@@ -347,6 +348,7 @@ const copy = async (t, ok) => {
 };
 const blank = () => ({ type: 'choice', text: '', emoji: '', options: ['', '', '', ''], correct: 0, seconds: 20, explain: '', source: '' });
 
+const padded = q => { const x = { ...blank(), ...q, options: [...q.options] }; if (x.type !== 'tf') while (x.options.length < 4) x.options.push(''); return x; };
 const keepPick = () => { store.set('pick', pickq); draw(); }, shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = rnd(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const move = n => { const l = draft.questions, j = cur + n; [l[cur], l[j]] = [l[j], l[cur]]; cur = j; stash(); draw(); };
 /* מקטינים את התמונה בדפדפן, כדי שתיטען מהר גם בטלפונים */
@@ -370,7 +372,7 @@ const DO = {
     /* מחלקים שווה בין הנושאים, ובוחרים אקראית בתוך כל נושא */
     const piles = pickq.subjects.map(s => shuffle(bank.questions.filter(q => q.subject === s && fits(q)))), out = []; while (out.length < pickq.count && piles.some(p => p.length)) for (const p of piles) if (p.length && out.length < pickq.count) out.push(p.pop());
     const names = pickq.subjects.map(s => s === 'parasha' && pickq.topic ? 'פרשת ' + pickq.topic : SUBJ[s]).join(', '), quiz = validateQuiz({ title: `${names}, רמה ${GR[pickq.grade - 1]}'`.slice(0, 60), questions: out.map((q, i) => styled(q, pickq.style, i)) });
-    if (draft) { draft.questions = [...draft.questions.filter(q => q.text.trim() || q.image), ...quiz.questions.map(q => ({ ...blank(), ...q }))].slice(0, 50); cur = draft.questions.length - 1; stash(); go('edit'); return toast('השאלות נוספו לחידון'); }
+    if (draft) { draft.questions = [...draft.questions.filter(q => q.text.trim() || q.image), ...quiz.questions.map(padded)].slice(0, 50); cur = draft.questions.length - 1; stash(); go('edit'); return toast('השאלות נוספו לחידון'); }
     await saveQuiz(quiz); chosen = 0; go('setup'); toast('החידון מוכן. אפשר לערוך אותו או לפתוח חדר');
   },
   async write() { await ask('generate', { grade: pickq.grade, subject: pickq.subjects[0], topic: pickq.topic, count: 5 }); draw(); },
@@ -378,7 +380,7 @@ const DO = {
   open: openRoom, paste() { go('paste'); },
   create() { if (!DEMO && !password) return go('login'); draft = null; go('start'); },
   tpl(d) { const t = Templates[d.i]; draft = { title: t.title, questions: t.questions.map(q => ({ ...blank(), ...clone(q) })) }; cur = 0; stash(); go('edit'); },
-  edit(d) { const q = all()[d.i]; draft = clone(q); draft.questions = draft.questions.map(x => ({ ...blank(), ...x })); draft.questions.forEach(x => { if (x.type !== 'tf') while (x.options.length < 4) x.options.push(''); }); cur = 0; go('edit'); },
+  edit(d) { const q = all()[d.i]; draft = clone(q); draft.questions = draft.questions.map(padded); cur = 0; go('edit'); },
   resume() { draft = store.get('draft'); cur = 0; draft ? go('edit') : go('setup'); }, forget() { store.set('draft', null); draw(); },
   cancel() { stash(); draft = null; go('setup'); },
   async drop(d) { const q = all()[d.i]; await dropQuiz(q.id); chosen = 0; draw(); toast(`"${q.title}" נמחק`); },
@@ -398,7 +400,7 @@ const DO = {
   put(d) { if (!order.length && view.me.answer) order = [...view.me.answer]; order.push(+d.i); if (order.length === view.q.options.length) act('answer', order); draw(); },
   unput(d) { order = (order.length ? order : view.me.answer).filter(x => x !== +d.i); if (!order.length) view.me.answer = null; draw(); },
   leave() { act('leave'); if (hub) { showSide('host'); } },
-  speak() { const u = new SpeechSynthesisUtterance([view.q.text, ...view.q.options].join('. ')); u.lang = 'he-IL'; speechSynthesis.cancel(); speechSynthesis.speak(u); },
+  speak() { const u = new SpeechSynthesisUtterance([view.q.text, ...(view.q.options || [])].join('. ')); u.lang = 'he-IL'; speechSynthesis.cancel(); speechSynthesis.speak(u); },
   async hard() { const idx = view.report.filter(r => !r.second && r.type !== 'poll' && r.of && r.right / r.of < .7).map(r => r.q); await saveQuiz(validateQuiz({ title: ('חזרה: ' + played.title).slice(0, 60), questions: idx.map(i => played.questions[i]) })); toast('חידון החזרה נשמר ברשימה שלכם'); },
   /* קובץ CSV שנפתח ב-Excel. תא שמתחיל בסימן חישוב מקבל גרש, כדי שלא ירוץ כנוסחה */
   file() {
@@ -425,7 +427,7 @@ const fromTable = text => {
   const rows = []; let row = [''], quoted = false; // תא עם שורות או גרשיים מגיע מהגיליון בתוך מירכאות
   for (let i = 0; i < text.length; i++) { const c = text[i], cell = row[row.length - 1]; if (quoted) { if (c === '"' && text[i + 1] === '"') { row[row.length - 1] += '"'; i++; } else if (c === '"') quoted = false; else row[row.length - 1] += c === '\n' ? ' ' : c; } else if (c === '"' && cell === '') quoted = true; else if (c === '\t') row.push(''); else if (c === '\n') { rows.push(row); row = ['']; } else if (c !== '\r') row[row.length - 1] += c; }
   rows.push(row); const list = rows.map(r => r.map(c => c.trim())).filter(r => r[0] && !/^שאלה$/.test(r[0]));
-  return { title: 'חידון מיובא', questions: list.map(([text, right, a, b, c, explain]) => { const wrong = [a, b, c].filter(Boolean), options = wrong.length ? shuffle([right, ...wrong]) : [right]; return { type: wrong.length ? 'choice' : 'typed', text, options, correct: wrong.length ? options.indexOf(right) : undefined, explain }; }) };
+  return { title: 'חידון מיובא', questions: list.map(([text, right, a, b, c, explain]) => { const wrong = [a, b, c].filter(Boolean), options = wrong.length ? shuffle([right, ...wrong]) : [right]; const digits = !wrong.length && /^\d[\d,]*(\.\d+)?$/.test(right || ''); if (digits) return { type: 'number', text, correct: +right.replace(/,/g, ''), closest: false, explain }; return { type: wrong.length ? 'choice' : 'typed', text, options, correct: wrong.length ? options.indexOf(right) : undefined, explain }; }) };
 };
 const FORMS = {
   async address() {

@@ -41,3 +41,7 @@ test('שלט: חזרה למשחק פתוח עם סיסמה, והתשובה נש�
   assert.ok(pad.last.key); assert.ok(!wall.views.join('').includes('"key"') && !kid.views.join('').includes('"key"')); assert.equal(kid.last.role, 'player'); assert.equal((await act(p.token, 'accept', { text: 'x' })).status, 403);
   await a.down();
 });
+test('התרגול סגור בזמן משחק', async () => {
+  const { Bank } = require('../bank.js'), a = await up({ bank: new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pb-')) }) }), go = () => a.post('practice', { grade: 1, subjects: ['math'], count: 5 }); assert.equal((await go()).questions.length, 5);
+  const room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }); await a.post(`rooms/${room.pin}/join`, { fruit: 1, trait: 1 }); await a.post(`rooms/${room.pin}/act`, { token: room.token, action: 'next' }); assert.equal((await go()).status, 409); await a.down();
+});
