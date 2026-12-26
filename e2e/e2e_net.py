@@ -48,7 +48,7 @@ async def main():
     assert (await ks[0].get_attribute('.pic','src')).startswith('data:image/png')
     await ks[0].click('.tile >> nth=0')
     # רענון של המארח באמצע שאלה
-    await H.reload();await H.wait_for_selector('.pinlet',timeout=15000);assert await H.inner_text('.pinlet')==pin;await H.wait_for_selector('.clock',timeout=15000);await ks[0].wait_for_selector('.tile:not(.on)',timeout=20000);await asyncio.sleep(3);print('host reload ok')
+    await H.reload();await H.wait_for_selector('.pinlet',timeout=15000);assert await H.inner_text('.pinlet')==pin;await H.wait_for_selector('.ring',timeout=15000);await ks[0].wait_for_selector('.tile:not(.on)',timeout=20000);await asyncio.sleep(3);print('host reload ok')
     for i,k in enumerate(ks):await k.click(f'.tile >> nth={i%2}',timeout=20000)
     await H.wait_for_selector('.n',timeout=9000);assert 'מתוך 3 ידעו' in await H.inner_text('body');print('scores',await ks[0].inner_text('.score'))
     # רענון של שחקן

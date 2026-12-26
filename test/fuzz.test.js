@@ -24,7 +24,7 @@ function game(mode, seed) {
       if (r < .1) room.join({ fruit: pick([0, 1, 2, 9, 'x']), trait: pick([0, 1, 2, 3, 50]) });
       else if (r < .45) room.answer(id, pick(JUNK)); else if (r < .48 || room.phase === 'write' && r < .6) room.write(id, pick(JUNK)); else if (r < .52) room.setSure(id, pick(JUNK)); else if (r < .59) room.pickChest(id, pick(JUNK)); else if (r < .62) room.emote(id, pick(JUNK));
       else if (r < .65) room.setConnected(id, rand() < .5); else if (r < .665) room.leave(id);
-      else if (r < .7) room.host(pick(['approveAll', 'drop', 'lock', 'team', 'accept', 'kick', 'approve', 'nonsense']), { id, i: pick(JUNK), text: pick(JUNK), on: rand() < .3 });
+      else if (r < .7) room.host(pick(['approveAll', 'drop', 'pause', 'pause', 'more', 'lock', 'team', 'accept', 'kick', 'approve', 'nonsense']), { id, i: pick(JUNK), text: pick(JUNK), on: rand() < .3 });
       else if (r < .84) room.host('next', rand() < .5 ? {} : { from: room.phase + room.index }); else if (r < .845) room.host('end'); else if (r < .87) room.host('again');
       else if (r < .885) room = Room.load(JSON.parse(JSON.stringify(room.dump())), hooks);
       else { t += rand() * 9000; if (job && job.at <= t) { const j = job; job = null; j.fn(); } }

@@ -33,7 +33,7 @@ async def main():
       print('   ',r);assert r[1] is False and r[2] and r[3];await join(await page(),pin,5);assert not er,er
     async def remote_reuse():
       H=await page();pin=await host(H);await H.evaluate("()=>{const o=qr.svg;qr.svg=x=>{window.last=x;return o(x)}}");await H.click('[data-do=pad]');u=await H.evaluate('last');R=await page();await R.goto(u);await R.wait_for_selector('.pad');R2=await page();await R2.goto(u);await R2.wait_for_selector('text=כבר לא בתוקף');await R.reload();await R.wait_for_selector('.pad')
-      await H.reload();await H.wait_for_selector('.gate .big');await asyncio.sleep(4);await join(await page(),pin);t=await body(R);assert await R.query_selector('.huge-go'),'השלט אחרי רענון המארח: '+t;await R.click('.huge-go');await H.wait_for_selector('.clock')
+      await H.reload();await H.wait_for_selector('.gate .big');await asyncio.sleep(4);await join(await page(),pin);t=await body(R);assert await R.query_selector('.huge-go'),'השלט אחרי רענון המארח: '+t;await R.click('.huge-go');await H.wait_for_selector('.ring')
     async def remote_after_change(): # ביקורת: אם משהו בחדר השתנה אחרי חיבור השלט, הוא נשמר
       H=await page();pin=await host(H);await H.evaluate("()=>{const o=qr.svg;qr.svg=x=>{window.last=x;return o(x)}}");await H.click('[data-do=pad]');u=await H.evaluate('last');R=await page();await R.goto(u);await R.wait_for_selector('.pad');await join(await page(),pin);await asyncio.sleep(1);await H.reload();await H.wait_for_selector('.gate .big');await asyncio.sleep(4);assert await R.query_selector('.huge-go')
     async def stale_seat_new_qr():

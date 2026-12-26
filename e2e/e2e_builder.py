@@ -26,7 +26,7 @@ async def main():
     await H.set_input_files('#im0','/tmp/pic.png');await H.wait_for_selector('.picbox img')
     await H.click('text=הוספה מהמאגר');await H.click('text=הוספה לחידון');await asyncio.sleep(.3);print('after bank',await H.locator('.film button').count()-1)
     await H.click('text=שמירה');await H.wait_for_selector('text=החידון נשמר בשרת');print(os.path.getsize('/tmp/mkd/quizzes.json'))
-    await H.click('text=פתיחת חדר');await H.wait_for_selector('.gate .big');pin=await H.inner_text('.gate .big')
+    await H.click('[data-do=pace][data-v=calm]');await H.click('text=פתיחת חדר');await H.wait_for_selector('.gate .big');pin=await H.inner_text('.gate .big')
     k=await pg(390,800);await k.goto(f'{B}/#{pin}');await k.click('text=זה אני');await H.click('text=אישור >> nth=0');await H.click('text=מתחילים');await k.wait_for_selector('.tile');await asyncio.sleep(.5)
     await H.screenshot(path='/tmp/m2.png');await k.screenshot(path='/tmp/m3.png');print('img',await k.evaluate("document.querySelector('.pic').naturalWidth"));await k.click('.tile >> nth=2');await k.wait_for_selector('text=2000 נקודות',timeout=9000)
     D=await pg(390,800);await D.goto(DEMO);await D.click('text=בניית חידון משלכם');await D.click('text=גיבוש ומשוב');await D.screenshot(path='/tmp/m4.png',full_page=True);print('w',await D.evaluate('document.documentElement.scrollWidth'))

@@ -16,6 +16,7 @@
   const MODES = ['classic', 'survive', 'together', 'treasure', 'sure', 'bluff'], LIVES = 3;
   const SURE = [[.5, 0], [1, .3], [1.5, .8]]; // מנחש, די בטוח, בטוח: [כמה מרוויחים, כמה מפסידים] מתוך הניקוד של השאלה
   const CHESTS = [['plus', .1], ['plus', .3], ['plus', .3], ['plus', .5], ['double', 1], ['gift', .3]];
+  const MORE_MS = 10000, MAX_SECS = 600; // הזמן המרבי לשאלה, 10 דקות
   const PICKS = { lie: 8, open: 12 }; // כמה תשובות כתובות מוצגות לבחירה
   const FREE = ['poll', 'open'], scores = r => !FREE.includes(r.type); // בסקר ובשאלה פתוחה אין תשובה נכונה
   const near = (a, b) => { // האם ההבדל הוא אות אחת: הוספה, השמטה או החלפה
@@ -50,7 +51,7 @@
       if (!q || !TYPES.includes(q.type)) fail('bad_quiz', at + ': סוג לא מוכר');
       const out = {
         type: q.type, text: str(q.text, 160, at), emoji: str(q.emoji, 40, at, true),
-        seconds: Math.min(120, Math.max(5, Math.round(Number(q.seconds)) || 20)),
+        seconds: Math.min(MAX_SECS, Math.max(5, Math.round(Number(q.seconds)) || 20)),
         explain: str(q.explain, 240, at + ', הסבר', true), source: str(q.source, 60, at + ', מקור', true)
       };
       if (q.points === 2 && !FREE.includes(q.type)) out.points = 2;
@@ -109,7 +110,7 @@
       this.onChange = opts.onChange || (() => {});
       this.players = new Map(); this.seq = 0;
       this.phase = 'lobby'; this.index = -1; this.locked = false; this.over = false; this.report = [];
-      this.startsAt = this.endsAt = 0; this.picks = null; this.span = 0; this.cancel = null;
+      this.startsAt = this.endsAt = 0; this.picks = null; this.span = 0; this.paused = null; this.cancel = null;
       this.touched = this.now(); this.onEmote = opts.onEmote || (() => {}); this.deal();
     }
     mix(list) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; }
@@ -188,6 +189,8 @@
         case 'again': this.again(); break;
         case 'team': if (p && this.settings.teams) p.team = (p.team + 1) % this.settings.teams; break;
         case 'drop': this.drop(data.i); break;
+        case 'pause': this.pause(); break;
+        case 'more': this.more(); break;
         case 'accept': return this.accept(data.text);
         default: fail('bad_action', 'פעולה לא מוכרת');
       }
@@ -219,7 +222,7 @@
         .filter(r => scores(r) && r.rate < 0.7).sort((a, b) => a.rate - b.rate).slice(0, 3).map(r => r.i);
     }
     openQuestion() {
-      this.index++; this.phase = 'ready'; this.picks = null;
+      this.index++; this.phase = 'ready'; this.picks = null; this.paused = null;
       for (const p of this.players.values()) { p.answer = null; p.lie = null; p.last = null; p.sure = 0; p.chest = null; }
       this.shown = this.q.options.map((_, i) => i);
       if (this.settings.shuffle && ['choice', 'multi'].includes(this.q.type)) this.mix(this.shown);
@@ -232,9 +235,23 @@
       this.endsAt = this.now() + READY_MS;
       this.after(READY_MS, () => this.openAnswers()); this.changed();
     }
+    /* המארח עוצר את השעון וממשיך. זמן העצירה לא נחשב למהירות התשובה */
+    pause() {
+      if (!['write', 'active'].includes(this.phase) || !this.endsAt && this.paused === null) return;
+      if (this.paused === null) { this.paused = Math.max(0, this.endsAt - this.now()); this.pausedAt = this.now(); this.endsAt = 0; return this.stop(); }
+      this.startsAt += this.now() - this.pausedAt; this.endsAt = this.now() + this.paused; this.after(this.paused + GRACE_MS, this.onEnd); this.paused = null; this.maybeClose();
+    }
+    allDone() { const done = p => (this.phase === 'write' ? p.lie : p.answer) !== null, here = this.active().filter(p => p.connected || done(p)); return !!here.length && here.every(done); }
+    /* עוד 10 שניות, גם אחרי שכולם ענו */
+    more() {
+      if (!['write', 'active'].includes(this.phase) || !this.endsAt && this.paused === null || this.span >= 2 * MAX_SECS * 1000) return;
+      this.span += MORE_MS; if (this.settling || this.allDone()) this.extended = true; this.settling = false; // אחרי שכולם ענו, תוספת זמן נשארת עד הסוף
+      if (this.paused !== null) { this.paused += MORE_MS; return; }
+      this.endsAt = Math.max(this.endsAt, this.now()) + MORE_MS; this.after(this.endsAt - this.now() + GRACE_MS, this.onEnd);
+    }
     /* פותח שלב עם שעון, או בלי שעון כשהמארח סוגר בעצמו */
     begin(phase, secs, done) {
-      this.phase = phase; this.startsAt = this.now(); this.settling = false; this.span = secs * 1000;
+      this.phase = phase; this.startsAt = this.now(); this.settling = false; this.span = secs * 1000; this.paused = null; this.extended = false; this.onEnd = done;
       if (this.settings.pace === 'open') { this.endsAt = 0; this.stop(); }
       else { this.endsAt = this.startsAt + this.span; this.after(this.span + GRACE_MS, done); }
       this.changed();
@@ -242,12 +259,13 @@
     /* שאלות שמתחילות בכתיבה: שאלה פתוחה, או תשובה מומצאת במצב "ממציאים תשובה" */
     get writing() { const t = this.q?.type; return t === 'open' ? 'open' : this.settings.mode === 'bluff' && (t === 'choice' || t === 'typed') ? 'lie' : null; }
     openAnswers() {
-      if (this.phase === 'ready' && this.writing) return this.begin('write', Math.max(this.settings.time ? 30 : 45, this.secs), () => this.openPicks());
+      if (this.phase === 'ready' && this.writing) return this.begin('write', this.writing === 'open' ? this.secs : Math.max(this.settings.time ? 30 : 45, this.secs), () => this.openPicks());
       this.begin('active', this.secs, () => this.reveal());
     }
     write(id, text) {
       const p = this.players.get(id), q = this.q;
       if (!p || p.status !== 'in') fail('not_in', 'עדיין לא אושרת למשחק');
+      if (this.paused !== null) fail('paused', 'השעון עצור. ממשיכים תכף');
       if (this.phase !== 'write' || (this.endsAt && this.now() > this.endsAt + GRACE_MS)) fail('closed', 'הזמן נגמר');
       if (typeof text !== 'string' || !plain(text) || text.trim().length > 40) fail('bad_answer', 'כתבו תשובה של עד 40 תווים');
       if (this.writing === 'lie' && matches(text, q.type === 'typed' ? q.options : [q.options[q.correct]])) fail('truth', 'זו התשובה האמיתית! עכשיו המציאו תשובה אחרת');
@@ -275,13 +293,15 @@
       if (this.phase === 'active') {
         let n = 0; for (const p of this.active()) if (p.answer === i) { p.answer = null; n++; }
         /* מי שהבחירה שלו נמחקה מקבל לפחות 8 שניות לבחור שוב */
-        if (n && this.endsAt) { this.settling = false; this.endsAt = Math.max(this.endsAt, this.now() + 8000); this.after(this.endsAt - this.now() + GRACE_MS, () => this.reveal()); }
+        if (n && this.paused !== null) { this.settling = false; this.paused = Math.max(this.paused, 8000); }
+        else if (n && this.endsAt) { this.settling = false; this.endsAt = Math.max(this.endsAt, this.now() + 8000); this.after(this.endsAt - this.now() + GRACE_MS, () => this.reveal()); }
       }
       const r = this.phase === 'reveal' && this.report[this.report.length - 1]; if (r && r.options && r.type !== 'poll') r.options[i] = 'הוסרה';
     }
     answer(id, value) {
       const p = this.players.get(id), q = this.q;
       if (!p || p.status !== 'in') fail('not_in', 'עדיין לא אושרת למשחק');
+      if (this.paused !== null) fail('paused', 'השעון עצור. ממשיכים תכף');
       if (this.phase !== 'active' || (this.endsAt && this.now() > this.endsAt + GRACE_MS)) fail('closed', 'הזמן נגמר');
       const n = q.options.length;
       if (this.picks) {
@@ -337,10 +357,9 @@
     }
     /* כשכולם ענו נשארות 3 שניות לשנות דעה, ואז התשובה נחשפת */
     maybeClose() {
-      const write = this.phase === 'write', done = p => (write ? p.lie : p.answer) !== null;
-      if (!write && this.phase !== 'active' || this.settling || this.settings.pace === 'open') return;
-      const here = this.active().filter(p => p.connected || done(p));
-      if (here.length && here.every(done)) {
+      const write = this.phase === 'write';
+      if (!write && this.phase !== 'active' || this.settling || this.extended || this.paused !== null || this.settings.pace === 'open') return;
+      if (this.allDone()) {
         this.settling = true;
         if (this.endsAt - this.now() > SETTLE_MS) { this.endsAt = this.now() + SETTLE_MS; this.after(SETTLE_MS + GRACE_MS, () => write ? this.openPicks() : this.reveal()); this.changed(); }
       }
@@ -362,7 +381,7 @@
     }
     reveal() {
       if (this.phase !== 'active') return;
-      this.stop(); if (this.picks) return this.revealPicks();
+      this.stop(); this.paused = null; if (this.picks) return this.revealPicks();
       const q = this.q, counts = q.options.map(() => 0); let right = 0, answered = 0;
       const full = (this.isSecond ? SECOND_POINTS : POINTS) * (q.points || 1), here = this.active();
       const best = q.type === 'number' ? Math.min(...here.filter(p => p.answer !== null).map(p => Math.abs(p.answer - q.correct))) : 0;
@@ -379,7 +398,7 @@
           else if (q.type === 'number') { const off = Math.abs(a - q.correct); ok = off <= q.margin + 1e-9; if (!ok && q.closest && off === best) { close = true; gain = full / 2; } }
           else if (q.type === 'pin') { const d = Math.hypot(a.x - q.correct.x, (a.y - q.correct.y) * q.ratio); ok = d <= q.r + 1e-9; if (!ok && d <= 2 * q.r) { close = true; gain = full / 2; } }
           else { counts[a]++; ok = a === q.correct; }
-          if (ok && q.type !== 'poll') gain = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / (this.secs * 1000)) / 2)) : full;
+          if (ok && q.type !== 'poll') gain = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / this.span) / 2)) : full;
           if (q.type === 'poll') ok = false;
         }
         const mode = this.settings.mode, scored = q.type !== 'poll'; let lost = 0, back = false; p.was = { lives: p.lives, score: p.score };
@@ -407,7 +426,7 @@
       if (!['reveal', 'board'].includes(this.phase) || this.q.type !== 'typed' || this.picks || typeof text !== 'string' || !plain(text)) return;
       const full = (this.isSecond ? SECOND_POINTS : POINTS) * (this.q.points || 1), k = plain(text);
       for (const p of this.active()) if (p.answer !== null && !p.last.ok && plain(p.answer) === k) {
-        const mode = this.settings.mode, gain = mode === 'sure' ? Math.round(full * SURE[p.sure][0]) : full;
+        const mode = this.settings.mode, base = this.settings.pace === 'fast' ? Math.round(full * (1 - Math.min(1, p.took / this.span) / 2)) : full, gain = mode === 'sure' ? Math.round(base * SURE[p.sure][0]) : base;
         p.streak = p.before; this.credit(p); p.score += gain + (p.last.lost || 0); p.last = { ok: true, gain, answered: true };
         if (mode === 'survive') p.lives = p.was.lives || (p.streak >= 2 ? 1 : 0);
         if (mode === 'treasure' && this.phase === 'reveal') p.chest = { box: this.deal3(), pick: null, got: 0, full }; p.marks[this.index] = true;
@@ -437,7 +456,7 @@
       const v = {
         role, pin: this.pin, title: this.quiz.title, phase: this.phase, index: this.index, total: this.isSecond ? this.queue.length - this.first : this.first,
         number: this.isSecond ? this.index - this.first + 1 : this.index + 1, second: this.isSecond || this.phase === 'second', settings: this.settings, survey: this.quiz.questions.every(q => q.type === 'poll'), goal: this.goal(),
-        now: this.now(), endsAt: this.endsAt, span: this.span, locked: this.locked, step: this.phase + this.index
+        now: this.now(), endsAt: this.endsAt, span: this.span, paused: this.paused, locked: this.locked, step: this.phase + this.index
       };
       const q = this.q, open = ['active', 'reveal', 'board'].includes(this.phase), done = ['reveal', 'board'].includes(this.phase);
       if (q && this.phase !== 'ended') {
@@ -494,5 +513,5 @@
       return r;
     }
   }
-  return { Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

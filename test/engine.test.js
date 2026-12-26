@@ -202,7 +202,7 @@ test('ממציאים תשובה: בשאלת בחירה משלימים מהתשו
   const b = just(q, { mode: 'bluff' }, 2); toWrite(b); b.room.host('next'); assert.equal(b.room.picks, null); assert.equal(b.room.view('host').q.type, 'choice'); b.room.answer(b.p[0], 0); b.tick(21000); assert.equal(b.room.players.get(b.p[0]).score, 1000);
 });
 test('שאלה פתוחה: ניקוד לפי קולות, והסרה של תשובה', () => {
-  const a = just({ type: 'open', text: 'שם לחתול?' }, {}, 4), r = a.room, [x, y, z, w] = a.p; toWrite(a); r.write(x, 'שמנת'); r.write(y, 'קפטן'); r.write(z, 'גס'); a.tick(46000); assert.equal(r.phase, 'active');
+  const a = just({ type: 'open', text: 'שם לחתול?' }, {}, 4), r = a.room, [x, y, z, w] = a.p; toWrite(a); r.write(x, 'שמנת'); r.write(y, 'קפטן'); r.write(z, 'גס'); a.tick(21000); assert.equal(r.phase, 'active');
   const i = t => r.picks.findIndex(p => p.text === t); r.answer(w, i('גס')); r.host('drop', { i: i('גס') }); assert.equal(r.players.get(w).answer, null); assert.throws(() => r.answer(w, i('גס')), /תקינה/); assert.ok(!JSON.stringify(r.view('host')).includes('גס'));
   r.answer(w, i('שמנת')); r.answer(y, i('שמנת')); r.answer(x, i('קפטן')); r.answer(z, i('שמנת')); a.tick(3800); assert.equal(r.phase, 'reveal');
   assert.deepEqual(a.p.map(p => r.players.get(p).score), [750, 250, 0, 0]); assert.equal(r.view('player', x).me.last.ok, null); assert.equal(r.goal().now, null);
@@ -221,3 +221,17 @@ test('רענון באמצע כתיבה ובאמצע בחירה', () => {
 });
 test('מסע משותף: המהירות לא נחשבת גם אם נבחרה קודם', () => { const { room, p, tick, open } = setup({ quiz: many(1), mode: 'together', pace: 'fast' }); open(); tick(19000); room.answer(p[0], 2); tick(9000); assert.equal(room.players.get(p[0]).score, 1000); });
 test('כתיבה: במילה קצרה לא סולחים על אות', () => { const { matches } = require('../public/engine.js'); assert.ok(!matches('מרים', ['מצרים'])); assert.ok(!matches('כינור', ['כיפור'])); assert.ok(matches('ירושלם', ['ירושלים'])); });
+test('המנהל עוצר את השעון, ממשיך ומוסיף זמן', () => {
+  const a = setup({ quiz: many(1), pace: 'fast' }, 2), r = a.room; r.host('pause'); r.host('more'); assert.equal(r.paused, null); a.open(); a.tick(5000); r.host('pause'); assert.equal(r.view('player', a.p[0]).paused, 15000); assert.equal(r.view('host').endsAt, 0);
+  assert.throws(() => r.answer(a.p[0], 2), /עצור/); r.setConnected?.(a.p[0], false); a.tick(60000); assert.equal(r.phase, 'active'); r.host('more'); assert.equal(r.paused, 25000); r.host('pause'); assert.equal(r.paused, null);
+  a.tick(10000); r.answer(a.p[0], 2); assert.equal(r.players.get(a.p[0]).took, 15000); a.tick(14900); assert.equal(r.phase, 'active'); a.tick(1500); assert.equal(r.phase, 'reveal'); assert.equal(r.players.get(a.p[0]).score, 750); // חצי מ-30 שניות
+  const b = setup({ quiz: many(2) }, 1); b.open(); b.room.answer(b.p[0], 2); b.room.host('more'); b.tick(5000); assert.equal(b.room.phase, 'active'); b.room.host('pause'); b.room.host('next'); assert.equal(b.room.phase, 'reveal'); assert.equal(b.room.paused, null); b.room.host('next'); b.room.host('next'); b.tick(21000); assert.equal(b.room.phase, 'reveal');
+  const c = setup({ quiz: many(1), pace: 'open' }, 1); c.open(); c.room.host('pause'); c.room.host('more'); assert.equal(c.room.paused, null); assert.equal(c.room.endsAt, 0);
+});
+test('זמן לשאלה: מ-5 שניות עד 10 דקות', () => { const q = { type: 'tf', text: 'x', options: [], correct: 0 }; assert.deepEqual([1, 5, 47, 600, 9999, 'x', undefined].map(seconds => validateQuiz({ title: 't', questions: [{ ...q, seconds }] }).questions[0].seconds), [5, 5, 47, 600, 600, 20, 20]); });
+test('תוספת זמן אחרי שכולם ענו נשארת, ותשובה שהמארח קיבל מנוקדת לפי המהירות', () => {
+  for (const held of [false, true]) { const a = setup({ quiz: many(1) }, 2), r = a.room; a.open(); a.p.forEach(i => r.answer(i, 2)); if (held) r.host('pause'); r.host('more'); if (held) r.host('pause'); r.answer(a.p[0], 1); a.tick(10000); assert.equal(r.phase, 'active'); a.tick(4000); assert.equal(r.phase, 'reveal'); }
+  const c = just({ type: 'typed', text: 'x', options: ['לונדון'], seconds: 20 }, { pace: 'fast' }, 2); c.open(); c.tick(10000); c.room.answer(c.p[0], 'אנגליה'); c.room.host('next'); c.room.host('accept', { text: 'אנגליה' }); assert.equal(c.room.players.get(c.p[0]).score, 750);
+  const get = accept => { const d = just({ type: 'typed', text: 'x', options: ['לונדון'], seconds: 20 }, { pace: 'fast', mode: 'sure' }, 1); d.open(); d.room.setSure(d.p[0], 2); d.tick(10000); d.room.answer(d.p[0], accept ? 'אנגליה' : 'לונדון'); d.room.host('next'); if (accept) d.room.host('accept', { text: 'אנגליה' }); return d.room.players.get(d.p[0]).score; }; assert.equal(get(true), get(false));
+  const e = setup({ quiz: many(1) }, 2); e.open(); e.room.answer(e.p[0], 2); e.room.host('pause'); e.room.host('kick', { id: e.p[1] }); e.room.host('more'); e.room.host('pause'); e.tick(12000); assert.equal(e.room.phase, 'active');
+});
