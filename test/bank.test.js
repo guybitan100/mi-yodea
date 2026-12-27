@@ -33,7 +33,7 @@ test('סיכום הצלחה נשמר לפי שאלה, בלי פרטי משתתפ
   const dir = tmp(), b = new Bank({ dir }), q = b.live[0]; b.learn([{ text: q.text, type: 'choice', right: 6, answered: 12, of: 15 }, { text: 'לא קיימת', type: 'choice', right: 1, answered: 1 }]);
   assert.equal(b.view().questions[0].rate, 50); assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, 'bank.json'))).stats[q.id]), ['right', 'of']);
   const s = createServer({ password: 'x', bank: b }); await new Promise(r => s.listen(0, r)); const post = d => fetch(`http://127.0.0.1:${s.address().port}/api/bank`, { method: 'POST', body: JSON.stringify(d) });
-  assert.equal((await post({ op: 'list' })).status, 401); const r = await post({ op: 'list', password: 'x' }); assert.equal(r.status, 200); assert.ok((await r.json()).questions.length === 361);
+  assert.equal((await post({ op: 'list' })).status, 401); const r = await post({ op: 'list', password: 'x' }); assert.equal(r.status, 200); assert.ok((await r.json()).questions.length === 690);
   await post({ op: 'hide', ids: [q.id], password: 'x' }); assert.ok(!b.live.some(x => x.id === q.id)); s.closeAllConnections(); s.close();
 });
 test('תרגול לבד: רק הכיתה והנושאים שנבחרו, בלי שאלות ממתינות', () => {
@@ -44,4 +44,10 @@ test('תרגול לבד: רק הכיתה והנושאים שנבחרו, בלי �
 test('כתיבת תשובה: כל נוסח מתקבל, ואף תשובה שגויה לא', () => {
   const { matches } = require('../public/engine.js'), list = require('../bank.json').filter(q => q.typed); assert.ok(list.length > 60);
   for (const q of list) { for (const t of q.typed) assert.ok(matches(t, q.typed)); q.options.forEach((o, i) => { if (i !== q.correct) assert.ok(!matches(o, q.typed), q.text + ' ' + o); }); }
+});
+test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות הגיל, ו-20 לכל רמה באנגלית ובהיסטוריה', () => {
+  const { PARSHIOT } = require('../public/engine.js'), list = require('../bank.json'), n = f => list.filter(f).length;
+  for (const t of PARSHIOT) { assert.ok(n(q => q.topic === t) >= 5, t); assert.ok(n(q => q.topic === t && q.grade < 4) >= 2 && n(q => q.topic === t && q.grade > 3) >= 2, t); }
+  for (const s of ['english', 'history']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
+  assert.equal(new Set(list.filter(q => q.subject !== 'math').map(q => q.text)).size, n(q => q.subject !== 'math')); // אותה שאלה לא מופיעה בשני נושאים או רמות
 });

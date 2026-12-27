@@ -4,6 +4,8 @@ const fs = require('fs'), path = require('path'), { validateQuiz } = require('..
 let seed = 5787; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = l => l[int(0, l.length - 1)];
 const shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = int(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+/* סדר התשובות בשאלה כתובה תלוי רק בנוסח שלה, ולכן הוספת שאלה לא משנה שאלות אחרות */
+const seedOf = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return (h ^ h >>> 13) >>> 0; };
 const bank = [];
 function add(grade, subject, topic, text, right, wrong, explain = '', source = '') {
   const options = shuffle([right, ...wrong].map(String));
@@ -12,6 +14,7 @@ function add(grade, subject, topic, text, right, wrong, explain = '', source = '
 const read = list => { for (const s of list) for (const line of fs.readFileSync(path.join(__dirname, s + '.txt'), 'utf8').split('\n')) {
   if (!line.trim() || line[0] === '#') continue;
   const f = line.split('|'); if (f.length !== 7) throw new Error('שורה לא תקינה: ' + line);
+  seed = seedOf(f[2]);
   add(+f[0], s, f[1], f[2], f[3], f[4].split(';'), f[5], f[6]);
 } };
 read(['parasha', 'english']);
@@ -44,9 +47,10 @@ const M = {
     () => { const p = pick([10, 20, 25, 50]), a = 20 * int(3, 15), n = a - a * p / 100; return [`משחק עלה ${a} שקלים וקיבל הנחה של ${p}%. מה המחיר החדש?`, n + ' שקלים', near(n, [a * p / 100, a - p], 5).map(x => x + ' שקלים'), `ההנחה היא ${a - n} שקלים.`]; },
     () => { const x = int(3, 12), a = int(2, 6), b = int(2, 15), c = a * x + b; return [`מה ערכו של x? ${LTR(`${a}x + ${b} = ${c}`)}`, x, near(x, [c - b]), `מחסרים ${b} ומחלקים ב-${a}.`]; }]
 };
+seed = 2767980456; // קבוע, כדי ששאלות החשבון הקיימות לא ישתנו
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
-read(['history']); // אחרי החשבון, כדי ששאלות החשבון הקיימות לא ישתנו
+read(['history']);
 for (const q of bank) validateQuiz({ title: 'x', questions: [q] });
 /* נוסחים שמתקבלים בסגנון "כתיבת תשובה" */
 for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').split('\n')) {

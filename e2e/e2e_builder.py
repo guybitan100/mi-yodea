@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright as P
 im=Image.effect_noise((2400,1600),60).convert('RGB');d=ImageDraw.Draw(im);d.rectangle((300,300,2100,1300),fill=(20,120,160));d.ellipse((900,500,1500,1100),fill=(255,220,90));im.save('/tmp/pic.png')
 async def main():
   shutil.rmtree('/tmp/mkd',ignore_errors=True)
-  s=subprocess.Popen(['node',ROOT+'/server.js'],env={'PATH':os.environ['PATH'],'PORT':'3333','HOST_PASSWORD':'t','DATA_DIR':'/tmp/mkd'},stdout=subprocess.DEVNULL);await asyncio.sleep(1);B='http://localhost:3333'
+  s=subprocess.Popen(['node',ROOT+'/server.js'],env={'PATH':os.environ['PATH'],'PORT':'3336','HOST_PASSWORD':'t','DATA_DIR':'/tmp/mkd'},stdout=subprocess.DEVNULL);await asyncio.sleep(1);B='http://localhost:3336'
   try:
    async with P() as p:
     b=await p.chromium.launch();e=[]

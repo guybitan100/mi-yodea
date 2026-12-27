@@ -1,13 +1,13 @@
-# מקרי קצה במשחק בלי שרת. הרצה: python3 -u e2e/e2e_net_edge.py . [שמות תרחישים]. פורט 3333
+# מקרי קצה במשחק בלי שרת. הרצה: python3 -u e2e/e2e_net_edge.py . [שמות תרחישים]. פורט 3335
 import asyncio,subprocess,sys,os,json,time
 from playwright.async_api import async_playwright as P
-ROOT=os.path.abspath(sys.argv[1]);ONLY=sys.argv[2:];U='http://localhost:3333/'
-INIT="window.MI_BROKER='ws://localhost:3333/peerjs';window.MI_ICE={iceServers:[]}"
+ROOT=os.path.abspath(sys.argv[1]);ONLY=sys.argv[2:];U='http://localhost:3335/'
+INIT="window.MI_BROKER='ws://localhost:3335/peerjs';window.MI_ICE={iceServers:[]}"
 BIG='data:image/jpeg;base64,'+'A'*150000
 def quiz(n=3,img=0):return {'title':'בדיקה','questions':[dict(type='choice',text=f'שאלה {i+1}',options=['כן','לא','אולי','ככה'],correct=0,seconds=60,**({'image':BIG} if i<img else {})) for i in range(n)]}
 async def main():
   subprocess.run(['node',ROOT+'/build-demo.js','/tmp/edge.html',U],check=True)
-  srv=subprocess.Popen(['node',ROOT+'/e2e/broker.js','3333','/tmp/edge.html']);await asyncio.sleep(.7);fails=[]
+  srv=subprocess.Popen(['node',ROOT+'/e2e/broker.js','3335','/tmp/edge.html']);await asyncio.sleep(.7);fails=[]
   try:
    async with P() as p:
     b=await p.chromium.launch(args=['--disable-features=WebRtcHideLocalIpsWithMdns'])

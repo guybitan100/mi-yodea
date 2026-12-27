@@ -1,7 +1,7 @@
 'use strict';
 /* מאגר השאלות: השאלות המצורפות (bank.json) ועליהן שכבה שמשתנה ונשמרת ב-data/bank.json */
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const { SUBJECTS } = require('./ai.js');
+const { SUBJECTS } = require('./ai.js'), { fromBank } = require('./public/engine.js');
 const norm = t => t.replace(/[\u0591-\u05C7\u2066-\u2069]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
 const idOf = q => crypto.createHash('sha256').update(q.grade + '|' + q.subject + '|' + norm(q.text)).digest('hex').slice(0, 12);
 
@@ -31,9 +31,8 @@ class Bank {
     if (hit) this.save();
   }
   practice({ grade, subjects, topic, count }) {
-    const s = Array.isArray(subjects) ? subjects : [], fits = this.live.filter(q => q.grade === grade && s.includes(q.subject) && (!topic || q.subject !== 'parasha' || q.topic === topic));
-    for (let i = fits.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [fits[i], fits[j]] = [fits[j], fits[i]]; }
-    return { questions: fits.slice(0, Math.min(20, Math.max(1, count | 0))).map(({ text, options, correct, explain, source, subject }) => ({ text, options, correct, explain, source, subject })) };
+    const pick = { grade, subjects: Array.isArray(subjects) ? subjects : [], topic }, list = fromBank(this.live, pick, Math.min(20, Math.max(1, count | 0)), false, () => crypto.randomInt(2 ** 32) / 2 ** 32);
+    return { questions: list.map(({ text, options, correct, explain, source, subject }) => ({ text, options, correct, explain, source, subject })) };
   }
   check({ grade, subject, topic, count }) {
     if (!Number.isInteger(grade) || grade < 1 || grade > 6 || !Object.hasOwn(SUBJECTS, subject)) throw new Error('בחרו רמה ונושא');

@@ -29,6 +29,23 @@
   /* תשובה כתובה: ניקוד, גרשיים ורווחים לא נחשבים. בעברית, במילים של 6 אותיות ומעלה, סולחים על טעות של אות אחת */
   const matches = (given, list) => { const g = plain(given); return !!g && list.some(x => { const w = plain(x); return g === w || (/^[א-ת ]{6,}$/.test(w) && near(g, w)); }); };
 
+  const PARSHIOT = 'בראשית,נח,לך לך,וירא,חיי שרה,תולדות,ויצא,וישלח,וישב,מקץ,ויגש,ויחי,שמות,וארא,בא,בשלח,יתרו,משפטים,תרומה,תצוה,כי תשא,ויקהל,פקודי,ויקרא,צו,שמיני,תזריע,מצורע,אחרי מות,קדושים,אמור,בהר,בחוקותי,במדבר,נשא,בהעלותך,שלח,קרח,חוקת,בלק,פינחס,מטות,מסעי,דברים,ואתחנן,עקב,ראה,שופטים,כי תצא,כי תבוא,נצבים,וילך,האזינו,וזאת הברכה'.split(','); // לפי סדר התורה
+  /* בחירת שאלות מהמאגר. בלי פרשה: רק הכיתה שנבחרה. כשנבחרה פרשה, כל שאלותיה מתאימות, מכל הכיתות */
+  const inPick = (q, { grade, subjects, topic }) => subjects.includes(q.subject) && (topic && q.subject === 'parasha' ? q.topic === topic : q.grade === grade);
+  /* מהכיתה הקרובה לרחוקה, ואקראי בתוך אותו מרחק. בלי rand הסדר בתוך אותו מרחק נשאר כמו שהוא */
+  const nearest = (list, grade, rand) => {
+    const l = [...list]; if (rand) for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l.sort((a, b) => Math.abs(a.grade - grade) - Math.abs(b.grade - grade));
+  };
+  /* even: מחלקים שווה בין הנושאים. כשנבחרה פרשה מחלקים כך תמיד, כדי ששאלות מכיתות אחרות לא יידחקו על ידי שאר הנושאים */
+  const fromBank = (list, pick, count, even, rand = Math.random) => {
+    const fits = list.filter(q => inPick(q, pick));
+    if (!even && !(pick.topic && pick.subjects.includes('parasha'))) return nearest(fits, pick.grade, rand).slice(0, count);
+    const piles = [...new Set(pick.subjects)].map(s => nearest(fits.filter(q => q.subject === s), pick.grade, rand)), out = [];
+    while (out.length < count && piles.some(p => p.length)) for (const p of piles) if (p.length && out.length < count) out.push(p.shift());
+    return out;
+  };
+
   class GameError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
   const fail = (code, msg) => { throw new GameError(code, msg); };
   const str = (v, max, what, optional) => {
@@ -513,5 +530,5 @@
       return r;
     }
   }
-  return { Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { PARSHIOT, inPick, nearest, fromBank, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

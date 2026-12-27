@@ -8,6 +8,16 @@
 1||מי זאת mom?|אימא|אבא;אח;סבא||
 1||איך אומרים שלום כשפוגשים מישהו?|Hello|Dog;Red;Five||
 1||מה זה ball?|כדור|ספר;כיסא;נעל||
+1||מה זה horse?|סוס|כלב;דג;עכבר|horse הוא סוס.|
+1||מה זה tree?|עץ|פרח;אבן;ענן|tree הוא עץ.|
+1||איזה צבע הוא green?|ירוק|אדום;כחול;צהוב|green הוא ירוק, כמו עלים.|
+1||איזה מספר הוא three?|3|2;4;8|three הוא המספר שלוש.|
+1||מי זה dad?|אבא|אימא;סבתא;אחות|dad הוא אבא.|
+1||מה זה egg?|ביצה|גבינה;לחם;מרק|egg היא ביצה.|
+1||מה זה hand?|יד|רגל;אף;אוזן|hand היא יד.|
+1||באיזו אות מתחילה המילה dog?|D|B;G;P|המילה dog מתחילה באות D.|
+1||איזו אות קטנה מתאימה לאות הגדולה B?|b|d;p;q|b היא האות B כשהיא קטנה.|
+1||מה אומרים בערב, לפני שהולכים לישון?|Good night|Good morning;Thank you;Happy birthday|Good night פירושו לילה טוב.|
 2||מה זה apple?|תפוח|בננה;ענבים;לחם||
 2||מה זה house?|בית|סוס;עץ;מכונית|סוס הוא horse. המילים דומות!|
 2||איזה צבע הוא yellow?|צהוב|סגול;חום;ורוד||
@@ -18,6 +28,16 @@
 2||מה זה milk?|חלב|מים;מיץ;תה||
 2||מה זה book?|ספר|תיק;עיפרון;שולחן||
 2||מה ההפך של big?|small|tall;red;fast||
+2||מה זה chair?|כיסא|שולחן;מיטה;ארון|chair הוא כיסא, ו-table הוא שולחן.|
+2||מה זה water?|מים|חלב;מיץ;שוקו|water הם מים.|
+2||מה זה eye?|עין|פה;שיער;ברך|eye היא עין.|
+2||מה זה rabbit?|ארנב|צפרדע;צב;נמלה|rabbit הוא ארנב.|
+2||איזה צבע הוא black?|שחור|לבן;אפור;חום|black הוא שחור, ו-white הוא לבן.|
+2||איזה מספר הוא ten?|10|1;9;12|ten הוא המספר עשר.|
+2||מה אומרים בבוקר כשנפגשים?|Good morning|Good night;Goodbye;Sorry|morning פירושו בוקר.|
+2||מה ההפך של up?|down|in;on;big|up הוא למעלה, ו-down הוא למטה.|
+2||איזו מילה באנגלית היא שם של פרי?|banana|pencil;window;shoe|banana היא בננה, וזה פרי.|
+2||מה זה "a red car"?|מכונית אדומה|אופניים אדומים;מכונית ירוקה;אוטובוס אדום|red הוא אדום, ו-car היא מכונית.|
 3||איזה יום הוא Monday?|יום שני|יום ראשון;יום שלישי;יום שישי||
 3||השלימו: I ___ a student.|am|is;are;be|עם I משתמשים ב-am.|
 3||השלימו: She ___ my sister.|is|am;are;be|עם she משתמשים ב-is.|
@@ -28,6 +48,16 @@
 3||מה ההפך של hot?|cold|warm;big;new||
 3||איזו חיה היא elephant?|פיל|אריה;קוף;ג'ירפה||
 3||How many legs does a cat have?|Four|Two;Six;Eight|שאלו כמה רגליים יש לחתול.|
+3||איזה יום בא אחרי Sunday?|Monday|Tuesday;Friday;Saturday|Sunday הוא יום ראשון, ואחריו Monday.|
+3||השלימו: We ___ friends.|are|is;am;be|עם we משתמשים ב-are.|
+3||מה צורת הרבים של box?|boxes|boxs;boxies;boxen|אחרי x מוסיפים es.|
+3||מה ההפך של open?|close|run;give;read|open פירושו לפתוח, ו-close פירושו לסגור.|
+3||מה פירוש hungry?|רעב|צמא;עייף;שמח|hungry הוא רעב, ו-thirsty הוא צמא.|
+3||איפה הכדור? The ball is under the table.|מתחת לשולחן|על השולחן;ליד השולחן;בתוך הקופסה|under פירושו מתחת.|
+3||השלימו: This is ___ apple.|an|a;two;many|לפני מילה שמתחילה בצליל של תנועה כמו apple משתמשים ב-an.|
+3||Tom has a small white dog. איזה כלב יש לתום?|כלב קטן ולבן|כלב גדול ולבן;כלב קטן ושחור;חתול קטן ולבן|small הוא קטן, ו-white הוא לבן.|
+3||מה זה window?|חלון|דלת;קיר;רצפה|window הוא חלון, ו-door היא דלת.|
+3||איזו מילה באנגלית היא שם של בעל חיים?|monkey|table;orange;shirt|monkey הוא קוף.|
 4||מה צורת הרבים של child?|children|childs;childes;childrens|זו צורת רבים יוצאת דופן.|
 4||השלימו: They ___ playing now.|are|is;am;be||
 4||איזה חודש בא אחרי March?|April|May;June;February||
@@ -38,6 +68,16 @@
 4||איזו עונה היא winter?|חורף|קיץ;אביב;סתיו||
 4||השלימו: There ___ two books on the table.|are|is;am;be|יש שני ספרים, ולכן are.|
 4||מה השעה half past three?|3:30|3:15;2:30;4:30||
+4||מה צורת הרבים של foot?|feet|foots;footes;feets|זו צורת רבים יוצאת דופן.|
+4||השלימו: I ___ like spiders.|don't|doesn't;isn't;aren't|עם I שוללים פועל בהווה פשוט בעזרת don't.|
+4||השלימו: ___ she like ice cream?|Does|Do;Is;Are|בשאלה בהווה פשוט עם she משתמשים ב-Does.|
+4||השלימו: The clock is hanging ___ the wall.|on|of;to;in|על קיר אומרים on the wall.|
+4||מה ההפך של heavy?|light|long;hard;wide|heavy הוא כבד, ו-light הוא קל.|
+4||איזה חודש בא לפני September?|August|October;July;November|הסדר הוא July, August, September.|
+4||מה פירוש library?|ספרייה|חנות ספרים;בית קולנוע;מוזיאון|ב-library משאילים ספרים. חנות ספרים היא bookshop.|
+4||השלימו: Look at me! I ___ dancing.|am|is;are;be|עם I בהווה ממושך משתמשים ב-am.|
+4||Dana gets up at seven o'clock. מה דנה עושה בשעה שבע?|קמה מהמיטה|הולכת לישון;אוכלת צהריים;חוזרת מבית הספר|get up פירושו לקום.|
+4||מי עוזר לאנשים חולים בבית חולים?|nurse|pilot;baker;painter|nurse היא אחות או אח בבית חולים.|
 5||מה צורת העבר של go?|went|goed;goes;going||
 5||השלימו: Yesterday I ___ a cake.|made|make;makes;making|המילה yesterday מראה שזה בעבר.|
 5||השלימו: A horse is ___ than a dog.|bigger|big;biggest;more big||
@@ -48,6 +88,16 @@
 5||מה צורת העבר של see?|saw|seed;sees;seeing||
 5||השלימו: ___ do you live? In Haifa.|Where|When;Who;Why||
 5||מה ההפך של buy?|sell|pay;bring;find||
+5||מה צורת העבר של eat?|ate|eated;eats;eating|eat הוא פועל יוצא דופן, והעבר שלו ate.|
+5||השלימו: Last night we ___ a film.|watched|watch;watches;watching|Last night מראה שהפעולה הייתה בעבר, ולכן מוסיפים ed.|
+5||השלימו: A giraffe is the ___ animal in the world.|tallest|taller;more tall;tallerest|בתואר קצר, כשמשווים לכל השאר, אומרים the ומוסיפים est.|
+5||השלימו: She ___ swim very well.|can|is;has;am|אחרי can בא הפועל בצורתו הבסיסית.|
+5||מה צורת הרבים של tooth?|teeth|tooths;toothes;teeths|זו צורת רבים יוצאת דופן.|
+5||השלימו: I wake up early ___ the morning.|in|on;at;of|אומרים in the morning.|
+5||השלימו: Were you at home yesterday? Yes, I ___.|was|were;am;did|עם I, העבר של be הוא was.|
+5||מה פירוש always?|תמיד|אף פעם;לפעמים;מחר|always הוא תמיד, ו-never הוא אף פעם.|
+5||מה ההפך של difficult?|easy|strong;slow;new|difficult הוא קשה, ו-easy הוא קל.|
+5||Noa didn't go to school because she was sick. למה נועה לא הלכה לבית הספר?|היא הייתה חולה|היא איחרה לקום;היה יום חופש;היא נסעה לטיול|sick פירושו חולה.|
 6||השלימו: She has ___ her homework.|finished|finish;finishing;finishes||
 6||השלימו: If it rains, we ___ at home.|will stay|stayed;staying;stays|זהו משפט תנאי על העתיד.|
 6||השלימו: This is the ___ movie I have ever seen.|best|better;good;well||
@@ -58,3 +108,13 @@
 6||מה צורת העבר של buy?|bought|buyed;buys;buying||
 6||השלימו: There isn't ___ milk left.|any|many;a;few|במשפט שלילה משתמשים ב-any.|
 6||מה פירוש advice?|עצה|פרס;סכנה;תרגיל||
+6||מה צורת העבר של catch?|caught|catched;cought;catching|catch הוא פועל יוצא דופן.|
+6||השלימו: I have lived here ___ 2020.|since|for;from;ago|לפני נקודת זמן משתמשים ב-since, ולפני משך זמן ב-for.|
+6||השלימו: While we ___ playing outside, it started to rain.|were|was;are;did|בעבר ממושך עם we משתמשים ב-were.|
+6||השלימו: You ___ wear a helmet when you ride a bike. It's the rule.|must|are;has;does|אחרי must בא הפועל בלי to, והוא מבטא חובה.|
+6||השלימו: This book is ___ interesting than that one.|more|most;much;very|בתואר ארוך משווים בעזרת more.|
+6||השלימו: She is good ___ drawing.|at|of;to;from|הצירוף הוא good at.|
+6||מה פירוש improve?|להשתפר|להיכשל;להזמין;להתחרות|improve פירושו להשתפר או לשפר.|
+6||מה פירוש dangerous?|מסוכן|נדיר;מפורסם;שימושי|danger היא סכנה, ו-dangerous הוא מסוכן.|
+6||How often do you brush your teeth? מה עונים?|Twice a day|At the bathroom;With a brush;Yes, I am|How often שואל כל כמה זמן.|
+6||Ben was tired, so he went to bed early. מה עשה בן?|הלך לישון מוקדם|נשאר ער עד מאוחר;קם מוקדם בבוקר;יצא לשחק בחוץ|so פירושו לכן.|
