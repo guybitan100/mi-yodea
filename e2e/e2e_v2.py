@@ -64,7 +64,7 @@ async def main():
     await H.select_option('#ty0','choice');print('back',await H.input_value('#op0-1'));await H.select_option('#ty0','tf');await H.select_option('#ty0','multi');assert await H.input_value('#op0-1')=='ב'
     await H.select_option('#ty0','typed');await H.screenshot(path='/tmp/v_etyped.png');await H.click('text=שמירה');await H.wait_for_selector('text=החידון נשמר')
     # נושא מוכן, בכל אחד מהסגנונות
-    for sub in ('parasha','math','english','history','science','media'):
+    for sub in ('parasha','math','english','science','media'):
       for st in ('choice','tf','typed','mix'):
         await H.click(f'[data-do=subject][data-v={sub}]')
         # במדיה אין כתיבת תשובה, גם כשהסגנון נשאר מנושא קודם
@@ -79,7 +79,7 @@ async def main():
         print(sub,st,await H.evaluate("[...document.querySelectorAll('.film button:not(.plus) span')].slice(0,5).map(e=>e.innerText)"),await H.input_value('[data-f=type]'));await H.click('[data-do=cancel]');await H.click('[data-do=forget]')
     # מדיה עם נושאים אחרים: כתיבת תשובה חלה רק על האחרים. ב"מעורב" כל נושא מקבל את כל הסגנונות שמתאימים לו, גם כשמספר הנושאים מתחלק ב-3
     SUB={q['text']:q['subject'] for q in json.load(open(ROOT+'/bank.json',encoding='utf8'))}
-    for subs,st in ((['math','media'],'typed'),(['media'],'mix'),(['math','media'],'mix'),(['math','history','media'],'mix'),(['media','math','history'],'mix')):
+    for subs,st in ((['math','media'],'typed'),(['media'],'mix'),(['math','media'],'mix'),(['math','science','media'],'mix'),(['media','math','science'],'mix')):
       await H.click(f'[data-do=subject][data-v={subs[0]}]')
       for x in subs[1:]:await H.click(f'[data-do=subj][data-v={x}]')
       await H.select_option('#ct','30');await H.click(f'[data-do=style][data-v={st}]');await H.click('[data-do=compose]');await H.wait_for_selector('text=החידון מוכן')

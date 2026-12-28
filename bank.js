@@ -19,7 +19,7 @@ class Bank {
   left() { const day = new Date(this.now()).toISOString().slice(0, 10); if (this.d.day !== day) { this.d.day = day; this.d.used = 0; } return Math.max(0, this.dailyLimit - this.d.used); }
   view() {
     const s = this.d.stats, withRate = q => { const x = s[q.id]; return x && x.of >= 10 ? { ...q, rate: Math.round(100 * x.right / x.of) } : q; };
-    return { questions: this.live.map(withRate), pending: this.d.pending, ai: !!this.ai, busy: this.busy, left: this.ai ? this.left() : 0, last: this.last };
+    return { questions: this.live.map(withRate), pending: this.d.pending.filter(q => Object.hasOwn(SUBJECTS, q.subject)), ai: !!this.ai, busy: this.busy, left: this.ai ? this.left() : 0, last: this.last };
   }
   approve(ids) { const s = new Set(ids), go = this.d.pending.filter(q => s.has(q.id)); this.d.pending = this.d.pending.filter(q => !s.has(q.id)); this.d.added.push(...go); this.save(); }
   reject(ids) { const s = new Set(ids); this.d.hidden.push(...this.d.pending.filter(q => s.has(q.id)).map(q => q.id)); this.d.pending = this.d.pending.filter(q => !s.has(q.id)); this.save(); }

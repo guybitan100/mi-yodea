@@ -48,10 +48,15 @@ test('כתיבת תשובה: כל נוסח מתקבל, ואף תשובה שגו�
 test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות הגיל, ו-20 לפחות לכל רמה בשאר הנושאים', () => {
   const { PARSHIOT } = require('../public/engine.js'), list = require('../bank.json'), n = f => list.filter(f).length;
   for (const t of PARSHIOT) { assert.ok(n(q => q.topic === t) >= 5, t); assert.ok(n(q => q.topic === t && q.grade < 4) >= 2 && n(q => q.topic === t && q.grade > 3) >= 2, t); }
-  for (const s of ['english', 'history', 'science', 'media']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
+  for (const s of ['english', 'science', 'media']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
   assert.equal(new Set(list.filter(q => q.subject !== 'math').map(q => q.text)).size, n(q => q.subject !== 'math')); // אותה שאלה לא מופיעה בשני נושאים או רמות
 });
 test('לכל שאלה במאגר יש ניסוח טבעי לנכון או לא נכון, שמתאים לכל תשובה', () => {
   const list = require('../bank.json'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
   assert.equal(list.find(q => q.text === 'על אילו הרים נחה התיבה?').tf.replace('{}', 'הרי אררט'), 'האם בהרי אררט נחה התיבה של נח?');
+});
+test('נושא שהוסר: אין שאלות שלו במאגר, ושאלות ישנות שנשמרו בו לא מוצגות', () => {
+  const b = new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'old-')) }), q = { grade: 2, subject: 'history', topic: '', text: 'ישנה', options: ['א', 'ב'], correct: 0 };
+  assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'math', 'media', 'parasha', 'science']);
+  b.d.pending.push({ ...q, id: 'p' }); b.d.added.push({ ...q, id: 'a' }); assert.equal(b.view().pending.length, 0); assert.ok(!b.view().questions.some(x => x.text === 'ישנה'));
 });

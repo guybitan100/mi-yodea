@@ -324,3 +324,5 @@ select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;backgroun
 @media(max-width:480px){.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.levels button{padding-inline:0}}
 /* משחקים פתוחים בטלפון: השם בשורה שלמה, והכפתורים מתחתיו */
 .live .grow{min-width:0;overflow-wrap:anywhere}.live button{white-space:nowrap}@media(max-width:480px){.live .grow{flex:1 0 100%}.live button{flex:1 1 auto;padding-inline:12px}}
+/* חמישה נושאים במסך צר: שלושה ומתחתיהם שניים, בלי משבצת ריקה */
+@media(max-width:760px){.subs{grid-template-columns:repeat(6,minmax(0,1fr))}.subs button{grid-column:span 2}.subs button:nth-last-child(-n+2){grid-column:span 3}}

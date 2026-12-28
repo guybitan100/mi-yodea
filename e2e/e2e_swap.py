@@ -45,15 +45,15 @@ async def main():
     # ספר שלם, ופרשה שמושלמת מאותו ספר
     await H.click('[data-do=subj][data-v=parasha]'); await H.click('[data-do=subj][data-v=math]'); await H.select_option('#bk','ספר שמות'); await H.select_option('#ct','50'); assert '50 שאלות' in await H.inner_text('[data-do=compose]'); assert await H.locator('#tp option').count()==12; await H.screenshot(path='/tmp/w_book.png')
     await H.select_option('#tp','יתרו'); assert 'מפרשות קרובות בספר שמות' in await H.inner_text('#app'); await H.select_option('#tp','ספר שמות'); assert await H.input_value('#bk')=='ספר שמות'; await H.select_option('#bk',''); await H.click('[data-do=subj][data-v=math]'); await H.click('[data-do=subj][data-v=parasha]')
-    await H.click('[data-do=subj][data-v=history]'); await H.select_option('#ct','100'); assert '200 שאלות' in await H.inner_text('[data-do=compose]'); assert 'מהרמות הקרובות' in await H.inner_text('#app'); await H.screenshot(path='/tmp/w_count.png')
+    await H.click('[data-do=subj][data-v=science]'); await H.select_option('#ct','100'); assert '200 שאלות' in await H.inner_text('[data-do=compose]'); assert 'מהרמות הקרובות' in await H.inner_text('#app'); await H.screenshot(path='/tmp/w_count.png')
     await H.select_option('#ct','10'); await H.click('[data-do=style][data-v=tf]'); await H.click('[data-do=compose]'); await H.click('text=פתיחת חדר'); pin=await H.inner_text('.gate .big')
     mine=(await H.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine'][0]['questions']; tf=[q['correct'] for q in mine if q['type']=='tf']; assert len(tf)>=10 and abs(tf.count(0)-tf.count(1))<=1,('נכון ולא נכון לא מאוזנים',tf)
-    # שם ארוך: נושאים שלמים, "ועוד", והרמה נשארת. ובטלפון המשחק הפתוח מוצג בלי שהכפתורים עולים על השם
-    L=await pg(360,740); await L.goto(B+'/#host'); await L.fill('#pw','t'); await L.click('text=כניסה >> nth=-1'); await L.wait_for_selector('.live'); await L.evaluate("()=>document.querySelector('.live b').textContent='מדיה, תורה, חשבון, אנגלית, היסטוריה, מדעים, רמה א'")
+    # השם הארוך ביותר שאפשר לבחור, 60 תווים, נשמר שלם עם הרמה. ובטלפון המשחק הפתוח מוצג בלי שהכפתורים עולים על השם
+    L=await pg(360,740); await L.goto(B+'/#host'); await L.fill('#pw','t'); await L.click('text=כניסה >> nth=-1'); await L.wait_for_selector('.live'); await L.evaluate("()=>document.querySelector('.live b').textContent='מדיה, תורה, חשבון, אנגלית, מדעים, רמה א'")
     assert await L.evaluate('''()=>{const [g,...k]=[...document.querySelectorAll('.live>*')].slice(0,3).map(e=>e.getBoundingClientRect());return document.documentElement.scrollWidth<=360&&g.width>250&&k.every(r=>r.top>=g.bottom&&r.height<60)&&k[0].top===k[1].top}'''); await L.screenshot(path='/tmp/w_live.png')
     await L.click('[data-do=subject][data-v=media]'); await L.select_option('#sh','משפחת ליופריו')
-    for v in ('parasha','math','english','history','science'): await L.click(f'[data-do=subj][data-v={v}]')
-    await L.select_option('#tp','אחרי מות'); await L.click('[data-do=grade] >> nth=5'); await L.click('[data-do=compose]'); await L.wait_for_selector('.quiz:has-text("ועוד")'); names=(await L.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine']; assert any(q['title']=="משפחת ליופריו, פרשת אחרי מות, חשבון ועוד 3 נושאים, רמה ו'" for q in names),[q['title'] for q in names]
+    for v in ('parasha','math','english','science'): await L.click(f'[data-do=subj][data-v={v}]')
+    await L.select_option('#tp','וזאת הברכה'); await L.click('[data-do=grade] >> nth=5'); await L.click('[data-do=compose]'); await L.wait_for_selector('.quiz:has-text("וזאת הברכה")'); names=(await L.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine']; assert any(q['title']=="משפחת ליופריו, פרשת וזאת הברכה, חשבון, אנגלית, מדעים, רמה ו'" for q in names),[q['title'] for q in names]
     ks=[]
     for t in ('מתוק','חמוד'):
       # הדפדפן יכול לתת לאנימציה זמן מוקדם מרגע ההתחלה שלה. כאן זה קורה תמיד, והניקוד לא יורד מתחת למה שהיה
@@ -70,7 +70,7 @@ async def main():
     await H.click('[data-do=next]'); await ks[0].wait_for_selector('.tile',timeout=9000); await ks[0].screenshot(path='/tmp/w_line.png')
     # פתיחת הבחירה עוצרת את השעון, רווח לא מדלג, וביטול ממשיך
     await H.click('[data-do=swapOn]'); await H.wait_for_selector('.swapbox'); await ks[0].wait_for_selector('text=המארח עצר את השעון'); await H.keyboard.press('Escape'); await ks[0].wait_for_selector('text=המארח עצר את השעון',state='detached')
-    await H.click('[data-do=swapOn]'); await H.click('.swapbox [data-v=english]'); await H.click('.swapbox [data-v=math]'); await H.click('.swapbox [data-v=history]'); await H.screenshot(path='/tmp/w_swap.png'); await H.set_viewport_size({'width':360,'height':640}); await H.screenshot(path='/tmp/w_swap_s.png'); assert await H.evaluate('document.documentElement.scrollWidth')<=360; await H.set_viewport_size({'width':1280,'height':720})
+    await H.click('[data-do=swapOn]'); await H.click('.swapbox [data-v=english]'); await H.click('.swapbox [data-v=math]'); await H.click('.swapbox [data-v=science]'); await H.screenshot(path='/tmp/w_swap.png'); await H.set_viewport_size({'width':360,'height':640}); await H.screenshot(path='/tmp/w_swap_s.png'); assert await H.evaluate('document.documentElement.scrollWidth')<=360; await H.set_viewport_size({'width':1280,'height':720})
     await H.click('[data-do=swapGo]'); await H.wait_for_selector('text=שאלה 3 מתוך 12'); await play()
     after=[await k.inner_text('.score') for k in ks]; assert all(int(a)>=int(x) for a,x in zip(after,before)),(before,after)
     for k in ks:
