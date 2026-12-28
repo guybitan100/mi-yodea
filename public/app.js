@@ -517,7 +517,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function countUp() {
   const top = app.querySelector('.score[data-n]'), was = tally; if (top) tally = +top.dataset.n; else if (view?.phase === 'lobby') tally = 0;
   if (calm.matches) return; const from = e => e === top ? Math.min(was, +e.dataset.n) : 0, list = [...app.querySelectorAll('[data-n]')].filter(e => +e.dataset.n > from(e)), t0 = performance.now(); if (!list.length) return;
-  const step = t => { const k = Math.min(1, (t - t0) / 700), v = 1 - (1 - k) ** 3; for (const e of list) e.textContent = Math.round(from(e) + (e.dataset.n - from(e)) * v); if (k < 1 && list[0].isConnected) requestAnimationFrame(step); };
+  const step = t => { const k = Math.max(0, Math.min(1, (t - t0) / 700)), v = 1 - (1 - k) ** 3; for (const e of list) e.textContent = Math.round(from(e) + (e.dataset.n - from(e)) * v); if (k < 1 && list[0].isConnected) requestAnimationFrame(step); };
   step(t0); requestAnimationFrame(step);
 }
 /* תגובות שמרחפות על המסך הגדול */

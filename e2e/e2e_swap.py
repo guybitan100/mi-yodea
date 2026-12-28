@@ -36,7 +36,8 @@ async def main():
     mine=(await H.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine'][0]['questions']; tf=[q['correct'] for q in mine if q['type']=='tf']; assert len(tf)>=10 and abs(tf.count(0)-tf.count(1))<=1,('נכון ולא נכון לא מאוזנים',tf)
     ks=[]
     for t in ('מתוק','חמוד'):
-      k=await pg(390,780); await k.goto(f'{B}/#{pin}'); await k.click('.pick button >> nth=9'); await k.click(f'.chips button:text-is("{t}")'); await k.click('text=זה אני'); await k.wait_for_selector('text=מחכים לאישור'); ks.append(k)
+      # הדפדפן יכול לתת לאנימציה זמן מוקדם מרגע ההתחלה שלה. כאן זה קורה תמיד, והניקוד לא יורד מתחת למה שהיה
+      k=await pg(390,780); await k.add_init_script('{const r=requestAnimationFrame;window.requestAnimationFrame=f=>r(t=>f(t-40))}'); await k.goto(f'{B}/#{pin}'); await k.click('.pick button >> nth=9'); await k.click(f'.chips button:text-is("{t}")'); await k.click('text=זה אני'); await k.wait_for_selector('text=מחכים לאישור'); ks.append(k)
     await H.click('text=לאשר את כולם'); names=await H.locator('.kid > span').all_inner_texts(); assert sorted(names)==['דוב חמוד','דוב מתוק'],names
     for k in ks: await k.evaluate(WATCH)
     await H.click('[data-do=next]')
