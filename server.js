@@ -2,7 +2,7 @@
 /* שרת "מי יודע?". בלי תלויות: Node 20 ומעלה, ותו לא. עדכונים חיים עוברים ב-Server-Sent Events. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const { Room, GameError } = require('./public/engine.js');
-const { Bank } = require('./bank.js'), { createAI } = require('./ai.js'), { Library } = require('./library.js');
+const { Bank } = require('./bank.js'), { Library } = require('./library.js');
 
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -98,8 +98,8 @@ function createServer(opts = {}) {
       if (rooms.size >= 500) throw refuse('busy', 'השרת מלא כרגע', 503);
       let pin; do pin = String(crypto.randomInt(100000, 1000000)); while (rooms.has(pin));
       const entry = { hostToken: token(), tokens: new Map(), streams: new Set() };
-      const { approve, names, pace, time, board, second, teams, shuffle, emotes, theme, mode } = b.settings || {};
-      entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, time, board, second, teams, shuffle, emotes, theme, mode,
+      const { approve, names, pace, time, auto, board, second, teams, shuffle, emotes, theme, mode } = b.settings || {};
+      entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, time, auto, board, second, teams, shuffle, emotes, theme, mode,
         onEmote: e => { const m = 'event: emote\ndata: ' + JSON.stringify(e) + '\n\n'; for (const s of entry.streams) if (s.role === 'host' && !s.remote) put(s, m); }, rand: () => crypto.randomInt(2 ** 32) / 2 ** 32, onChange: (r, only) => { if (r.phase === 'lobby') entry.learned = false; if (r.phase === 'ended' && !entry.learned) { entry.learned = true; try { bank?.learn(r.report); } catch (e) { console.error('שמירת הסיכום נכשלה:', e.message); } } broadcast(entry, only); } });
       rooms.set(pin, entry);
       const port = req.socket.localPort, host = req.headers.host || '';
@@ -133,7 +133,8 @@ function createServer(opts = {}) {
       return;
     }
     if (req.method === 'POST' && parts[2] === 'act') {
-      const b = await body(req), w = who(b.token);
+      const b = await body(req, 1e6), w = who(b.token);
+      if (w.role === 'host' && b.action === 'bank') return json(res, 200, { questions: bank ? bank.live : [] }); // להחלפת נושא באמצע משחק, גם אחרי רענון בלי סיסמה
       if (w.role === 'host') { if (b.action === 'close') closeRoom(parts[1]); else room.host(b.action, b.data || {}); }
       else if (b.action === 'answer') room.answer(w.pid, b.data);
       else if (b.action === 'leave') room.leave(w.pid);
@@ -174,13 +175,10 @@ function createServer(opts = {}) {
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000, own = process.env.HOST_PASSWORD, password = own || String(crypto.randomInt(100000, 1000000));
-  const key = process.env.ANTHROPIC_API_KEY, ai = key ? createAI({ key, model: process.env.AI_MODEL || undefined }) : null;
   const dir = process.env.DATA_DIR || path.join(__dirname, 'data'), library = new Library(dir);
-  const bank = new Bank({ dir, ai, dailyLimit: Number(process.env.AI_DAILY_LIMIT) || 100 });
-  const every = Number(process.env.AI_REFILL_HOURS) || 0;
-  if (ai && every > 0) { const go = () => { try { bank.refill(); } catch (e) { console.error(e.message); } }; setTimeout(go, 10e3); setInterval(go, every * HOUR); }
+  const bank = new Bank({ dir }); // כתיבת שאלות עם AI (ai.js) כבויה כרגע. שאלות חדשות מגיעות עם כל גרסה
   createServer({ bank, library, password, practice: process.env.PRACTICE !== '0', publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => {
-    console.log(`\nמי יודע? פועל\n  מארח:     http://localhost:${port}/#host\n  משתתפים:  ${process.env.PUBLIC_URL || `http://${lanAddress()}:${port}`}\n  סיסמת מארח: ${own ? '(מ-HOST_PASSWORD)' : password}\n  מאגר: ${bank.live.length} שאלות, AI ${ai ? 'פועל (' + ai.model + ')' + (every ? `, מילוי כל ${every} שעות` : '') : 'כבוי (חסר ANTHROPIC_API_KEY)'}\n`);
+    console.log(`\nמי יודע? פועל\n  מארח:     http://localhost:${port}/#host\n  משתתפים:  ${process.env.PUBLIC_URL || `http://${lanAddress()}:${port}`}\n  סיסמת מארח: ${own ? '(מ-HOST_PASSWORD)' : password}\n  מאגר: ${bank.live.length} שאלות\n`);
   });
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(0));
 }

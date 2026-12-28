@@ -59,6 +59,23 @@ for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').sp
   if (!q) throw new Error('typed.txt: אין במאגר שאלה כזאת: ' + text); if (!typed.includes(q.options[q.correct])) throw new Error('typed.txt: חסרה התשובה מהמאגר: ' + text);
   validateQuiz({ title: 'x', questions: [{ type: 'typed', text, options: typed }] }); q.typed = typed;
 }
+/* ניסוח לסגנון "נכון או לא נכון": כללים לשאלות שבנויות בתבנית, ו-tf.txt לכל השאר */
+const RULES = [
+  [/^כמה זה (.+)\?$/, 'האם $1 שווה {}?'], [/^כמה הם (.+)\?$/, 'האם $1 הם {}?'], [/^(לנועה .+)\. כמה יש לה עכשיו\?$/, '$1. האם יש לה עכשיו {}?'], [/^(בכל שקית .+)\. כמה סוכריות יש ב-(\d+) שקיות\?$/, '$1. האם יש {} סוכריות ב-$2 שקיות?'],
+  [/^מה (ההיקף|השטח|הממוצע) של (.+)\?$/, 'האם $1 של $2 הוא {}?'], [/^(משחק עלה .+)\. מה המחיר החדש\?$/, '$1. האם המחיר החדש הוא {}?'], [/^מה ערכו של x\? (.+)$/, 'האם x שווה {}?\n$1'],
+  [/^השלימו: ([^"]*[A-Za-z][^"]*___.*|___.*)$/, 'האם נכון להשלים כאן {}?\n$1'], [/^מה זה (.+)\?$/, 'האם $1 זה {}?'], [/^איזה (?:צבע|מספר) הוא (.+)\?$/, 'האם $1 זה {}?'],
+  [/^מה ההפך של (.+)\?$/, 'האם {} הוא ההפך של $1?'], [/^מה צורת (הרבים|העבר) של (.+)\?$/, 'האם צורת $1 של $2 היא {}?'], [/^מה פירוש (.+)\?$/, 'האם הפירוש של $1 הוא {}?']
+];
+const phrased = new Map();
+for (const line of fs.readFileSync(path.join(__dirname, 'tf.txt'), 'utf8').split('\n')) {
+  if (!line.trim() || line[0] === '#') continue; const f = line.split('|'); if (f.length !== 2 || !f[1].includes('{}') || phrased.has(f[0])) throw new Error('tf.txt: שורה לא תקינה: ' + line);
+  if (!bank.some(q => q.text === f[0])) throw new Error('tf.txt: אין במאגר שאלה כזאת: ' + f[0]); phrased.set(...f);
+}
+for (const q of bank) {
+  const rule = q.subject === 'math' || q.subject === 'english' ? RULES.find(([r]) => r.test(q.text)) : null, tf = phrased.get(q.text) || rule && q.text.replace(...rule);
+  if (!tf) { console.warn('אין ניסוח נכון או לא נכון: ' + q.text); continue; }
+  for (const o of q.options) if (tf.replaceAll('{}', o).length > 160) throw new Error('ניסוח ארוך מדי: ' + tf); q.tf = tf;
+}
 const texts = new Set(bank.map(q => q.grade + q.text)); if (texts.size !== bank.length) throw new Error('יש שאלה כפולה');
 fs.writeFileSync(path.join(__dirname, '../bank.json'), '[\n' + bank.map(q => JSON.stringify(q)).join(',\n') + '\n]\n');
 const n = {}; for (const q of bank) (n[q.subject] ??= [0, 0, 0, 0, 0, 0])[q.grade - 1]++; console.log(n, bank.length, 'פרשות:', new Set(bank.map(q => q.topic).filter(Boolean)).size);

@@ -45,10 +45,6 @@ cd mobile && npm install && npm run ios && npx cap open ios
 3. לקבוע לשרת כתובת קבועה בהגדרות ה-DHCP בנתב. אם הכתובת השתנתה, מריצים שוב `./home/start.sh`.
 4. ב-WSL2, או אם זוהתה כתובת לא נכונה: `LAN_IP=192.168.1.20 ./home/start.sh`. הכתובת נשמרת ב-`home/.env`. ב-WSL2 צריך גם networking במצב mirrored.
 
-## כתיבת שאלות עם AI
-
-מוסיפים ל-`home/.env` שורה `ANTHROPIC_API_KEY=...` ומריצים שוב `./home/start.sh`.
-
 ## משחק מחוץ לבית
 
 לא פותחים פורט בנתב. משתמשים ב-Cloudflare Tunnel קבוע, שדורש חשבון ודומיין שמנוהל ב-Cloudflare:

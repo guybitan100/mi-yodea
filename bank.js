@@ -40,7 +40,7 @@ class Bank {
     return { grade, subject, topic: subject === 'parasha' ? topic || '' : '', count: Math.min(10, Math.max(1, count | 0)) };
   }
   start(req) {
-    if (!this.ai) throw new Error('ה-AI כבוי. צריך להגדיר ANTHROPIC_API_KEY בשרת');
+    if (!this.ai) throw new Error('כתיבת שאלות עם AI כבויה. שאלות חדשות מגיעות עם כל גרסה');
     if (this.busy) throw new Error('כבר נכתבות שאלות. חכו רגע');
     const ask = this.check(req); if (this.left() < ask.count) throw new Error('הגעתם למכסה היומית של שאלות חדשות');
     this.busy = true; this.last = ''; this.d.used += ask.count; this.save();

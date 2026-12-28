@@ -51,3 +51,7 @@ test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות �
   for (const s of ['english', 'history']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
   assert.equal(new Set(list.filter(q => q.subject !== 'math').map(q => q.text)).size, n(q => q.subject !== 'math')); // אותה שאלה לא מופיעה בשני נושאים או רמות
 });
+test('לכל שאלה במאגר יש ניסוח טבעי לנכון או לא נכון, שמתאים לכל תשובה', () => {
+  const list = require('../bank.json'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
+  assert.equal(list.find(q => q.text === 'על אילו הרים נחה התיבה?').tf.replace('{}', 'הרי אררט'), 'האם בהרי אררט נחה התיבה של נח?');
+});

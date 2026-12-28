@@ -52,6 +52,7 @@ const browser = (file, args, pass) => async () => { const r = await sh('python3'
       ['בניית חידון', 'e2e_builder.py', ['.', demo], /err \[\]/, 3336, 30],
       ['גרסה 3: המצאות, הצבעה, סימון, מסך אחד ואתגר', 'e2e_v3.py', ['.'], /errors set\(\)/, 3334, 130],
       ['סוגי שאלות, קבוצות, שלט, דוח ותרגול', 'e2e_v2.py', ['.', demo], /errors set\(\)/, 3222, 130],
+      ['מעבר נושא, כמות לנושא ומסך בלי ריצוד', 'e2e_swap.py', ['.'], /errors set\(\)/, 3337, 45],
       ['גיבוי, שחזור ובחירת פרשה', 'e2e_backup.py', ['.'], /errors set\(\)/, 3444, 60],
     ];
     const taken = await Promise.all(list.map(x => busy(x[4]))); // לפני שמשהו עולה

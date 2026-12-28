@@ -59,3 +59,16 @@ test('כל פרשה שבמאגר מופיעה ברשימה לפי סדר התו�
   assert.equal(new Set(PARSHIOT).size, 54);
   const b = new Bank({ dir: fs.mkdtempSync(path.join(os.tmpdir(), 'mi-')) }); assert.deepEqual(b.live.filter(q => q.subject === 'parasha' && !PARSHIOT.includes(q.topic)).map(q => q.topic), []);
 });
+test('perTopic: עד 100 שאלות מכל נושא במאגר האמיתי, קודם מהרמה שנבחרה', () => {
+  const { perTopic, validateQuiz } = require('../public/engine.js'), bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), all = Array.isArray(bank) ? bank : bank.questions, subjects = ['parasha', 'math', 'english', 'history'];
+  for (let grade = 1; grade <= 6; grade++) for (const n of [10, 50, 100]) {
+    const got = perTopic(all, pick(grade, subjects), n); for (const s of subjects) { const l = got.filter(q => q.subject === s); assert.equal(l.length, n); assert.deepEqual(far(l, grade), [...far(l, grade)].sort((a, b) => a - b)); }
+    assert.deepEqual(got.slice(0, 4).map(q => q.subject), subjects); assert.equal(validateQuiz({ title: 'x', questions: got }).questions.length, 4 * n);
+  }
+});
+test('ספר שלם: רק מהספר. פרשה: קודם כל שאלותיה, ואז הפרשות הקרובות באותו ספר', () => {
+  const { perTopic, BOOKS, bookOf } = require('../public/engine.js'), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8'));
+  assert.deepEqual(Object.values(BOOKS).flat(), PARSHIOT); assert.deepEqual(Object.values(BOOKS).map(l => l[0]), ['בראשית', 'שמות', 'ויקרא', 'במדבר', 'דברים']); assert.equal(bookOf('נח'), 'ספר בראשית'); assert.equal(bookOf(''), '');
+  for (const [book, l] of Object.entries(BOOKS)) { const got = perTopic(all, pick(3, ['parasha'], book), 100); assert.equal(got.length, 5 * l.length); assert.ok(got.every(q => l.includes(q.topic))); assert.deepEqual(far(got, 3), [...far(got, 3)].sort((a, b) => a - b)); assert.ok(fromBank(all, pick(3, ['parasha'], book), 10).every(q => l.includes(q.topic))); }
+  for (const t of PARSHIOT) { const got = perTopic(all, pick(2, ['parasha'], t), 20), at = got.map(q => Math.abs(PARSHIOT.indexOf(q.topic) - PARSHIOT.indexOf(t))); assert.equal(got.length, 20); assert.ok(got.slice(0, 5).every(q => q.topic === t)); assert.deepEqual(at, [...at].sort((a, b) => a - b)); assert.ok(got.every(q => bookOf(q.topic) === bookOf(t))); }
+});
