@@ -30,13 +30,13 @@ class Bank {
     for (const r of report) { const id = !r.second && !['poll', 'open', 'bluff'].includes(r.type) && r.answered && byText.get(norm(r.text)); if (!id) continue; const s = this.d.stats[id] ??= { right: 0, of: 0 }; s.right += r.right; s.of += r.answered; hit = true; }
     if (hit) this.save();
   }
-  practice({ grade, subjects, topic, count }) {
-    const pick = { grade, subjects: Array.isArray(subjects) ? subjects : [], topic }, list = fromBank(this.live, pick, Math.min(20, Math.max(1, count | 0)), false, () => crypto.randomInt(2 ** 32) / 2 ** 32);
+  practice({ grade, subjects, topic, show, count }) {
+    const pick = { grade, subjects: Array.isArray(subjects) ? subjects : [], topic, show }, list = fromBank(this.live, pick, Math.min(20, Math.max(1, count | 0)), false, () => crypto.randomInt(2 ** 32) / 2 ** 32);
     return { questions: list.map(({ text, options, correct, explain, source, subject }) => ({ text, options, correct, explain, source, subject })) };
   }
   check({ grade, subject, topic, count }) {
     if (!Number.isInteger(grade) || grade < 1 || grade > 6 || !Object.hasOwn(SUBJECTS, subject)) throw new Error('בחרו רמה ונושא');
-    if (topic && !this.seed.some(q => q.topic === topic)) throw new Error('פרשה לא מוכרת');
+    if (topic && !this.seed.some(q => q.subject === 'parasha' && q.topic === topic)) throw new Error('פרשה לא מוכרת');
     return { grade, subject, topic: subject === 'parasha' ? topic || '' : '', count: Math.min(10, Math.max(1, count | 0)) };
   }
   start(req) {

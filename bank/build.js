@@ -52,6 +52,9 @@ seed = 2767980456; // קבוע, כדי ששאלות החשבון הקיימות 
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
 read(['history', 'science', 'media']);
+for (const [grade, show, text, right, wrong, tf] of require('./shows.js').shows(fs.readFileSync(path.join(__dirname, 'shows.txt'), 'utf8'), (text, list, n) => { seed = seedOf(text); if (list.length < n) throw new Error('חסרות תשובות שגויות: ' + text); return shuffle(list).slice(0, n); })) {
+  seed = seedOf(text); if (wrong.includes(right)) throw new Error('התשובה הנכונה גם שגויה: ' + text); add(grade, 'media', show, text, right, wrong); phrased.set(text, tf);
+}
 for (const q of bank) validateQuiz({ title: 'x', questions: [q] });
 /* נוסחים שמתקבלים בסגנון "כתיבת תשובה" */
 for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').split('\n')) {
@@ -78,4 +81,5 @@ for (const q of bank) {
 }
 const texts = new Set(bank.map(q => q.grade + q.text)); if (texts.size !== bank.length) throw new Error('יש שאלה כפולה');
 fs.writeFileSync(path.join(__dirname, '../bank.json'), '[\n' + bank.map(q => JSON.stringify(q)).join(',\n') + '\n]\n');
-const n = {}; for (const q of bank) (n[q.subject] ??= [0, 0, 0, 0, 0, 0])[q.grade - 1]++; console.log(n, bank.length, 'פרשות:', new Set(bank.map(q => q.topic).filter(Boolean)).size);
+const n = {}; for (const q of bank) (n[q.subject] ??= [0, 0, 0, 0, 0, 0])[q.grade - 1]++; console.log(n, bank.length, 'פרשות:', new Set(bank.filter(q => q.subject === 'parasha').map(q => q.topic).filter(Boolean)).size);
+const per = {}; for (const q of bank) if (q.subject === 'media' && q.topic) per[q.topic] = (per[q.topic] || 0) + 1; console.log('סדרות:', per);

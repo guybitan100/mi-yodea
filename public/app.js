@@ -1,6 +1,6 @@
 'use strict';
 {
-const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz, scores, isLook, MAX_SECS, PARSHIOT, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic } = Engine, { fruit, mark, colors, extras } = Sprites;
+const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz, scores, isLook, MAX_SECS, PARSHIOT, SHOWS, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic } = Engine, { fruit, mark, colors, extras } = Sprites;
 const DEMO = !!window.DEMO_BANK, APP = !!window.APP; // APP: רץ בתוך האפליקציה לטלפון
 /* באתר ובאפליקציה המשחק רץ בדפדפן של המארח, בלי שרת. בדף הדגמה בודד משחקים רק מול המחשב */
 const P2P = DEMO && !!window.MI_SITE && !!window.RTCPeerConnection, pics = {};
@@ -167,10 +167,10 @@ function local(quiz, settings) {
 /* ---------- מצב הדף ---------- */
 let dare = null, couch = null, kept2 = null, padUrl = '', door = null, typed = null, live = [], played = null, drill = null, crowd = [0, 0], conn = null, hub = null, view = null, skew = 0, step = '', side = 'host', order = [], meta = null, password = '';
 let chosen = '', draft = null, screen = 'home', joinPin = '', look = { f: rnd(FRUITS.length), c: 0, a: 0, ...store.get('look', {}) }, lookTab = 'f', showTimes = false, nick = { trait: rnd(TRAITS.length), name: '' }, opts = { pace: 'fast', time: 0, auto: true, approve: true, names: 'list', board: false, second: true, teams: 0, shuffle: false, emotes: true, theme: 'sun', mode: 'classic', where: 'room', couchN: 2, couch: [...TEAMS], ...store.get('opts', {}) };
-let bank = DEMO ? { questions: window.DEMO_BANK, pending: [], ai: false } : null, pickq = { grade: 1, subjects: ['parasha'], topic: '', count: 10, style: 'choice', ...store.get('pick', {}) }, pollT, swapOpen = false;
+let bank = DEMO ? { questions: window.DEMO_BANK, pending: [], ai: false } : null, pickq = { grade: 1, subjects: ['parasha'], topic: '', show: '', count: 10, style: 'choice', ...store.get('pick', {}) }, pollT, swapOpen = false;
 const COUNTS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]; if (!COUNTS.includes(pickq.count)) pickq.count = COUNTS.find(n => n >= pickq.count) || 10;
 const SUBJ = { parasha: 'תורה', math: 'חשבון', english: 'אנגלית', history: 'היסטוריה', science: 'מדעים', media: 'מדיה' }, GR = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'];
-pickq.subjects = pickq.subjects.filter(x => SUBJ[x]); if (!pickq.subjects.length) pickq.subjects = ['parasha'];
+pickq.subjects = pickq.subjects.filter(x => SUBJ[x]); if (!pickq.subjects.length) pickq.subjects = ['parasha']; if (!SHOWS.includes(pickq.show)) pickq.show = '';
 /* הדמות כמספר אחד, כמו שהמנוע שומר אותה */
 const avatar = (l = look) => l.f + 100 * l.c + 10000 * l.a;
 for (const [k, n] of [['f', FRUITS.length], ['c', 8], ['a', extras.length]]) if (!Number.isInteger(look[k]) || look[k] < 0 || look[k] >= n) look[k] = 0; // ערך פגום באחסון
@@ -188,23 +188,26 @@ const styled = (q, style, i, yes = rnd(2) === 0) => {
   return q;
 };
 /* בחירת הפרשה, לפי סדר התורה. בלי מאגר (תרגול בשרת) מוצגות כל הפרשות. פרשה שלא ברשימה נוספת בסוף */
+const showPick = () => pickq.subjects.includes('media') ? `<label for="sh">סדרה או יוצר</label><select id="sh" data-pick="show"><option value="">כל המדיה</option>${SHOWS.map(t => `<option ${t === pickq.show ? 'selected' : ''}>${t}</option>`).join('')}</select>${pickq.show ? '<small class="near">מתחילים מהרמה הקרובה ביותר לרמה שבחרתם</small>' : ''}` : '';
 const topicPick = () => {
-  if (!pickq.subjects.includes('parasha')) return '';
+  if (!pickq.subjects.includes('parasha')) return showPick();
   const have = bank && new Set(bank.questions.filter(q => q.subject === 'parasha' && q.topic).map(q => q.topic)), list = have ? [...PARSHIOT.filter(t => have.has(t)), ...[...have].filter(t => !PARSHIOT.includes(t))] : PARSHIOT;
   const book = bookOf(pickq.topic), show = book ? list.filter(t => BOOKS[book].includes(t)) : list;
-  return `<label for="bk">ספר</label><select id="bk" data-pick="topic"><option value="">כל התורה</option>${Object.keys(BOOKS).map(b => `<option value="${b}" ${b === book ? 'selected' : ''}>${b}</option>`).join('')}</select><label for="tp">פרשה</label><select id="tp" data-pick="topic"><option value="${book}">${book ? 'כל ' + book : 'כל הפרשות'}</option>${show.map(t => `<option ${t === pickq.topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${pickq.topic ? '<small class="near">מתחילים מהרמה הקרובה ביותר לרמה שבחרתם</small>' : ''}`;
+  return `<label for="bk">ספר</label><select id="bk" data-pick="topic"><option value="">כל התורה</option>${Object.keys(BOOKS).map(b => `<option value="${b}" ${b === book ? 'selected' : ''}>${b}</option>`).join('')}</select><label for="tp">פרשה</label><select id="tp" data-pick="topic"><option value="${book}">${book ? 'כל ' + book : 'כל הפרשות'}</option>${show.map(t => `<option ${t === pickq.topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${pickq.topic ? '<small class="near">מתחילים מהרמה הקרובה ביותר לרמה שבחרתם</small>' : ''}` + showPick();
 };
 const topicName = t => isBook(t) ? t : 'פרשת ' + t;
+/* שם הנושא, או הפרשה, הספר או הסדרה שנבחרו בתוכו */
+const pickName = s => s === 'parasha' && pickq.topic ? topicName(pickq.topic) : s === 'media' && pickq.show ? pickq.show : SUBJ[s];
 /* כמה שאלות מכל נושא, ומה באמת יש במאגר */
 const countPick = got => {
-  const far = pickq.topic ? 0 : got.filter(q => q.grade !== pickq.grade).length, short = pickq.subjects.map(s => [s, got.filter(q => q.subject === s).length]).filter(([, n]) => n < pickq.count);
+  const far = pickq.topic ? 0 : got.filter(q => q.grade !== pickq.grade && !(pickq.show && q.subject === 'media')).length, short = pickq.subjects.map(s => [s, got.filter(q => q.subject === s).length]).filter(([, n]) => n < pickq.count);
   const one = pickq.topic && !isBook(pickq.topic), own = one ? got.filter(q => q.topic === pickq.topic).length : 0, more = one ? got.filter(q => q.subject === 'parasha').length - own : 0;
-  return `<label for="ct">כמה שאלות מכל נושא?</label><select id="ct" data-pick="count">${COUNTS.map(n => `<option ${n === pickq.count ? 'selected' : ''}>${n}</option>`).join('')}</select>${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : SUBJ[s]}: במאגר יש ${nq(n)}.</small>`).join('')}`;
+  return `<label for="ct">כמה שאלות מכל נושא?</label><select id="ct" data-pick="count">${COUNTS.map(n => `<option ${n === pickq.count ? 'selected' : ''}>${n}</option>`).join('')}</select>${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : pickName(s)}: במאגר יש ${nq(n)}.</small>`).join('')}`;
 };
 /* בנכון או לא נכון חצי מהתשובות נכונות וחצי לא, בסדר אקראי. הגרלה נפרדת לכל שאלה יצאה לפעמים "נכון" בכולן */
 const styledAll = list => { const at = list.map((_, i) => i).filter(i => styled(list[i], pickq.style, i, false).type === 'tf'), odd = rnd(2), yes = new Set(shuffle(at).slice(0, (at.length + odd) >> 1)); return list.map((q, i) => styled(q, pickq.style, i, yes.has(i))); };
 /* חידון מהמאגר לפי הבחירה */
-const fromPick = () => { const out = perTopic(bank.questions, pickq, pickq.count), names = pickq.subjects.map(s => s === 'parasha' && pickq.topic ? topicName(pickq.topic) : SUBJ[s]).join(', '); return validateQuiz({ title: `${names}, רמה ${GR[pickq.grade - 1]}'`.slice(0, 60), questions: styledAll(out) }); };
+const fromPick = () => { const out = perTopic(bank.questions, pickq, pickq.count), names = pickq.subjects.map(pickName).join(', '); return validateQuiz({ title: `${names}, רמה ${GR[pickq.grade - 1]}'`.slice(0, 60), questions: styledAll(out) }); };
 /* מעבר לנושא אחר באמצע משחק */
 const swapBox = v => { const got = perTopic(bank.questions, pickq, pickq.count), mid = !['lobby', 'ended'].includes(v.phase); return `<div class="padqr" role="dialog" aria-modal="true" aria-label="מעבר לנושא אחר"><div class="swapbox"><h2>עוברים לנושא אחר</h2><p>${mid ? 'אותם משתתפים, והניקוד נשמר.' : 'אותם משתתפים, חידון חדש.'}${['ready', 'write', 'active'].includes(v.phase) ? ' השאלה הנוכחית תתבטל.' : ''}</p>
     <div class="chips">${Object.entries(SUBJ).map(([k, n]) => `<button data-do="subj" data-v="${k}" aria-pressed="${pickq.subjects.includes(k)}">${n}</button>`).join('')}</div>
@@ -381,7 +384,7 @@ const S = {
       <section class="opt"><h2>סגנון השאלות</h2><div class="chips" style="justify-content:start">${STYLE.map(([k, n]) => `<button data-do="style" data-v="${k}" aria-pressed="${pickq.style === k}">${n}</button>`).join('')}</div>${pickq.style === 'typed' || pickq.style === 'mix' ? '<small>שאלה שאי אפשר לענות עליה בכתיבה תישאר שאלת בחירה.</small>' : ''}</section>
       <button class="go" data-do="compose" ${got.length ? '' : 'disabled'}>${got.length ? `${draft ? 'הוספה לחידון' : 'הכנת החידון'} (${nq(got.length)})` : 'אין שאלות לבחירה הזאת'}</button>
       ${wait.length ? `<section class="opt"><div class="row"><h2 class="grow">מחכות לאישור (${wait.length})</h2></div><p>ה-AI יכול לטעות. קראו כל שאלה לפני שאתם מאשרים.</p>${wait.map(q => `<div class="qcard"><small>רמה ${GR[q.grade - 1]}', ${SUBJ[q.subject]}${q.topic ? ', ' + esc(q.topic) : ''}</small><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><button class="go" data-do="yes" data-id="${q.id}">אישור</button><button data-do="no" data-id="${q.id}">דחייה</button></div></div>`).join('')}</section>` : ''}
-      <details><summary>השאלות בבחירה הזאת (${found.length})</summary>${found.map(q => `<div class="qrow"><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><small class="grow">${[q.topic && 'פרשת ' + esc(q.topic), q.rate != null && `${q.rate}% ענו נכון`, q.ai && 'נכתבה עם AI'].filter(Boolean).join(', ')}</small>${DEMO ? '' : `<button class="small link" data-do="hide" data-id="${q.id}">הסרה מהמאגר</button>`}</div></div>`).join('')}</details></div>`; },
+      <details><summary>השאלות בבחירה הזאת (${found.length})</summary>${found.map(q => `<div class="qrow"><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><small class="grow">${[q.topic && (q.subject === 'parasha' ? 'פרשת ' : '') + esc(q.topic), q.rate != null && `${q.rate}% ענו נכון`, q.ai && 'נכתבה עם AI'].filter(Boolean).join(', ')}</small>${DEMO ? '' : `<button class="small link" data-do="hide" data-id="${q.id}">הסרה מהמאגר</button>`}</div></div>`).join('')}</details></div>`; },
   paste: () => `<form class="setup" data-form="paste"><h1>ייבוא חידון</h1><p>שתי אפשרויות: חידון שהועתק מ"העתקה לשיתוף", או טבלה שהועתקה מ-Excel או מ-Google Sheets.</p><p class="note">העמודות בטבלה, לפי הסדר: <b>שאלה, תשובה נכונה, עד 3 תשובות שגויות, הסבר</b>. שורה בלי תשובות שגויות הופכת לשאלת כתיבה.</p><label for="js">הדביקו כאן</label><textarea id="js" rows="10" dir="auto" required></textarea><div class="row"><button class="go">ייבוא</button><button type="button" class="link" data-do="setup">ביטול</button></div></form>`,
   out: () => `<div class="phone"><div class="mid">${fruit(6, 'think')}<h1>יצאתם מהמשחק</h1><button data-do="home">למסך הראשי</button></div></div>`,
   gone: () => `<div class="phone"><div class="mid">${fruit(0)}<h1>החדר נסגר</h1><p>המשחק הסתיים ונמחק.</p><button data-do="home">למסך הראשי</button></div></div>`,
@@ -663,7 +666,7 @@ const DO = {
   home() { leaveAll(); go('home'); }, address() { go('address'); },
   async setup() { draft = null; if (!DEMO && !password) return go('login'); leaveAll(); if (!DEMO) live = (await call('host', { password })).rooms || []; go('setup'); },
   train() { go('train'); },
-  async drill() { const { grade, subjects, topic } = pickq, list = DEMO ? fromBank(window.DEMO_BANK, { grade, subjects, topic }, 10) : (await call('practice', { grade, subjects, topic, count: 10 })).questions; if (!list.length) throw new Error('אין שאלות לבחירה הזאת'); drill = { list: list.map(q => ({ ...q })), total: list.length, known: 0, first: 0, pick: null }; go('drill'); },
+  async drill() { const { grade, subjects, topic, show } = pickq, list = DEMO ? fromBank(window.DEMO_BANK, { grade, subjects, topic, show }, 10) : (await call('practice', { grade, subjects, topic, show, count: 10 })).questions; if (!list.length) throw new Error('אין שאלות לבחירה הזאת'); drill = { list: list.map(q => ({ ...q })), total: list.length, known: 0, first: 0, pick: null }; go('drill'); },
   try(d) { const q = drill.list[0]; drill.pick = +d.i; if (drill.pick === q.correct) { drill.known++; if (!q.again) drill.first++; buzz([30, 40, 60]); } else buzz(15); document.getElementById('say').textContent = drill.pick === q.correct ? 'נכון!' : 'התשובה הנכונה: ' + q.options[q.correct]; draw(); app.querySelector('[data-do=more]').focus(); },
   more() { const q = drill.list.shift(); if (drill.pick !== q.correct) { q.again = true; drill.list.push(q); } drill.pick = null; go('drill'); if (!drill.list.length) burst(120, .4); },
   teams(d) { opts.teams = +d.v; store.set('opts', opts); draw(); }, theme(d) { opts.theme = d.v; store.set('opts', opts); draw(); },
@@ -671,9 +674,9 @@ const DO = {
   unpad() { leaveAll(); go('home'); }, music() { music = !music; store.set('music', music); draw(); }, again() { act('again'); }, team(d) { act('team', { id: d.id }); }, accept(d) { act('accept', { text: d.text }); },
   emote(d) { act('emote', +d.i); buzz(10); }, tog(d) { const on = order.length ? order : [...view.me.answer || []], i = on.indexOf(+d.i); if (i < 0) on.push(+d.i); else on.splice(i, 1); order = on; if (!on.length) view.me.answer = null; draw(); }, sendMulti() { act('answer', order.length ? order : view.me.answer); },
   choose(d) { chosen = d.id; draw(); }, pace(d) { opts.pace = d.v; store.set('opts', opts); draw(); }, time(d) { if (d.v === 'open') { if (opts.pace !== 'open') opts.speed = opts.pace; opts.pace = 'open'; } else { opts.time = +d.v; if (opts.pace === 'open') opts.pace = opts.speed || 'calm'; } store.set('opts', opts); draw(); },
-  back() { go('edit'); }, style(d) { pickq.style = d.v; keepPick(); }, async subject(d) { pickq.subjects = [d.v]; pickq.topic = ''; store.set('pick', pickq); await DO.bank(); },
+  back() { go('edit'); }, style(d) { pickq.style = d.v; keepPick(); }, async subject(d) { pickq.subjects = [d.v]; pickq.topic = pickq.show = ''; store.set('pick', pickq); await DO.bank(); },
   kind(d) { const q = blank(); swap(q, d.v); draft = { title: '', questions: [q] }; cur = 0; stash(); go('edit'); }, async bank() { if (!DEMO) await ask('list'); go('bank'); },
-  grade(d) { pickq.grade = +d.i; keepPick(); }, subj(d) { const s = pickq.subjects, i = s.indexOf(d.v); if (i < 0) s.push(d.v); else if (s.length > 1) s.splice(i, 1); if (!s.includes('parasha')) pickq.topic = ''; keepPick(); },
+  grade(d) { pickq.grade = +d.i; keepPick(); }, subj(d) { const s = pickq.subjects, i = s.indexOf(d.v); if (i < 0) s.push(d.v); else if (s.length > 1) s.splice(i, 1); if (!s.includes('parasha')) pickq.topic = ''; if (!s.includes('media')) pickq.show = ''; keepPick(); },
   async compose() {
     const quiz = fromPick();
     if (draft) { draft.questions = [...draft.questions.filter(q => q.text.trim() || q.image), ...quiz.questions.map(padded)].slice(0, MAX_QUESTIONS); cur = draft.questions.length - 1; stash(); go('edit'); return toast('השאלות נוספו לחידון'); }

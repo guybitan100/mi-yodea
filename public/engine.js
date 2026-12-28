@@ -34,26 +34,29 @@
   /* חמישה חומשים. בחירה של ספר שלם נשמרת כמו פרשה, עם המילה "ספר" לפני השם, כי לכל ספר יש גם פרשה באותו שם */
   const BOOKS = {}; [['בראשית', 0, 12], ['שמות', 12, 23], ['ויקרא', 23, 33], ['במדבר', 33, 43], ['דברים', 43, 54]].forEach(([n, a, b]) => { BOOKS['ספר ' + n] = PARSHIOT.slice(a, b); });
   const isBook = t => Object.hasOwn(BOOKS, t), bookOf = t => isBook(t) ? t : Object.keys(BOOKS).find(b => BOOKS[b].includes(t)) || '', inTopic = (t, topic) => isBook(topic) ? BOOKS[topic].includes(t) : t === topic;
-  /* בחירת שאלות מהמאגר. בלי פרשה: רק הכיתה שנבחרה. כשנבחרה פרשה, כל שאלותיה מתאימות, מכל הכיתות */
-  const inPick = (q, { grade, subjects, topic }) => subjects.includes(q.subject) && (topic && q.subject === 'parasha' ? inTopic(q.topic, topic) : q.grade === grade);
+  /* הסדרות והיוצרים שאפשר לבחור במדיה. הסדרה של שאלה שמורה ב-topic שלה */
+  const SHOWS = ['שקשוקה', 'כראמל', 'ילדי בית העץ', 'לבד בבית', 'קופה ראשית', 'שכונת חיים', 'כן, הסגנית', 'משפחת טרסוב', 'משפחת ליופריו', 'דילן דרור', 'סולטיז', 'דוד חיים', 'יובל המבולבל'];
+  /* בחירת שאלות מהמאגר. בלי פרשה: רק הכיתה שנבחרה. כשנבחרה פרשה או סדרה, כל שאלותיה מתאימות, מכל הכיתות */
+  const inPick = (q, { grade, subjects, topic, show }) => subjects.includes(q.subject) && (topic && q.subject === 'parasha' ? inTopic(q.topic, topic) : show && q.subject === 'media' ? q.topic === show : q.grade === grade);
   /* מהכיתה הקרובה לרחוקה, ואקראי בתוך אותו מרחק. בלי rand הסדר בתוך אותו מרחק נשאר כמו שהוא */
   const nearest = (list, grade, rand) => {
     const l = [...list]; if (rand) for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
     return l.sort((a, b) => Math.abs(a.grade - grade) - Math.abs(b.grade - grade));
   };
-  /* even: מחלקים שווה בין הנושאים. כשנבחרה פרשה מחלקים כך תמיד, כדי ששאלות מכיתות אחרות לא יידחקו על ידי שאר הנושאים */
+  /* even: מחלקים שווה בין הנושאים. כשנבחרה פרשה או סדרה מחלקים כך תמיד, כדי ששאלות מכיתות אחרות לא יידחקו על ידי שאר הנושאים */
   const fromBank = (list, pick, count, even, rand = Math.random) => {
     const fits = list.filter(q => inPick(q, pick));
-    if (!even && !(pick.topic && pick.subjects.includes('parasha'))) return nearest(fits, pick.grade, rand).slice(0, count);
+    if (!even && !(pick.topic && pick.subjects.includes('parasha')) && !(pick.show && pick.subjects.includes('media'))) return nearest(fits, pick.grade, rand).slice(0, count);
     const piles = [...new Set(pick.subjects)].map(s => nearest(fits.filter(q => q.subject === s), pick.grade, rand)), out = [];
     while (out.length < count && piles.some(p => p.length)) for (const p of piles) if (p.length && out.length < count) out.push(p.shift());
     return out;
   };
 
-  /* count שאלות מכל נושא: קודם הרמה שנבחרה, וכשהיא נגמרת הרמות הקרובות. ספר שנבחר נשאר רק הוא, ופרשה מושלמת מהפרשות הקרובות באותו ספר. הנושאים מתחלפים לפי התור */
+  /* count שאלות מכל נושא: קודם הרמה שנבחרה, וכשהיא נגמרת הרמות הקרובות. ספר שנבחר נשאר רק הוא, פרשה מושלמת מהפרשות הקרובות באותו ספר, וסדרה שנבחרה נשארת רק היא. הנושאים מתחלפים לפי התור */
   const perTopic = (list, pick, count, rand = Math.random) => {
     const book = pick.topic && bookOf(pick.topic), at = PARSHIOT.indexOf(pick.topic), off = q => Math.abs(PARSHIOT.indexOf(q.topic) - at);
     const pile = s => {
+      if (s === 'media' && pick.show) return nearest(list.filter(q => q.subject === s && q.topic === pick.show), pick.grade, rand);
       if (s !== 'parasha' || !pick.topic) return nearest(list.filter(q => q.subject === s), pick.grade, rand);
       const l = nearest(list.filter(q => q.subject === s && (q.topic === pick.topic || book && inTopic(q.topic, book))), pick.grade, rand); return isBook(pick.topic) || !book ? l : l.sort((a, b) => off(a) - off(b));
     };
@@ -575,5 +578,5 @@
       return r;
     }
   }
-  return { PARSHIOT, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { PARSHIOT, SHOWS, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });
