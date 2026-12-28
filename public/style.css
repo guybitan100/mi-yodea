@@ -326,3 +326,18 @@ select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;backgroun
 .live .grow{min-width:0;overflow-wrap:anywhere}.live button{white-space:nowrap}@media(max-width:480px){.live .grow{flex:1 0 100%}.live button{flex:1 1 auto;padding-inline:12px}}
 /* חמישה נושאים במסך צר: שלושה ומתחתיהם שניים, בלי משבצת ריקה */
 @media(max-width:760px){.subs{grid-template-columns:repeat(6,minmax(0,1fr))}.subs button{grid-column:span 2}.subs button:nth-last-child(-n+2){grid-column:span 3}}
+/* הצללה לקפסולות וללוחות התשובות, כמו בכפתורים הכהים. בלחיצה הכפתור יורד אל הצל */
+.chips button,.seg button,.tabs button,.kinds button{box-shadow:0 3px 0 #2a142033}.chips,.levels{row-gap:11px}
+button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0 0 0 4px var(--ink),0 8px 0 #2a142040}.show .tile.on{box-shadow:0 0 0 4px var(--ink)}.tile.dim,button.tile:disabled{box-shadow:none}
+:is(.chips,.seg,.tabs,.kinds) button:not(:disabled):active,button.tile:not(:disabled):active{transform:translateY(3px);box-shadow:0 0 0 #0000}
+:where(.setup) button:not(.link,.go,.tile){box-shadow:0 3px 0 #2a142033}
+/* נכון או לא נכון: התשובה שנחשפה והתשובה האמיתית בגדול */
+.yesno .tile.on>span:not(.n){font-size:clamp(26px,4.4vw,60px);line-height:1.1}
+.fact{font-size:clamp(20px,2.6vw,36px);font-weight:600;line-height:1.25;margin-bottom:6px;overflow-wrap:anywhere}.fact b{font-size:1.25em;font-weight:800}
+/* פס הכלים של המארח, גדול ב-20% */
+.halt{text-align:center}.halt:empty{display:none}
+.bar.host{gap:10px 12px;padding:12px clamp(16px,3vw,40px);font-size:20px}.bar.host .pinlet{font-size:24px}.bar.host button{min-height:53px;padding:7px 17px;font-size:18px;border-radius:16px}.bar.host button.go{min-height:58px;padding:9px 26px;font-size:24px}
+/* כשאין מקום לשורה אחת: הקוד ומספר השאלה למעלה, וכל הכפתורים מתחתיהם לכל הרוחב */
+@media(max-width:1239px){.bar.host .grow{flex:1 0 60%}.bar.host button{flex:1 1 auto;white-space:nowrap}}
+@media(max-width:1479px){.bar.host:has([data-do=pad],[data-do=approveAll]) .grow{flex:1 0 60%}.bar.host:has([data-do=pad],[data-do=approveAll]) button{flex:1 1 auto;white-space:nowrap}}
+@media(max-width:760px){.bar.host{gap:8px;padding:10px 12px}.bar.host button{padding-inline:10px}.bar.host button.go{flex:1 1 100%}}

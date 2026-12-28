@@ -27,7 +27,7 @@ async def main():
     # שאלה 1: ממציאים
     await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000)
     await ks[0].fill('#ta','לימה');await ks[0].click('form .go');await ks[0].wait_for_selector('#toast:has-text("האמיתית")')
-    for k,t in zip(ks,['קוסקו','בוגוטה','סנטיאגו']):await k.fill('#ta',t);await k.click('form .go');await k.wait_for_selector('text=נשמר.')
+    for k,t in zip(ks,['קוסקו','בוגוטה','סנטיאגו']):await k.fill('#ta',t);await k.click('form .go');await k.wait_for_selector('.tile' if k is ks[-1] else 'text=נשמר.')
     await ks[0].wait_for_selector('.tile',timeout=9000);await asyncio.sleep(.4)
     for x in (H,*ks):assert 'המציאו:' not in await x.inner_text('#app')
     assert await ks[0].is_disabled('.tile:has-text("קוסקו")');await H.screenshot(path='/tmp/w_pick.png');await ks[0].screenshot(path='/tmp/w_kpick.png')
@@ -35,12 +35,12 @@ async def main():
     await H.wait_for_selector('.tile .n',timeout=9000);await asyncio.sleep(.9);await H.screenshot(path='/tmp/w_reveal.png');await ks[0].screenshot(path='/tmp/w_kreveal.png')
     assert '2000' in await ks[0].inner_text('.score') and 'המציאו: רימון' in await H.inner_text('#app');print('bluff ok')
     # שאלה 2: בלי המצאות, ורענון של המארח
-    await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000);await H.reload();await H.wait_for_selector('text=כמה רגליים');await ks[0].wait_for_selector('.three',timeout=20000);await ks[0].wait_for_selector('#ta',timeout=20000)
-    await ks[0].fill('#ta','6');await ks[0].click('form .go');await ks[0].wait_for_selector('text=נשמר.');await H.click('[data-do=next]');await ks[1].wait_for_selector('.tile',timeout=9000);assert await ks[1].locator('.tile').count()>=4
-    await ks[1].click('.tile:has-text("8")');await H.click('[data-do=next]');await H.wait_for_selector('.tile .n');print('reload in writing ok')
+    await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000);await asyncio.sleep(1);await H.reload();await H.wait_for_selector('text=כמה רגליים');await ks[0].wait_for_selector('.three',timeout=20000);await ks[0].wait_for_selector('#ta',timeout=20000)
+    await ks[0].fill('#ta','6');await ks[0].click('form .go');await ks[0].wait_for_selector('text=נשמר.');await asyncio.sleep(.8);await H.click('[data-do=next]');await ks[1].wait_for_selector('.tile',timeout=9000);assert await ks[1].locator('.tile').count()>=4
+    await ks[1].click('.tile:has-text("8")');await asyncio.sleep(.8);await H.click('[data-do=next]');await H.wait_for_selector('.tile .n');print('reload in writing ok')
     # שאלה 3: פתוחה, הצבעה והסרה
     await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000)
-    for k,t in zip(ks,['שמנת','<img src=x onerror=alert(1)>','לא יפה']):await k.fill('#ta',t);await k.click('form .go');await k.wait_for_selector('text=נשמר.')
+    for k,t in zip(ks,['שמנת','<img src=x onerror=alert(1)>','לא יפה']):await k.fill('#ta',t);await k.click('form .go');await k.wait_for_selector('.tile' if k is ks[-1] else 'text=נשמר.')
     await H.wait_for_selector('.tile .drop',timeout=9000);await H.click('.tile:has-text("לא יפה") .drop');await asyncio.sleep(.4)
     for x in (H,*ks):assert 'לא יפה' not in await x.inner_text('#app');assert not await x.query_selector('.tile img')
     await H.screenshot(path='/tmp/w_vote.png');await ks[1].click('.tile:has-text("שמנת")');await ks[2].click('.tile:has-text("שמנת")');await ks[0].click('.tile:has-text("onerror")');await H.wait_for_selector('.tile .n',timeout=9000);await asyncio.sleep(.6);await ks[0].screenshot(path='/tmp/w_kvote.png');assert '2 קולות' in await ks[0].inner_text('#app');print('open ok')
@@ -88,7 +88,7 @@ async def main():
     await H.click('[data-do=next]');await H.wait_for_selector('.ring',timeout=9000);await asyncio.sleep(1.2);await H.click('[data-do=pause]');await T.wait_for_selector('text=המארח עצר את השעון');a=await H.inner_text('.ring b');assert a==await T.inner_text('[data-secs]') and int(a) in (7,8,9),a
     await asyncio.sleep(2.5);assert await H.inner_text('.ring b')==a;await T.click('.tile >> nth=0');await T.wait_for_selector('#toast:has-text("השעון עצור")');await H.screenshot(path='/tmp/w_held.png');await H.click('[data-do=plus]');await asyncio.sleep(.5);assert await H.evaluate('document.activeElement===document.body');assert int(await H.inner_text('.ring b'))==int(a)+10
     await H.click('[data-do=pause]');await H.wait_for_function("document.body.classList.contains('lasts')",timeout=30000);await H.wait_for_function("document.querySelector('.ring b')?.textContent==='2'");await H.screenshot(path='/tmp/w_last.png');await T.screenshot(path='/tmp/w_klast.png');await H.wait_for_selector('.tile .n',timeout=9000);assert not await H.evaluate("document.body.classList.contains('lasts')")
-    await H.click('[data-do=next]');await H.click('[data-do=next]') if await H.query_selector('.board') else None;await H.wait_for_selector('.ring',timeout=9000);assert int(await H.inner_text('.ring b')) in (24,25);await H.click('[data-do=next]');await H.click('[data-do=next]');await H.wait_for_selector('.ring',timeout=9000);assert (await H.inner_text('.ring b')) in ('5:00','4:59');await wide(H);await wide(T)
+    await H.click('[data-do=next]');await H.click('[data-do=next]') if await H.query_selector('.board') else None;await H.wait_for_selector('.ring',timeout=9000);assert int(await H.inner_text('.ring b')) in (24,25);await asyncio.sleep(.8);await H.click('[data-do=next]');await H.click('[data-do=next]');await H.wait_for_selector('.ring',timeout=9000);assert (await H.inner_text('.ring b')) in ('5:00','4:59');await wide(H);await wide(T)
     await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await T.close()
     # מסך אחד על זמן: כשנגמר הזמן התור עובר
     await H.click('.quiz:has-text("שעון") button >> nth=0');await H.fill('#tset0','5');await H.click('[data-do=where][data-v=couch]');await H.click('[data-do=couchN][data-v="2"]');await H.click('[data-do=open]');await H.click('.grid button >> nth=0');await H.wait_for_selector('.ring');await H.wait_for_selector('text=על חצי ניקוד',timeout=9000);await H.click('[data-do=pause]');a=await H.inner_text('.ring b');await asyncio.sleep(1.5);assert a==await H.inner_text('.ring b');await H.click('[data-do=couchMore]');await H.click('[data-do=pause]');await H.click('.tile:has-text("כן")');await H.wait_for_selector('text=קיבלו 500');await H.click('[data-do=couchEnd]');await H.click('[data-do=couchDrop]')

@@ -102,9 +102,9 @@ async def main():
       await H.click('[data-do=drill]');await H.wait_for_selector('.tile');assert int((await H.inner_text('header.top')).split('נשארו')[1].split()[0])>1
       # תרגול לבד באתר עם סדרה אחת
       media={q['text']:q['topic'] for q in json.load(open(ROOT+'/bank.json',encoding='utf8')) if q['subject']=='media'}
-      await H.reload();await H.click('[data-do=train]');await H.click('[data-do=subj][data-v=media]');await H.click('[data-do=subj][data-v=parasha]');await H.select_option('#sh','יובל המבולבל');await H.click('[data-do=drill]')
+      await H.reload();await H.click('[data-do=train]');await H.click('[data-do=subj][data-v=media]');await H.click('[data-do=subj][data-v=parasha]');await H.select_option('#sh','סולטיז');await H.click('[data-do=drill]')
       for _ in range(3):
-        await H.wait_for_selector('.tile');t=(await H.inner_text('.ask')).strip();assert media.get(t)=='יובל המבולבל',t;await H.click('.tile >> nth=0');await H.click('[data-do=more]')
+        await H.wait_for_selector('.tile');t=(await H.inner_text('.ask')).strip();assert media.get(t)=='סולטיז',t;await H.click('.tile >> nth=0');await H.click('[data-do=more]')
       print('site show ok')
       # סדרה שמורה שאינה מוכרת מתאפסת
       await H.evaluate('localStorage["mi:pick"]=JSON.stringify({grade:1,subjects:["media"],topic:"",show:"אין כזאת",count:10,style:"choice"})');await H.reload();await H.click('[data-do=train]');await H.wait_for_selector('#sh');assert await H.input_value('#sh')==''

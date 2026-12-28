@@ -3,7 +3,9 @@
   if (typeof module === 'object' && module.exports) module.exports = make();
   else root.Engine = make();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const READY_MS = 3500, GRACE_MS = 700, SETTLE_MS = 3000, MAX_PLAYERS = 150, POINTS = 1000, SECOND_POINTS = 500, MAX_IMAGE = 160000;
+  const READY_MS = 3500, GRACE_MS = 700, SETTLE_MS = 3000, DOUBLE_MS = 700, MAX_PLAYERS = 150, POINTS = 1000, SECOND_POINTS = 500, MAX_IMAGE = 160000;
+  /* כמה זמן השאלה מוצגת לפני שהשעון מתחיל לרדת: לפי אורך השאלה והתשובות, בין 2 ל-6 שניות */
+  const leadMs = (text, options = []) => Math.min(6000, Math.max(2000, Math.round((1000 + 40 * [text, ...options].join('').length) / 500) * 500));
   const PACES = ['calm', 'fast', 'open']; // רגוע: כל תשובה נכונה שווה אותו דבר. מהיר: גם הזמן נחשב. פתוח: בלי שעון
   const FRUITS = ['רימון', 'תמר', 'זית', 'ענב', 'אתרוג', 'תפוח', 'אגוז', 'שקד', 'אריה', 'דוב', 'שועל', 'ארנב', 'חתול', 'ינשוף', 'פינגווין', 'רובוט'];
   /* דמות היא מספר אחד: סוג + 100 × צבע + 10000 × תוספת */
@@ -35,7 +37,7 @@
   const BOOKS = {}; [['בראשית', 0, 12], ['שמות', 12, 23], ['ויקרא', 23, 33], ['במדבר', 33, 43], ['דברים', 43, 54]].forEach(([n, a, b]) => { BOOKS['ספר ' + n] = PARSHIOT.slice(a, b); });
   const isBook = t => Object.hasOwn(BOOKS, t), bookOf = t => isBook(t) ? t : Object.keys(BOOKS).find(b => BOOKS[b].includes(t)) || '', inTopic = (t, topic) => isBook(topic) ? BOOKS[topic].includes(t) : t === topic;
   /* הסדרות והיוצרים שאפשר לבחור במדיה. הסדרה של שאלה שמורה ב-topic שלה */
-  const SHOWS = ['שקשוקה', 'כראמל', 'ילדי בית העץ', 'לבד בבית', 'קופה ראשית', 'שכונת חיים', 'כן, הסגנית', 'משפחת טרסוב', 'משפחת ליופריו', 'דילן דרור', 'סולטיז', 'דוד חיים', 'יובל המבולבל'];
+  const SHOWS = ['שקשוקה', 'כראמל', 'לבד בבית', 'קופה ראשית', 'שכונת חיים', 'כן, הסגנית', 'משפחת טרסוב', 'משפחת ליופריו', 'דילן דרור', 'סולטיז', 'דוד חיים'];
   /* במדיה אין משמעות לרמה: מי שמכיר את הסדרה יודע. לכן שאלות מדיה נבחרות מכל הרמות יחד */
   const leveled = s => s !== 'media';
   /* בחירת שאלות מהמאגר. בלי פרשה: רק הכיתה שנבחרה. כשנבחרה פרשה, כל שאלותיה מתאימות, מכל הכיתות. במדיה רק הסדרה קובעת */
@@ -148,7 +150,7 @@
       this.onChange = opts.onChange || (() => {});
       this.players = new Map(); this.seq = 0;
       this.phase = 'lobby'; this.index = -1; this.locked = false; this.over = false; this.report = [];
-      this.startsAt = this.endsAt = 0; this.picks = null; this.span = 0; this.paused = null; this.cancel = null; this.autoAt = 0; this.holding = this.froze = false;
+      this.startsAt = this.endsAt = 0; this.picks = null; this.span = 0; this.lead = 0; this.paused = null; this.cancel = null; this.autoAt = 0; this.holding = this.froze = false;
       this.touched = this.now(); this.onEmote = opts.onEmote || (() => {}); this.deal();
     }
     mix(list) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; }
@@ -223,7 +225,7 @@
       const p = this.players.get(id);
       if (!p || p.connected === on) return;
       p.connected = on; this.changed(id);
-      if (!on) this.maybeClose();
+      if (!on) { p.lost = this.index; this.maybeClose(); }
     }
 
     leave(id) { const p = this.players.get(id); if (p) { p.status = 'out'; this.changed(); this.maybeClose(); } }
@@ -253,7 +255,7 @@
     }
     /* from מונע דילוג כפול כשלוחצים פעמיים מהר */
     next(from) {
-      if (from && from !== this.phase + this.index) return;
+      if (from && (from !== this.phase + this.index || ['write', 'active'].includes(this.phase) && this.now() - this.startsAt + this.lead < DOUBLE_MS)) return; // לחיצה כפולה לא סוגרת שאלה שרק נפתחה
       if (this.phase === 'reveal') this.openChests();
       if (this.phase === 'lobby') {
         if (!this.active().length) fail('empty', 'צריך לפחות משתתף אחד מאושר');
@@ -277,7 +279,8 @@
       return this.report.filter(r => !r.second && !twice.has(r.q)).map(r => ({ i: r.q, rate: r.of ? r.right / r.of : 1, type: r.type }))
         .filter(r => scores(r) && r.rate < 0.7).sort((a, b) => a.rate - b.rate).slice(0, 3).map(r => r.i);
     }
-    openQuestion() {
+    /* השאלה, התשובות והשעון מופיעים יחד. wait: אחרי רענון או הפעלה מחדש, רגע קצר שבו הטלפונים מתחברים שוב */
+    openQuestion(wait) {
       this.index++; this.phase = 'ready'; this.picks = null; this.paused = null; this.froze = false;
       for (const p of this.players.values()) { p.answer = null; p.lie = null; p.last = null; p.sure = 0; p.chest = null; }
       this.shown = this.q.options.map((_, i) => i);
@@ -288,6 +291,7 @@
           if (this.shown.length > 2 && this.shown.every((v, i) => v === i)) this.shown.push(this.shown.shift());
         } while (this.shown.length > 2 && this.shown.every((v, i) => v === i)); // בשני פריטים מותר גם הסדר המקורי, אחרת הוא תמיד הפוך
       }
+      if (!wait) return this.openAnswers();
       this.endsAt = this.now() + READY_MS;
       this.after(READY_MS, () => this.openAnswers()); this.changed();
     }
@@ -316,11 +320,11 @@
       if (this.paused !== null) { this.paused += MORE_MS; return; }
       this.endsAt = Math.max(this.endsAt, this.now()) + MORE_MS; this.after(this.endsAt - this.now() + GRACE_MS, this.onEnd);
     }
-    /* פותח שלב עם שעון, או בלי שעון כשהמארח סוגר בעצמו */
+    /* פותח שלב עם שעון, או בלי שעון כשהמארח סוגר בעצמו. השעון מתחיל לרדת אחרי זמן קריאה, ותשובה לפני כן נחשבת מיידית */
     begin(phase, secs, done) {
-      this.phase = phase; this.startsAt = this.now(); this.settling = false; this.froze = false; this.span = secs * 1000; this.paused = null; this.extended = false; this.onEnd = done;
+      this.phase = phase; this.lead = leadMs(this.picks ? '' : this.q.text, phase === 'write' ? [] : this.picks ? this.picks.map(x => x.text) : this.q.type === 'typed' ? [] : this.q.options); this.startsAt = this.now() + this.lead; this.settling = false; this.froze = false; this.span = secs * 1000; this.paused = null; this.extended = false; this.onEnd = done;
       if (this.settings.pace === 'open') { this.endsAt = 0; this.stop(); }
-      else { this.endsAt = this.startsAt + this.span; this.after(this.span + GRACE_MS, done); }
+      else { this.endsAt = this.startsAt + this.span; this.after(this.lead + this.span + GRACE_MS, done); }
       this.changed();
     }
     /* שאלות שמתחילות בכתיבה: שאלה פתוחה, או תשובה מומצאת במצב "ממציאים תשובה" */
@@ -374,7 +378,7 @@
       if (this.picks) {
         const x = Number.isInteger(value) ? this.picks[value] : null; if (!x || x.off) fail('bad_answer', 'תשובה לא תקינה');
         if (x.by.includes(id)) fail('own', 'אי אפשר לבחור במה שכתבתם');
-        p.answer = value; p.took = this.now() - this.startsAt; this.changed(id); return this.maybeClose();
+        p.answer = value; p.took = Math.max(0, this.now() - this.startsAt); this.changed(id); return this.maybeClose();
       }
       if (q.type === 'open') fail('closed', 'אין עכשיו הצבעה');
       if (q.type === 'pin') {
@@ -397,7 +401,7 @@
         if (!Number.isInteger(value) || value < 0 || value >= n) fail('bad_answer', 'תשובה לא תקינה');
         p.answer = this.shown[value];
       }
-      p.took = this.now() - this.startsAt;
+      p.took = Math.max(0, this.now() - this.startsAt);
       this.changed(id); this.maybeClose();
     }
     /* כמה בטוחים בתשובה. אפשר לשנות עד שהשאלה נסגרת */
@@ -422,14 +426,14 @@
       const won = new Set(this.report.filter(r => scores(r) && r.of && r.right * 2 >= r.of).map(r => r.q)), all = [...new Set(this.queue)].filter(i => scores(this.quiz.questions[i])).length; // רק מה שנשאלה או תישאל, גם אחרי מעבר נושא
       return { stars: won.size, all, target: Math.ceil(all * .7) };
     }
-    /* כשכולם ענו נשארות 3 שניות לשנות דעה, ואז התשובה נחשפת */
+    /* כשכולם ענו השעון נעצר והתשובה נחשפת מיד. 3 שניות נשארות רק כשמישהו התנתק בשאלה הזאת ואולי יחזור, כדי לבחור כמה בטוחים, או כדי לדייק סימון על תמונה (עם החצים כל תזוזה היא תשובה) */
     maybeClose() {
-      const write = this.phase === 'write';
-      if (!write && this.phase !== 'active' || this.settling || this.extended || this.paused !== null || this.settings.pace === 'open') return;
-      if (this.allDone()) {
-        this.settling = true;
-        if (this.endsAt - this.now() > SETTLE_MS) { this.endsAt = this.now() + SETTLE_MS; this.after(SETTLE_MS + GRACE_MS, () => write ? this.openPicks() : this.reveal()); this.changed(); }
-      }
+      const write = this.phase === 'write', end = () => write ? this.openPicks() : this.reveal();
+      if (!write && this.phase !== 'active' || this.extended || this.paused !== null || this.settings.pace === 'open' || !this.allDone()) return;
+      const gone = this.active().some(p => !p.connected && p.lost === this.index && (write ? p.lie : p.answer) === null);
+      if (!gone && (write || this.q.type !== 'pin' && !(this.settings.mode === 'sure' && scores(this.q)))) return end();
+      if (this.settling) return; this.settling = true;
+      if (this.endsAt - this.now() > SETTLE_MS) { this.endsAt = this.now() + SETTLE_MS; this.after(SETTLE_MS + GRACE_MS, end); this.changed(); }
     }
     /* חשיפה אחרי בחירה בין תשובות שנכתבו. מי שהצליח לבלבל מקבל חצי ניקוד על כל מי שבחר בתשובה שלו, ובשאלה פתוחה הניקוד הוא לפי חלק הקולות */
     revealPicks() {
@@ -576,9 +580,9 @@
     static load(s, opts) {
       const r = new Room({ ...opts, ...s.settings, quiz: s.quiz, pin: s.pin, max_questions: Infinity }), { quiz, settings, players, ...rest } = s; Object.assign(r, rest);
       r.players = new Map(players.map(p => [p.id, { ...p, missed: new Set(p.missed), connected: false, emoted: 0 }]));
-      if (['ready', 'write', 'active'].includes(r.phase)) { r.index--; r.openQuestion(); } else r.linger();
+      if (['ready', 'write', 'active'].includes(r.phase)) { r.index--; r.openQuestion(true); for (const p of r.players.values()) p.lost = r.index; } else r.linger();
       return r;
     }
   }
-  return { PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, leadMs, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

@@ -2,8 +2,8 @@
 import os,sys,json,asyncio,subprocess,tempfile
 from playwright.async_api import async_playwright as P
 ROOT=os.path.abspath(sys.argv[1]); B='http://localhost:3337'
-# בכל פריים: הניקוד שמוצג, והשקיפות של השאלה
-WATCH='''()=>{window.__s=[];window.__o=[];const f=()=>{const s=document.querySelector('.score'),a=document.querySelector('.ask');if(s)__s.push(+s.textContent);if(a&&document.querySelector('.tile'))__o.push(+getComputedStyle(a).opacity);requestAnimationFrame(f)};f()}'''
+# בכל פריים: הניקוד שמוצג, והשקיפות של השאלה. שאלה חדשה נכנסת בהדרגה פעם אחת, ואסור לה להיעלם אחר כך
+WATCH='''()=>{window.__s=[];window.__o=[];const f=()=>{const s=document.querySelector('.score'),a=document.querySelector('.ask');if(s)__s.push(+s.textContent);if(a&&document.querySelector('.tile'))__o.push([a.textContent,+getComputedStyle(a).opacity]);requestAnimationFrame(f)};f()}'''
 BANK=json.load(open(ROOT+'/bank.json',encoding='utf8'))
 # השאלה שייכת לסדרה, גם כשהיא מוצגת כנכון או לא נכון
 def of_show(text,show): return any(q['topic']==show and (text.strip()==q['text'] or text.strip() in [q['tf'].replace('{}',o) for o in q['options']]) for q in BANK if q['subject']=='media')
@@ -23,7 +23,7 @@ async def main():
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and errs.append(m.text));return x
     H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי')
     # סדרה אחת במדיה: הרשימה, הכמות שיש, וההחלפה לנושא אחר מאפסת אותה
-    await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.locator('#sh option').count()==14 and await H.input_value('#sh')=='' and not await H.query_selector('[data-do=grade]')
+    await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.locator('#sh option').count()==12 and await H.input_value('#sh')=='' and not await H.query_selector('[data-do=grade]')
     await H.click('[data-do=subj][data-v=math]'); await H.wait_for_selector('[data-do=grade]'); assert 'הרמה לא משפיעה על שאלות המדיה' in await H.inner_text('#app'); await H.click('[data-do=subj][data-v=math]'); await H.wait_for_selector('[data-do=grade]',state='detached')
     # שאלות שמחכות לאישור: רמה מוצגת רק בנושא שיש בו רמות. והתווית לפי מספר הנושאים
     assert await H.locator('.qcard:has-text("שאלת מדיה שמחכה") > small').inner_text()=='מדיה' and "רמה ג', חשבון" in await H.locator('.qcard:has-text("שאלת חשבון שמחכה") > small').inner_text(); assert await H.inner_text('label[for=ct]')=='כמה שאלות?'
@@ -65,6 +65,8 @@ async def main():
       await ks[0].wait_for_selector('.tile',timeout=9000); q=await ks[0].inner_text('.ask')
       await ks[0].click('.tile >> nth=0'); await ks[1].click('.tile >> nth=1'); await H.wait_for_selector('.bar .go:text-is("הבא")',timeout=15000); await asyncio.sleep(1); return q
     q=await play(); assert 'התשובה:' not in q and 'האם' in q,q
+    # בחשיפה של נכון או לא נכון התשובה גדולה מהשנייה, וכשהמשפט לא נכון גם התשובה האמיתית בשורה גדולה משלה
+    big=await H.evaluate('''()=>{const f=e=>e&&parseFloat(getComputedStyle(e).fontSize);return [f(document.querySelector('.tile.on span')),f(document.querySelector('.tile.dim span')),f(document.querySelector('.fact b')),document.querySelector('.tile.on').innerText.includes('לא נכון')]}'''); assert big[0]>1.5*big[1] and bool(big[2])==big[3] and (not big[2] or big[2]>=30),big
     tall=await ks[0].evaluate("()=>getComputedStyle(document.querySelector('.ask')||document.body).whiteSpace")
     await H.click('[data-do=next]'); await play(); before=[await k.inner_text('.score') for k in ks]
     await H.click('[data-do=next]'); await ks[0].wait_for_selector('.tile',timeout=9000); await ks[0].screenshot(path='/tmp/w_line.png')
@@ -75,14 +77,14 @@ async def main():
     after=[await k.inner_text('.score') for k in ks]; assert all(int(a)>=int(x) for a,x in zip(after,before)),(before,after)
     for k in ks:
       s=await k.evaluate('__s'); drops=[(x,y) for x,y in zip(s,s[1:]) if y<x]; assert not drops,('הניקוד ירד על המסך',drops[:5])
-      o=await k.evaluate('__o'); assert o and min(o)==1,('השאלה נעלמה כשהתשובות נפתחו',min(o))
+      o=await k.evaluate('__o'); drops=[(x,y) for x,y in zip(o,o[1:]) if x[0]==y[0] and y[1]<x[1]]; assert o and max(v for _,v in o)==1 and not drops,('השאלה הבהבה',drops[:5])
     # אחרי רענון של המארח אין סיסמה, ועדיין אפשר לעבור נושא
     await H.reload(); await H.click('[data-do=swapOn]'); await H.click('[data-do=swapGo]'); await H.wait_for_selector('text=שאלה 4 מתוך 13')
     await H.click('[data-do=end]'); await H.click('[data-do=end]'); await H.wait_for_selector('text=משחק נוסף'); await H.click('[data-do=swapOn]'); await H.click('[data-do=swapGo]'); await H.wait_for_selector('text=2 במשחק')
-    # כשהבחירה פתוחה המשחק לא ממשיך לבד מתחתיה, גם אם נפתחה בספירה 3-2-1. ורענון בזמן שהיא פתוחה לא מכבה את ההמשך האוטומטי
+    # כשהבחירה פתוחה המשחק לא ממשיך לבד מתחתיה, גם אם נפתחה מיד בתחילת השאלה. ורענון בזמן שהיא פתוחה לא מכבה את ההמשך האוטומטי
     VIEW='''async()=>{const s=JSON.parse(localStorage['mi:seat']),r=(await fetch(`/api/rooms/${s.pin}/events?t=${s.token}`)).body.getReader();let t='',m;while(!(m=/data: (\\{.*\\})\\n\\n/.exec(t)))t+=new TextDecoder().decode((await r.read()).value);r.cancel();return JSON.parse(m[1])}'''
     bugs=[]; await H.click('[data-do=next]'); await H.click('[data-do=swapOn]'); await H.wait_for_selector('.swapbox'); await asyncio.sleep(4.5); v=await H.evaluate(VIEW)
-    if v['phase']!='ready' or not v['holding']: bugs.append('הבחירה פתוחה, והמשחק ממשיך מתחתיה')
+    if v['phase']!='active' or v['paused'] is None or not v['holding']: bugs.append('הבחירה פתוחה, והמשחק ממשיך מתחתיה')
     await H.click('[data-do=swapOff]'); await ks[0].wait_for_selector('.tile',timeout=9000); v=await H.evaluate(VIEW); assert v['phase']=='active' and v['paused'] is None,v
     await H.evaluate("()=>{const b=document.querySelector('[data-do=swapOn]');b.click();b.click()}"); await H.wait_for_selector('.swapbox'); await asyncio.sleep(.7); v=await H.evaluate(VIEW)
     if v['paused'] is None: bugs.append('לחיצה כפולה השאירה את השעון רץ')
