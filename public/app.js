@@ -1,6 +1,6 @@
 'use strict';
 {
-const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz, scores, isLook, MAX_SECS, PARSHIOT, SHOWS, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic } = Engine, { fruit, mark, colors, extras } = Sprites;
+const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz, scores, isLook, MAX_SECS, PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic } = Engine, { fruit, mark, colors, extras } = Sprites;
 const DEMO = !!window.DEMO_BANK, APP = !!window.APP; // APP: רץ בתוך האפליקציה לטלפון
 /* באתר ובאפליקציה המשחק רץ בדפדפן של המארח, בלי שרת. בדף הדגמה בודד משחקים רק מול המחשב */
 const P2P = DEMO && !!window.MI_SITE && !!window.RTCPeerConnection, pics = {};
@@ -180,6 +180,7 @@ const STYLE = [['choice', 'בחירה מ-4'], ['tf', 'נכון או לא נכו�
 /* שאלה מהמאגר בסגנון שהמנהל בחר. שאלה שלא מתאימה לסגנון נשארת שאלת בחירה */
 const styled = (q, style, i, yes = rnd(2) === 0) => {
   if (style === 'mix') style = ['choice', 'tf', 'typed'][i % 3];
+  if (style === 'typed' && q.subject === 'media') style = 'choice'; // במדיה לא כותבים תשובות: שמות של דמויות קשה לאיית
   const answer = q.options[q.correct], bare = answer.replace(/[\u2066-\u2069]/g, '').trim();
   if (style === 'tf' && (q.tf || !/השלימו|___/.test(q.text))) { const wrong = q.options.filter((_, j) => j !== q.correct), said = yes ? answer : wrong[rnd(wrong.length)], text = q.tf ? q.tf.replaceAll('{}', said) : `${q.text}\nהתשובה: ${said}`, explain = yes ? q.explain : `התשובה הנכונה: ${answer}. ${q.explain || ''}`.trim(); if (text.length <= 160 && explain.length <= 240) return { ...q, type: 'tf', text, options: ['נכון', 'לא נכון'], correct: yes ? 0 : 1, explain }; }
   if (style === 'typed' && /^\d+$/.test(bare)) return { ...q, type: 'number', options: [], correct: +bare, margin: 0, closest: false, seconds: Math.max(30, q.seconds) };
@@ -188,7 +189,13 @@ const styled = (q, style, i, yes = rnd(2) === 0) => {
   return q;
 };
 /* בחירת הפרשה, לפי סדר התורה. בלי מאגר (תרגול בשרת) מוצגות כל הפרשות. פרשה שלא ברשימה נוספת בסוף */
-const showPick = () => pickq.subjects.includes('media') ? `<label for="sh">סדרה או יוצר</label><select id="sh" data-pick="show"><option value="">כל המדיה</option>${SHOWS.map(t => `<option ${t === pickq.show ? 'selected' : ''}>${t}</option>`).join('')}</select>${pickq.show ? '<small class="near">מתחילים מהרמה הקרובה ביותר לרמה שבחרתם</small>' : ''}` : '';
+/* כשנבחרה רק מדיה אין מה לבחור רמה. עם עוד נושאים הרמה נשארת, ומשפיעה רק עליהם */
+const hasLevel = () => pickq.subjects.some(leveled);
+const levelNote = () => pickq.subjects.every(leveled) ? '' : '<small>הרמה לא משפיעה על שאלות המדיה.</small>';
+const levelPick = () => hasLevel() ? `<section class="opt"><h2>רמה</h2><div class="chips levels" style="justify-content:start">${GR.map((g, i) => `<button data-do="grade" data-i="${i + 1}" aria-pressed="${pickq.grade === i + 1}">${g}'</button>`).join('')}</div>${levelNote()}</section>` : '';
+/* כתיבת תשובה מוצעת רק כשיש נושא נוסף חוץ ממדיה */
+const canWrite = () => pickq.subjects.some(s => s !== 'media');
+const showPick = () => pickq.subjects.includes('media') ? `<label for="sh">סדרה או יוצר</label><select id="sh" data-pick="show"><option value="">כל המדיה</option>${SHOWS.map(t => `<option ${t === pickq.show ? 'selected' : ''}>${t}</option>`).join('')}</select>` : '';
 const topicPick = () => {
   if (!pickq.subjects.includes('parasha')) return showPick();
   const have = bank && new Set(bank.questions.filter(q => q.subject === 'parasha' && q.topic).map(q => q.topic)), list = have ? [...PARSHIOT.filter(t => have.has(t)), ...[...have].filter(t => !PARSHIOT.includes(t))] : PARSHIOT;
@@ -200,19 +207,27 @@ const topicName = t => isBook(t) ? t : 'פרשת ' + t;
 const pickName = s => s === 'parasha' && pickq.topic ? topicName(pickq.topic) : s === 'media' && pickq.show ? pickq.show : SUBJ[s];
 /* כמה שאלות מכל נושא, ומה באמת יש במאגר */
 const countPick = got => {
-  const far = pickq.topic ? 0 : got.filter(q => q.grade !== pickq.grade && !(pickq.show && q.subject === 'media')).length, short = pickq.subjects.map(s => [s, got.filter(q => q.subject === s).length]).filter(([, n]) => n < pickq.count);
+  const far = pickq.topic ? 0 : got.filter(q => q.grade !== pickq.grade && leveled(q.subject)).length, short = pickq.subjects.map(s => [s, got.filter(q => q.subject === s).length]).filter(([, n]) => n < pickq.count);
   const one = pickq.topic && !isBook(pickq.topic), own = one ? got.filter(q => q.topic === pickq.topic).length : 0, more = one ? got.filter(q => q.subject === 'parasha').length - own : 0;
-  return `<label for="ct">כמה שאלות מכל נושא?</label><select id="ct" data-pick="count">${COUNTS.map(n => `<option ${n === pickq.count ? 'selected' : ''}>${n}</option>`).join('')}</select>${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : pickName(s)}: במאגר יש ${nq(n)}.</small>`).join('')}`;
+  return `<label for="ct">${pickq.subjects.length > 1 ? 'כמה שאלות מכל נושא?' : 'כמה שאלות?'}</label><select id="ct" data-pick="count">${COUNTS.map(n => `<option ${n === pickq.count ? 'selected' : ''}>${n}</option>`).join('')}</select>${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : pickName(s)}: במאגר יש ${nq(n)}.</small>`).join('')}`;
 };
 /* בנכון או לא נכון חצי מהתשובות נכונות וחצי לא, בסדר אקראי. הגרלה נפרדת לכל שאלה יצאה לפעמים "נכון" בכולן */
-const styledAll = list => { const at = list.map((_, i) => i).filter(i => styled(list[i], pickq.style, i, false).type === 'tf'), odd = rnd(2), yes = new Set(shuffle(at).slice(0, (at.length + odd) >> 1)); return list.map((q, i) => styled(q, pickq.style, i, yes.has(i))); };
+/* ב"מעורב" הסגנון מתחלף בתוך כל נושא. לפי המקום בחידון, ב-3 או 6 נושאים כל נושא היה נתקע על סגנון אחד */
+const styledAll = list => { const seen = {}, turn = list.map(q => { const s = seen[q.subject] ??= { at: Object.keys(seen).length, n: 0 }; return s.at + s.n++; }), at = list.map((_, i) => i).filter(i => styled(list[i], pickq.style, turn[i], false).type === 'tf'), odd = rnd(2), yes = new Set(shuffle(at).slice(0, (at.length + odd) >> 1)); return list.map((q, i) => styled(q, pickq.style, turn[i], yes.has(i))); };
+/* שם החידון, עד 60 תווים: שמות שלמים, אחר כך "ועוד", והרמה תמיד נשארת */
+const pickTitle = () => {
+  const all = pickq.subjects.map(pickName), tail = hasLevel() ? `, רמה ${GR[pickq.grade - 1]}'` : '', room = 60 - tail.length;
+  let n = all.length, t = all.join(', ');
+  while (t.length > room && n > 1) { const more = all.length - --n; t = `${all.slice(0, n).join(', ')} ועוד ${more === 1 ? 'נושא' : more + ' נושאים'}`; }
+  return (t.length > room ? t.slice(0, room - 1).replace(/[\s,:]+\S*$/, '') + '…' : t) + tail;
+};
 /* חידון מהמאגר לפי הבחירה */
-const fromPick = () => { const out = perTopic(bank.questions, pickq, pickq.count), names = pickq.subjects.map(pickName).join(', '); return validateQuiz({ title: `${names}, רמה ${GR[pickq.grade - 1]}'`.slice(0, 60), questions: styledAll(out) }); };
+const fromPick = () => { const out = perTopic(bank.questions, pickq, pickq.count); return validateQuiz({ title: pickTitle(), questions: styledAll(out) }); };
 /* מעבר לנושא אחר באמצע משחק */
 const swapBox = v => { const got = perTopic(bank.questions, pickq, pickq.count), mid = !['lobby', 'ended'].includes(v.phase); return `<div class="padqr" role="dialog" aria-modal="true" aria-label="מעבר לנושא אחר"><div class="swapbox"><h2>עוברים לנושא אחר</h2><p>${mid ? 'אותם משתתפים, והניקוד נשמר.' : 'אותם משתתפים, חידון חדש.'}${['ready', 'write', 'active'].includes(v.phase) ? ' השאלה הנוכחית תתבטל.' : ''}</p>
     <div class="chips">${Object.entries(SUBJ).map(([k, n]) => `<button data-do="subj" data-v="${k}" aria-pressed="${pickq.subjects.includes(k)}">${n}</button>`).join('')}</div>
-    <div class="chips" role="group" aria-label="רמה">${GR.map((g, i) => `<button data-do="grade" data-i="${i + 1}" aria-label="רמה ${g}" aria-pressed="${pickq.grade === i + 1}">${g}'</button>`).join('')}</div>
-    <div class="opt">${topicPick()}${countPick(got)}</div><button class="go" data-do="swapGo" ${got.length ? '' : 'disabled'}>${got.length ? `עוברים (${nq(got.length)})` : 'אין שאלות לבחירה הזאת'}</button><button data-do="swapOff">ביטול</button></div></div>`; };
+    ${hasLevel() ? `<div class="chips levels" role="group" aria-label="רמה">${GR.map((g, i) => `<button data-do="grade" data-i="${i + 1}" aria-label="רמה ${g}" aria-pressed="${pickq.grade === i + 1}">${g}'</button>`).join('')}</div>` : ''}
+    <div class="opt">${hasLevel() ? levelNote() : ''}${topicPick()}${countPick(got)}</div><button class="go" data-do="swapGo" ${got.length ? '' : 'disabled'}>${got.length ? `עוברים (${nq(got.length)})` : 'אין שאלות לבחירה הזאת'}</button><button data-do="swapOff">ביטול</button></div></div>`; };
 /* פרשה שנשמרה ואין לה שאלות במאגר שנטען מתאפסת. אחרת הרשימה מציגה "כל הפרשות" והסינון נשאר פעיל */
 const checkTopic = () => { if (pickq.topic && !isBook(pickq.topic) && bank && !bank.questions.some(q => q.subject === 'parasha' && q.topic === pickq.topic)) { pickq.topic = ''; store.set('pick', pickq); } };
 checkTopic();
@@ -316,7 +331,7 @@ const truth = q => free(q) || q.type === 'pin' ? '' : q.type === 'order' ? q.sol
 const teamRank = v => `<div class="rank teams">${v.teams.map(t => `<div class="t${t.i}"><b class="num">${t.place}</b><span>${esc(t.name)}<small>${t.n === 1 ? 'משתתף אחד' : t.n + ' משתתפים'}</small></span><span>${t.score}</span></div>`).join('')}</div>`;
 const emotes = v => v.settings.emotes && v.me.status === 'in' ? `<div class="emotes" role="group" aria-label="תגובה למסך הגדול">${EMOTES.map((e, i) => `<button data-do="emote" data-i="${i}" aria-label="${['כל הכבוד', 'מצחיק', 'וואו', 'אהבתי'][i]}">${e}</button>`).join('')}</div>` : '';
 
-const qlist = q => `<p dir="auto">${q.options.map((o, i) => i === q.correct ? `<b>✓ <bdi>${esc(o)}</bdi></b>` : `<bdi>${esc(o)}</bdi>`).join(' · ')}</p>${q.explain || q.source ? `<small>${esc([q.explain, q.source].filter(Boolean).join(' '))}</small>` : ''}`;
+const qlist = q => `<p>${q.options.map((o, i) => i === q.correct ? `<b>✓ <bdi>${esc(o)}</bdi></b>` : `<bdi>${esc(o)}</bdi>`).join(' · ')}</p>${q.explain || q.source ? `<small>${esc([q.explain, q.source].filter(Boolean).join(' '))}</small>` : ''}`;
 const S = {
   home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button><button type="button" class="link" data-do="train">תרגול לבד</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>מי יודע?</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
       <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button><button data-do="train">תרגול לבד</button></div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
@@ -329,11 +344,11 @@ const S = {
       ${meta.names === 'free' ? `<label for="nm">השם שלכם</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(nick.name)}" required>` : `<div class="chips">${TRAITS.map((t, i) => `<button type="button" data-do="trait" data-i="${i}" aria-pressed="${nick.trait === i}" ${meta.taken?.includes(FRUITS[look.f] + ' ' + t) ? 'disabled' : ''}>${t}</button>`).join('')}</div><p class="big" style="font-size:46px;text-align:center">${FRUITS[look.f]} ${TRAITS[nick.trait]}</p>`}
       <button class="go">זה אני, נכנסים</button></form>`,
   train: () => `<div class="setup"><div class="row"><h1 class="grow">תרגול לבד</h1><button class="link" data-do="home">חזרה</button></div>
-      <section class="opt"><h2>רמה</h2><div class="chips" style="justify-content:start">${GR.map((g, i) => `<button data-do="grade" data-i="${i + 1}" aria-pressed="${pickq.grade === i + 1}">${g}'</button>`).join('')}</div></section>
       <section class="opt"><h2>נושאים</h2><div class="chips" style="justify-content:start">${Object.entries(SUBJ).map(([k, n]) => `<button data-do="subj" data-v="${k}" aria-pressed="${pickq.subjects.includes(k)}">${n}</button>`).join('')}</div>${topicPick()}</section>
+      ${levelPick()}
       <button class="go" data-do="drill">מתחילים</button><p class="muted">בלי שעון ובלי ניקוד לאחרים. שאלה שפספסתם חוזרת בסוף, עד שיודעים.</p></div>`,
   drill: () => {
-    const d = drill, q = d.list[0]; if (!q) return `<div class="phone"><div class="mid">${fruit(d.first === d.total ? 0 : 5, 'wow')}<h1>${d.first === d.total ? 'מושלם!' : 'סיימתם!'}</h1><p class="ask">${d.first} מתוך ${d.total} בניסיון הראשון</p>${d.first < d.total ? '<p>ואת כל השאר למדתם בדרך.</p>' : ''}<button class="go" data-do="drill">עוד סיבוב</button><button data-do="train">רמה או נושא אחר</button><button class="link" data-do="home">למסך הראשי</button></div></div>`;
+    const d = drill, q = d.list[0]; if (!q) return `<div class="phone"><div class="mid">${fruit(d.first === d.total ? 0 : 5, 'wow')}<h1>${d.first === d.total ? 'מושלם!' : 'סיימתם!'}</h1><p class="ask">${d.first} מתוך ${d.total} בניסיון הראשון</p>${d.first < d.total ? '<p>ואת כל השאר למדתם בדרך.</p>' : ''}<button class="go" data-do="drill">עוד סיבוב</button><button data-do="train">${hasLevel() ? 'רמה או נושא אחר' : 'סדרה או נושא אחר'}</button><button class="link" data-do="home">למסך הראשי</button></div></div>`;
     const done = d.pick != null;
     return `<div class="phone"><header class="top"><span class="grow">${SUBJ[q.subject]}${q.again ? ', ניסיון נוסף' : ''}</span><span>נשארו ${d.list.length}</span><button class="small link" data-do="home">יציאה</button></header><div class="clock"><i style="width:${100 * d.known / d.total}%"></i></div>${head(q)}
       <div class="tiles">${q.options.map((o, i) => `<button class="tile t${i} ${done ? i === q.correct ? 'on' : 'dim' : ''}" data-do="try" data-i="${i}" ${done ? 'disabled style="opacity:1"' : ''}>${mark(i)}<span dir="auto">${esc(o)}</span></button>`).join('')}</div>
@@ -342,7 +357,7 @@ const S = {
   setup: () => { const list = all(), sel = picked(); return `<div class="setup"><div class="row"><h1 class="grow">פתיחת משחק</h1><button class="link" data-do="home">חזרה</button></div>
       ${store.get('draft') ? '<div class="note row"><span class="grow">יש חידון שלא נשמר. הטקסט שמור, ואת התמונות צריך להעלות שוב.</span><button class="go" data-do="resume">המשך עריכה</button><button data-do="forget">מחיקת הטיוטה</button></div>' : ''}
       ${kept2 ? `<div class="note row"><span class="grow">המשחק על המסך הזה, "${esc(kept2.quiz.title)}", נעצר באמצע.</span><button class="go" data-do="couchBack">המשך</button><button data-do="couchDrop">מחיקה</button></div>` : ''}
-      ${live.length ? `<section class="note opt"><h2>משחקים פתוחים</h2>${live.map(r => `<div class="row"><span class="grow"><b>${esc(r.title)}</b><small>קוד <bdi>${r.pin}</bdi>, ${r.phase === 'ended' ? 'הסתיים' : r.players + ' במשחק'}</small></span><button class="go" data-do="rejoin" data-pin="${r.pin}" data-pad="1">שלט בטלפון</button><button data-do="rejoin" data-pin="${r.pin}">מסך גדול</button></div>`).join('')}</section>` : ''}
+      ${live.length ? `<section class="note opt"><h2>משחקים פתוחים</h2>${live.map(r => `<div class="row live"><span class="grow"><b>${esc(r.title)}</b><small>קוד <bdi>${r.pin}</bdi>, ${r.phase === 'ended' ? 'הסתיים' : r.players + ' במשחק'}</small></span><button class="go" data-do="rejoin" data-pin="${r.pin}" data-pad="1">שלט בטלפון</button><button data-do="rejoin" data-pin="${r.pin}">מסך גדול</button></div>`).join('')}</section>` : ''}
       <section class="opt"><button class="go build" data-do="create">בניית חידון משלי<small>אתם כותבים את השאלות ובוחרים את הסגנון</small></button><p>או נושא מוכן:</p><div class="seg subs">${[['parasha', 4], ['math', 2], ['english', 5], ['history', 0], ['science', 15], ['media', 14]].map(([k, f]) => `<button data-do="subject" data-v="${k}">${fruit(f)}<b>${SUBJ[k]}</b></button>`).join('')}</div></section>
       <section class="quizzes"><h2>החידונים שלי</h2>${list.length ? '' : '<p>כאן יופיעו החידונים שתבנו.</p>'}${list.map((q, i) => `<div class="quiz ${q === sel ? 'on' : ''}"><button data-do="choose" data-id="${esc(q.id)}" aria-pressed="${q === sel}">${fruit([...q.title].reduce((n, c) => n + c.charCodeAt(0), 0) % 8)}<span>${esc(q.title)}<small>${nq(q.questions.length)}</small></span></button><button class="small" data-do="edit" data-id="${esc(q.id)}">עריכה</button><button class="small" data-do="drop" data-id="${esc(q.id)}">מחיקה</button></div>`).join('')}<div class="row"><button data-do="paste">ייבוא חידון או טבלה</button>${list.length && !APP ? '<button data-do="backup">גיבוי כל החידונים לקובץ</button>' : ''}<button data-do="restore">שחזור מגיבוי</button><input type="file" accept=".json,application/json" data-restore hidden></div></section>
       ${list.length ? `<section class="opt"><h2>איפה משחקים?</h2><div class="kinds where">${Object.entries(WHERE).map(([k, [a, b]]) => `<button data-do="where" data-v="${k}" aria-pressed="${opts.where === k}"><b>${a}</b><small>${b}</small></button>`).join('')}</div>
@@ -377,13 +392,13 @@ const S = {
         <button data-do="bank">הוספה מהמאגר</button></aside></div></div>`; },
   bank: () => { const found = nearest(bank.questions.filter(q => inPick(q, pickq)), pickq.grade), got = perTopic(bank.questions, pickq, pickq.count), wait = bank.pending;
     return `<div class="setup"><div class="row"><h1 class="grow">${pickq.subjects.length === 1 ? SUBJ[pickq.subjects[0]] : 'שאלות מוכנות'}</h1><button class="link" data-do="${draft ? 'back' : 'setup'}">חזרה</button></div>
-      <section class="opt"><h2>רמה</h2><div class="chips" style="justify-content:start">${GR.map((g, i) => `<button data-do="grade" data-i="${i + 1}" aria-pressed="${pickq.grade === i + 1}">${g}'</button>`).join('')}</div></section>
       <section class="opt"><h2>נושאים</h2><div class="chips" style="justify-content:start">${Object.entries(SUBJ).map(([k, n]) => `<button data-do="subj" data-v="${k}" aria-pressed="${pickq.subjects.includes(k)}">${n}</button>`).join('')}</div>
       ${topicPick()}
       ${countPick(got)}</section>
-      <section class="opt"><h2>סגנון השאלות</h2><div class="chips" style="justify-content:start">${STYLE.map(([k, n]) => `<button data-do="style" data-v="${k}" aria-pressed="${pickq.style === k}">${n}</button>`).join('')}</div>${pickq.style === 'typed' || pickq.style === 'mix' ? '<small>שאלה שאי אפשר לענות עליה בכתיבה תישאר שאלת בחירה.</small>' : ''}</section>
+      ${levelPick()}
+      <section class="opt"><h2>סגנון השאלות</h2><div class="chips" style="justify-content:start">${STYLE.filter(([k]) => k !== 'typed' || canWrite()).map(([k, n]) => `<button data-do="style" data-v="${k}" aria-pressed="${(pickq.style === 'typed' && !canWrite() ? 'choice' : pickq.style) === k}">${n}</button>`).join('')}</div>${canWrite() && (pickq.style === 'typed' || pickq.style === 'mix') ? '<small>שאלה שאי אפשר לענות עליה בכתיבה תישאר שאלת בחירה.</small>' : ''}</section>
       <button class="go" data-do="compose" ${got.length ? '' : 'disabled'}>${got.length ? `${draft ? 'הוספה לחידון' : 'הכנת החידון'} (${nq(got.length)})` : 'אין שאלות לבחירה הזאת'}</button>
-      ${wait.length ? `<section class="opt"><div class="row"><h2 class="grow">מחכות לאישור (${wait.length})</h2></div><p>ה-AI יכול לטעות. קראו כל שאלה לפני שאתם מאשרים.</p>${wait.map(q => `<div class="qcard"><small>רמה ${GR[q.grade - 1]}', ${SUBJ[q.subject]}${q.topic ? ', ' + esc(q.topic) : ''}</small><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><button class="go" data-do="yes" data-id="${q.id}">אישור</button><button data-do="no" data-id="${q.id}">דחייה</button></div></div>`).join('')}</section>` : ''}
+      ${wait.length ? `<section class="opt"><div class="row"><h2 class="grow">מחכות לאישור (${wait.length})</h2></div><p>ה-AI יכול לטעות. קראו כל שאלה לפני שאתם מאשרים.</p>${wait.map(q => `<div class="qcard"><small>${leveled(q.subject) ? `רמה ${GR[q.grade - 1]}', ` : ''}${SUBJ[q.subject]}${q.topic ? ', ' + esc(q.topic) : ''}</small><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><button class="go" data-do="yes" data-id="${q.id}">אישור</button><button data-do="no" data-id="${q.id}">דחייה</button></div></div>`).join('')}</section>` : ''}
       <details><summary>השאלות בבחירה הזאת (${found.length})</summary>${found.map(q => `<div class="qrow"><b dir="auto">${esc(q.text)}</b>${qlist(q)}<div class="row"><small class="grow">${[q.topic && (q.subject === 'parasha' ? 'פרשת ' : '') + esc(q.topic), q.rate != null && `${q.rate}% ענו נכון`, q.ai && 'נכתבה עם AI'].filter(Boolean).join(', ')}</small>${DEMO ? '' : `<button class="small link" data-do="hide" data-id="${q.id}">הסרה מהמאגר</button>`}</div></div>`).join('')}</details></div>`; },
   paste: () => `<form class="setup" data-form="paste"><h1>ייבוא חידון</h1><p>שתי אפשרויות: חידון שהועתק מ"העתקה לשיתוף", או טבלה שהועתקה מ-Excel או מ-Google Sheets.</p><p class="note">העמודות בטבלה, לפי הסדר: <b>שאלה, תשובה נכונה, עד 3 תשובות שגויות, הסבר</b>. שורה בלי תשובות שגויות הופכת לשאלת כתיבה.</p><label for="js">הדביקו כאן</label><textarea id="js" rows="10" dir="auto" required></textarea><div class="row"><button class="go">ייבוא</button><button type="button" class="link" data-do="setup">ביטול</button></div></form>`,
   out: () => `<div class="phone"><div class="mid">${fruit(6, 'think')}<h1>יצאתם מהמשחק</h1><button data-do="home">למסך הראשי</button></div></div>`,

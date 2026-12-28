@@ -62,7 +62,7 @@ test('כל פרשה שבמאגר מופיעה ברשימה לפי סדר התו�
 test('perTopic: עד 100 שאלות מכל נושא במאגר האמיתי, קודם מהרמה שנבחרה', () => {
   const { perTopic, validateQuiz } = require('../public/engine.js'), bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), all = Array.isArray(bank) ? bank : bank.questions, subjects = ['parasha', 'math', 'english', 'history', 'science', 'media'];
   for (let grade = 1; grade <= 6; grade++) for (const n of [10, 50, 100]) {
-    const got = perTopic(all, pick(grade, subjects), n); for (const s of subjects) { const l = got.filter(q => q.subject === s); assert.equal(l.length, n); assert.deepEqual(far(l, grade), [...far(l, grade)].sort((a, b) => a - b)); }
+    const got = perTopic(all, pick(grade, subjects), n); for (const s of subjects) { const l = got.filter(q => q.subject === s); assert.equal(l.length, n); if (s !== 'media') assert.deepEqual(far(l, grade), [...far(l, grade)].sort((a, b) => a - b)); }
     assert.deepEqual(got.slice(0, 6).map(q => q.subject), subjects); assert.equal(validateQuiz({ title: 'x', questions: got }).questions.length, 6 * n);
   }
 });
@@ -72,14 +72,19 @@ test('ספר שלם: רק מהספר. פרשה: קודם כל שאלותיה, ו
   for (const [book, l] of Object.entries(BOOKS)) { const got = perTopic(all, pick(3, ['parasha'], book), 100); assert.equal(got.length, 5 * l.length); assert.ok(got.every(q => l.includes(q.topic))); assert.deepEqual(far(got, 3), [...far(got, 3)].sort((a, b) => a - b)); assert.ok(fromBank(all, pick(3, ['parasha'], book), 10).every(q => l.includes(q.topic))); }
   for (const t of PARSHIOT) { const got = perTopic(all, pick(2, ['parasha'], t), 20), at = got.map(q => Math.abs(PARSHIOT.indexOf(q.topic) - PARSHIOT.indexOf(t))); assert.equal(got.length, 20); assert.ok(got.slice(0, 5).every(q => q.topic === t)); assert.deepEqual(at, [...at].sort((a, b) => a - b)); assert.ok(got.every(q => bookOf(q.topic) === bookOf(t))); }
 });
-test('סדרה במדיה: רק השאלות שלה, מהרמה הקרובה לרחוקה, ושאר הנושאים נשארים ברמה שנבחרה', () => {
+test('סדרה במדיה: רק השאלות שלה, מכל הרמות יחד, ושאר הנושאים נשארים ברמה שנבחרה', () => {
   const { perTopic, SHOWS, validateQuiz } = require('../public/engine.js'), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), media = all.filter(q => q.subject === 'media');
   assert.deepEqual([...new Set(media.map(q => q.topic).filter(Boolean))].sort(), [...SHOWS].sort());
   for (const show of SHOWS) {
     const own = media.filter(q => q.topic === show), got = perTopic(all, { ...pick(3, ['media', 'math']), show }, 100), l = got.filter(q => q.subject === 'media');
-    assert.equal(l.length, Math.min(100, own.length)); assert.ok(l.every(q => q.topic === show)); assert.deepEqual(far(l, 3), [...far(l, 3)].sort((a, b) => a - b)); validateQuiz({ title: 'x', questions: got });
+    assert.equal(l.length, Math.min(100, own.length)); assert.ok(l.every(q => q.topic === show)); validateQuiz({ title: 'x', questions: got });
     const some = fromBank(all, { ...pick(2, ['media', 'math']), show }, 10); assert.equal(some.length, 10); assert.ok(some.every(q => q.subject === 'media' ? q.topic === show : q.grade === 2)); assert.equal(some.filter(q => q.subject === 'media').length, 5);
   }
+  /* הרמה לא משפיעה על מדיה: אותה הגרלה נותנת אותן שאלות בכל רמה, ובלי סדרה מגיעות שאלות מכל הרמות */
+  const seeded = () => { let x = 7; return () => (x = x * 16807 % 2147483647) / 2147483647; }, texts = (f, grade, show) => f(all, { ...pick(grade, ['media']), show }, 30, ...(f === fromBank ? [false] : []), seeded()).map(q => q.text);
+  for (const f of [perTopic, fromBank]) for (const show of ['', 'כראמל']) { assert.deepEqual(texts(f, 1, show), texts(f, 6, show)); assert.ok(new Set(texts(f, 1, show).map(t => all.find(q => q.text === t).grade)).size > 2); }
+  /* מדיה בלי סדרה לא דוחקת נושא אחר, שנשאר ברמה שלו */
+  const both = fromBank(all, pick(2, ['media', 'math']), 10); assert.equal(both.filter(q => q.subject === 'math' && q.grade === 2).length, 5);
   /* סדרה שנשארה מבחירה קודמת לא משפיעה על נושאים אחרים */
   assert.ok(perTopic(all, { ...pick(1, ['math']), show: 'כראמל' }, 10).every(q => q.subject === 'math'));
 });
@@ -89,9 +94,9 @@ test('שאלות הסדרות: ארבע תשובות שונות, ניסוח לנ
   const words = t => ' ' + t.replace(/"[^"]*"/g, ' ').replace(/[?,.:!]/g, ' ').replace(/\s+/g, ' ') + ' ';
   for (const q of all) { assert.equal(new Set(q.options).size, 4, q.text); assert.ok(q.tf.includes('{}'), q.text); assert.ok(!/undefined|\$/.test(q.text + q.tf), q.text); assert.ok(!words(q.text).includes(` ${q.options[q.correct]} `), 'התשובה כתובה בשאלה: ' + q.text); }
 });
-test('practice עם סדרה מחזיר רק שאלות שלה, מהרמה הקרובה לרחוקה, וערך לא תקין לא מפיל את השרת', () => {
+test('practice עם סדרה מחזיר רק שאלות שלה, וערך לא תקין לא מפיל את השרת', () => {
   const b = new Bank({ dir: fs.mkdtempSync(path.join(os.tmpdir(), 'mi-')) }), of = (show, o = {}) => b.practice({ grade: 1, subjects: ['media'], show, count: 20, ...o }).questions, all = new Map(b.live.filter(q => q.subject === 'media').map(q => [q.text, q]));
-  const got = of('כראמל').map(q => all.get(q.text)); assert.equal(got.length, 20); assert.ok(got.every(q => q.topic === 'כראמל')); assert.deepEqual(far(got, 1), [...far(got, 1)].sort((x, y) => x - y));
-  assert.ok(of('כן, הסגנית').every(q => all.get(q.text).topic === 'כן, הסגנית')); assert.ok(of('', { grade: 2 }).every(q => all.get(q.text).grade === 2));
+  const got = of('כראמל').map(q => all.get(q.text)); assert.equal(got.length, 20); assert.ok(got.every(q => q.topic === 'כראמל'));
+  assert.ok(of('כן, הסגנית').every(q => all.get(q.text).topic === 'כן, הסגנית')); assert.equal(of('', { grade: 2 }).length, 20);
   for (const bad of ['אין כזאת', '<b>', 7, {}, [], ['כראמל'], true]) assert.deepEqual(of(bad), []);
 });

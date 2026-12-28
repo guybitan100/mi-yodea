@@ -316,3 +316,11 @@ body.lasts::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:no
 .ask,.qrow b,.qcard>b,.canvas textarea{white-space:pre-line}
 /* לוח מספרים של חידון ארוך */
 .grid.dense{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}.grid.dense button{font-size:26px;min-height:46px;padding:4px;border-radius:10px}
+
+/* חץ אחיד ברשימות, ולא צמוד לשוליים */
+select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%232a1420' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat left 16px center/12px 8px}
+/* בטלפון: "חזרה" ליד הכותרת, ושש הרמות בשורה אחת */
+@media(max-width:760px){.setup>.row:has(>h1+.link:last-child){flex-wrap:nowrap}.setup>.row:has(>h1+.link:last-child) h1{flex:1 1 0;min-width:0}}
+@media(max-width:480px){.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.levels button{padding-inline:0}}
+/* משחקים פתוחים בטלפון: השם בשורה שלמה, והכפתורים מתחתיו */
+.live .grow{min-width:0;overflow-wrap:anywhere}.live button{white-space:nowrap}@media(max-width:480px){.live .grow{flex:1 0 100%}.live button{flex:1 1 auto;padding-inline:12px}}

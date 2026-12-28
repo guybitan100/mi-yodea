@@ -1,5 +1,5 @@
 # גרסה 2: כל סוגי השאלות, קבוצות, שלט, תגובות, דוח, משחק נוסף, תרגול וייבוא מגיליון. הרצה: python3 e2e_v2.py <תיקיית הפרויקט> <demo.html>
-import asyncio,subprocess,os,sys,shutil
+import asyncio,json,subprocess,os,sys,shutil
 from playwright.async_api import async_playwright as P
 ROOT=os.path.abspath(sys.argv[1]);DEMO='file://'+os.path.abspath(sys.argv[2])
 async def main():
@@ -66,10 +66,27 @@ async def main():
     # נושא מוכן, בכל אחד מהסגנונות
     for sub in ('parasha','math','english','history','science','media'):
       for st in ('choice','tf','typed','mix'):
-        await H.click(f'[data-do=subject][data-v={sub}]');await H.click(f'[data-do=style][data-v={st}]')
+        await H.click(f'[data-do=subject][data-v={sub}]')
+        # במדיה אין כתיבת תשובה, גם כשהסגנון נשאר מנושא קודם
+        if sub=='media' and st=='typed':
+          assert not await H.query_selector('[data-do=style][data-v=typed]');await H.click('[data-do=subj][data-v=math]');await H.click('[data-do=style][data-v=typed]');await H.click('[data-do=subj][data-v=math]');await H.wait_for_selector('[data-do=style][data-v=typed]',state='detached')
+          assert await H.get_attribute('[data-do=style][data-v=choice]','aria-pressed')=='true';await H.click('[data-do=compose]');await H.wait_for_selector('text=החידון מוכן')
+          made=(await H.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine'][0]['questions'];assert made and all(x['type']=='choice' for x in made),made
+          continue
+        await H.click(f'[data-do=style][data-v={st}]')
         if st=='mix':await H.screenshot(path=f'/tmp/v_bank_{sub}.png')
         await H.click('[data-do=compose]');await H.wait_for_selector('text=החידון מוכן');await H.click('[data-do=edit] >> nth=0')
         print(sub,st,await H.evaluate("[...document.querySelectorAll('.film button:not(.plus) span')].slice(0,5).map(e=>e.innerText)"),await H.input_value('[data-f=type]'));await H.click('[data-do=cancel]');await H.click('[data-do=forget]')
+    # מדיה עם נושאים אחרים: כתיבת תשובה חלה רק על האחרים. ב"מעורב" כל נושא מקבל את כל הסגנונות שמתאימים לו, גם כשמספר הנושאים מתחלק ב-3
+    SUB={q['text']:q['subject'] for q in json.load(open(ROOT+'/bank.json',encoding='utf8'))}
+    for subs,st in ((['math','media'],'typed'),(['media'],'mix'),(['math','media'],'mix'),(['math','history','media'],'mix'),(['media','math','history'],'mix')):
+      await H.click(f'[data-do=subject][data-v={subs[0]}]')
+      for x in subs[1:]:await H.click(f'[data-do=subj][data-v={x}]')
+      await H.select_option('#ct','30');await H.click(f'[data-do=style][data-v={st}]');await H.click('[data-do=compose]');await H.wait_for_selector('text=החידון מוכן')
+      made=(await H.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine'][0]['questions'];kinds={x:{q['type'] for q in made[i::len(subs)]} for i,x in enumerate(subs)};print(st,kinds)
+      assert len(made)==30*len(subs) and all(SUB[q['text']]==subs[i%len(subs)] for i,q in enumerate(made) if q['type']=='choice')
+      assert kinds['media']==({'choice'} if st=='typed' else {'choice','tf'}),kinds
+      if 'math' in subs:assert 'number' in kinds['math'] and (st=='typed' or {'choice','tf'}<=kinds['math']),kinds
     # תרגול בשרת ובהדגמה
     for x,u in ((await pg(390,780),B),(await pg(390,780),DEMO)):
       await x.goto(u);await x.screenshot(path='/tmp/v_home.png');await x.click('text=תרגול לבד');await x.click('[data-do=subj][data-v=english]');await x.click('[data-do=subj][data-v=parasha]');await x.screenshot(path='/tmp/v_train.png');await x.click('text=מתחילים');n=0
