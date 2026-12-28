@@ -18,6 +18,8 @@ async def main():
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and errs.append(m.text));await x.add_init_script(VOICE);return x
     wide=lambda x:x.evaluate('document.documentElement.scrollWidth<=innerWidth')
     H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי')
+    # מה שנבחר כהה עם כתב לבן
+    assert await H.evaluate("()=>[...document.querySelectorAll('.setup>section :is(.chips:not(.themes),.kinds) [aria-pressed=true]')].every(e=>getComputedStyle(e).color==='rgb(255, 255, 255)')")
     # לוח נושאים: בחירה, מבנה הלוח ורמות שעולות
     await H.screenshot(path='/tmp/pt_setup.png'); await H.click('[data-do=topics]'); await H.wait_for_selector('text=כמה קשה?')
     for v in ('media','science'): await H.click(f'[data-do=cat][data-v={v}]')
@@ -64,7 +66,11 @@ async def main():
     A,C,D=ks; assert 'חצי-חצי וניקוד כפול' in await A.inner_text('.phone')
     await C.evaluate("window.__v=[{lang:'en-US'}]"); await C.click('[data-do=aloud]'); await C.wait_for_selector('text=אין קול עברי'); assert await C.get_attribute('[data-do=aloud]','aria-pressed')=='true'
     await H.click('.kid >> nth=1 >> [data-do=easy]'); await H.wait_for_selector('.kid [data-do=easy][aria-pressed=true]'); await H.screenshot(path='/tmp/pt_lobby.png'); assert 'עזרה' not in (await C.inner_text('.phone')).replace('גלגלי','')
+    # סרגל המארח בשורה אחת ב-1280
+    assert await H.evaluate("()=>{const b=[...document.querySelectorAll('.bar.host button')].map(e=>e.getBoundingClientRect()),m=b.map(r=>(r.top+r.bottom)/2);return b.length>5&&Math.max(...m)-Math.min(...m)<3}"),'סרגל המארח נשבר לשתי שורות'
     await H.click('[data-do=next]'); await A.wait_for_selector('button.tile',timeout=9000); assert await A.locator('button.tile').count()==4 and await C.locator('button.tile').count()==2 and await C.locator('.gone').count()==2 and await H.locator('.tile').count()==4
+    # כפתורי השעון בגופן הרגיל ולא בגופן הכותרות
+    f=await H.evaluate("()=>[...document.querySelectorAll('.time.big button')].map(e=>getComputedStyle(e).fontFamily)"); assert len(f)==2 and all(x.startswith('Rubik') for x in f),f
     said=await C.evaluate('__said.map(x=>x[0])'); assert said[-3]=='שאלה 1?' and 'נכונה' in said[-2:] and len(said)==3,said; assert await A.evaluate('__said.length')==0 and await H.evaluate('__said.filter(x=>x[0].startsWith("שאלה")).length')==0
     await C.screenshot(path='/tmp/pt_easy.png'); assert not await C.query_selector('[data-v=half]'); await A.screenshot(path='/tmp/pt_helps.png'); assert await wide(A)
     await A.click('[data-v=half]'); await A.wait_for_selector('.gone'); assert await A.locator('button.tile').count()==2 and not await A.query_selector('[data-v=half]'); await A.click('[data-v=boost]'); await A.wait_for_selector('.boosted'); await A.screenshot(path='/tmp/pt_used.png'); assert await D.locator('button.tile').count()==4

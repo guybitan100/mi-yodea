@@ -25,6 +25,13 @@ async def main():
       await H.click('[data-do=approve]');await k.wait_for_selector('text=אתם בפנים');await H.click('[data-do=kick] >> nth=0');await k.wait_for_selector('text=יצאתם מהמשחק')
       await k.click('[data-do=home]');await k.fill('#pin',pin);await k.click('text=זה אני');await k.wait_for_selector('text=מחכים לאישור');await H.click('[data-do=approve]');await k.click('[data-do=leave]');await k.wait_for_selector('text=יצאתם מהמשחק')
       await k.click('[data-do=home]');await k.fill('#pin',pin);await k.click('text=זה אני');await k.wait_for_selector('text=מחכים לאישור')
+    async def late_joiner_bar(): # מי שמחכה לאישור באמצע שאלה מוסיף כפתור לסרגל המארח. מספר השאלה לא נמעך לעמודה של אותיות
+      H=await page();pin=await host(H,approve=True);k=await page();await join(k,pin,0,'מחכים לאישור');await H.click('[data-do=approve]');await k.wait_for_selector('text=אתם בפנים');await H.click('[data-do=next]');await H.wait_for_selector('.ring');bad=[]
+      async def look(name):
+        for w in (900,1000,1100,1240,1280,1366,1440,1500,1920):
+          await H.set_viewport_size({'width':w,'height':720});h,t=await H.evaluate("()=>{const g=document.querySelector('.bar.host .grow');return [g.offsetHeight,g.parentElement.offsetHeight]}")
+          if h>62 or t>220:bad.append((name,w,h,t))
+      await look('בלי ממתינים');await join(await page(),pin,1,'מחכים לאישור');await H.wait_for_selector('.bar.host [data-do=approveAll]');await look('עם ממתין');assert not bad,f'(מצב, רוחב, גובה הכיתוב, גובה הסרגל): {bad}'
     async def malicious():
       H=await page();er=[];H.on('pageerror',lambda e:er.append(str(e)));pin=await host(H);k=await page();await k.goto(U)
       r=await k.evaluate("""async pin=>{const out=[];const mk=async()=>{const l=await Net.join(pin);l.msgs=[];l.onMsg=m=>l.msgs.push(m);l.onClose=()=>{l.dead=1};return l},z=t=>new Promise(r=>setTimeout(r,t));
@@ -71,10 +78,10 @@ async def main():
         H=await page();pin=await host(H)
         for _ in range(2):await H.reload();await H.wait_for_selector('.gate .big');assert await H.inner_text('.gate .big')==pin
         await H.context.close()
-    for f in [instant_reload,join_many,approve_flow,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
+    for f in [instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
       if ONLY and f.__name__ not in ONLY:continue
       try:await f();print('PASS',f.__name__,flush=True)
-      except Exception as e:fails.append(f.__name__);print('FAIL',f.__name__,str(e)[:420].replace('\n',' '),flush=True)
+      except Exception as e:why=(str(e) or repr(e))[:420].replace('\n',' ');fails.append(f.__name__+': '+why);print('FAIL',f.__name__,why,flush=True)
       for c in b.contexts:await c.close()
   finally:srv.terminate()
   print('failed',fails);sys.exit(bool(fails))
