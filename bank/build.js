@@ -6,16 +6,17 @@ const int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = l => l[int(0, 
 const shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = int(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 /* סדר התשובות בשאלה כתובה תלוי רק בנוסח שלה, ולכן הוספת שאלה לא משנה שאלות אחרות */
 const seedOf = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); return (h ^ h >>> 13) >>> 0; };
-const bank = [];
+const bank = [], phrased = new Map(); // phrased: ניסוח לנכון או לא נכון, מהשדה השמיני או מ-tf.txt
 function add(grade, subject, topic, text, right, wrong, explain = '', source = '') {
   const options = shuffle([right, ...wrong].map(String));
   bank.push({ grade, subject, topic, type: 'choice', text, options, correct: options.indexOf(String(right)), seconds: subject === 'math' ? [30, 30, 30, 40, 45, 60][grade - 1] : grade < 3 ? 30 : 25, explain, source });
 }
 const read = list => { for (const s of list) for (const line of fs.readFileSync(path.join(__dirname, s + '.txt'), 'utf8').split('\n')) {
   if (!line.trim() || line[0] === '#') continue;
-  const f = line.split('|'); if (f.length !== 7) throw new Error('שורה לא תקינה: ' + line);
+  const f = line.split('|'); if (f.length !== 7 && f.length !== 8) throw new Error('שורה לא תקינה: ' + line);
   seed = seedOf(f[2]);
   add(+f[0], s, f[1], f[2], f[3], f[4].split(';'), f[5], f[6]);
+  if (f[7]) { if (!f[7].includes('{}')) throw new Error('ניסוח בלי {}: ' + line); phrased.set(f[2], f[7]); }
 } };
 read(['parasha', 'english']);
 /* שלוש תשובות שגויות וקרובות, שונות זו מזו ולא שליליות */
@@ -50,7 +51,7 @@ const M = {
 seed = 2767980456; // קבוע, כדי ששאלות החשבון הקיימות לא ישתנו
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
-read(['history']);
+read(['history', 'science', 'media']);
 for (const q of bank) validateQuiz({ title: 'x', questions: [q] });
 /* נוסחים שמתקבלים בסגנון "כתיבת תשובה" */
 for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').split('\n')) {
@@ -66,7 +67,6 @@ const RULES = [
   [/^השלימו: ([^"]*[A-Za-z][^"]*___.*|___.*)$/, 'האם נכון להשלים כאן {}?\n$1'], [/^מה זה (.+)\?$/, 'האם $1 זה {}?'], [/^איזה (?:צבע|מספר) הוא (.+)\?$/, 'האם $1 זה {}?'],
   [/^מה ההפך של (.+)\?$/, 'האם {} הוא ההפך של $1?'], [/^מה צורת (הרבים|העבר) של (.+)\?$/, 'האם צורת $1 של $2 היא {}?'], [/^מה פירוש (.+)\?$/, 'האם הפירוש של $1 הוא {}?']
 ];
-const phrased = new Map();
 for (const line of fs.readFileSync(path.join(__dirname, 'tf.txt'), 'utf8').split('\n')) {
   if (!line.trim() || line[0] === '#') continue; const f = line.split('|'); if (f.length !== 2 || !f[1].includes('{}') || phrased.has(f[0])) throw new Error('tf.txt: שורה לא תקינה: ' + line);
   if (!bank.some(q => q.text === f[0])) throw new Error('tf.txt: אין במאגר שאלה כזאת: ' + f[0]); phrased.set(...f);

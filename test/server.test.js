@@ -59,11 +59,11 @@ test('קודים שגויים מאותה כתובת לא עוצרים את מי 
   assert.equal((await a.post(`rooms/${room.pin}/act`, { token: room.token, action: 'next' })).status, 200); const l = a.listen(room.pin, p.token); await until(() => l.last); assert.equal((await a.post(`rooms/${room.pin}/act`, { token: 'x', action: 'next' })).status, 429);
   assert.equal((await fetch(a.base, { method: 'HEAD' })).status, 200); await a.down();
 });
-test('מעבר נושא דרך השרת: רק המארח מקבל את המאגר, וגם 400 שאלות עוברות', async () => {
+test('מעבר נושא דרך השרת: רק המארח מקבל את המאגר, וגם 600 שאלות עוברות', async () => {
   const live = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), all = Array.isArray(live) ? live : live.questions, a = await up({ bank: { live: all, learn() {} } });
   const room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }), kid = await a.post(`rooms/${room.pin}/join`, { fruit: 9, trait: 14 }), act = (token, action, data) => a.post(`rooms/${room.pin}/act`, { token, action, data });
   assert.equal((await act(room.token, 'bank')).questions.length, all.length); for (const [name, data] of [['bank'], ['swap', { quiz }]]) assert.equal((await act(kid.token, name, data)).status, 403);
-  const { perTopic } = require('../public/engine.js'), big = { title: 'גדול', questions: perTopic(all, { grade: 6, subjects: ['parasha', 'math', 'english', 'history'], topic: '' }, 100) };
-  await act(room.token, 'next'); assert.equal((await act(room.token, 'swap', { quiz: big })).status, 200); assert.equal(a.s.rooms.get(room.pin).room.queue.length, 400); assert.equal(a.s.rooms.get(room.pin).room.quiz.title, 'גדול');
+  const { perTopic } = require('../public/engine.js'), big = { title: 'גדול', questions: perTopic(all, { grade: 6, subjects: ['parasha', 'math', 'english', 'history', 'science', 'media'], topic: '' }, 100) };
+  await act(room.token, 'next'); assert.equal((await act(room.token, 'swap', { quiz: big })).status, 200); assert.equal(a.s.rooms.get(room.pin).room.queue.length, 600); assert.equal(a.s.rooms.get(room.pin).room.quiz.title, 'גדול');
   await a.down();
 });
