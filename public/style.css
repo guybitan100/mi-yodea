@@ -341,3 +341,12 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 @media(max-width:1239px){.bar.host .grow{flex:1 0 60%}.bar.host button{flex:1 1 auto;white-space:nowrap}}
 @media(max-width:1479px){.bar.host:has([data-do=pad],[data-do=approveAll]) .grow{flex:1 0 60%}.bar.host:has([data-do=pad],[data-do=approveAll]) button{flex:1 1 auto;white-space:nowrap}}
 @media(max-width:760px){.bar.host{gap:8px;padding:10px 12px}.bar.host button{padding-inline:10px}.bar.host button.go{flex:1 1 100%}}
+
+/* גלגלי הצלה, עזרה והקראה */
+.helps{justify-content:center;gap:8px;flex-wrap:wrap}.helps .boosted{background:var(--ink);color:#fff;border-radius:12px;padding:6px 14px;font-weight:700}
+.tile.gone{background:none;border:3px dashed #2a142040;box-shadow:none}
+/* לוח נושאים: עמודה לכל נושא */
+.boardgo{margin-top:4px}.ask-team{font-size:clamp(28px,min(5vw,9vh),72px);text-align:center;margin:0}
+.topics{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(6px,1vw,14px);width:100%}.topics .col{display:grid;gap:clamp(6px,1vw,12px);align-content:start}
+.topics b{text-align:center;background:var(--ink);color:#fff;border-radius:14px;padding:10px 4px;font-size:clamp(14px,2.4vw,34px)}
+.topics button{color:#fff;font:700 clamp(26px,min(5vw,8vh),68px)/1 Karantina,Rubik,sans-serif;min-height:clamp(44px,calc((100vh - 430px)/var(--rows)),120px);padding:4px;border-radius:16px}.topics button:disabled{background:#2a14201f;opacity:1}

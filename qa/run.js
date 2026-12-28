@@ -54,6 +54,7 @@ const browser = (file, args, pass) => async () => { const r = await sh('python3'
       ['סוגי שאלות, קבוצות, שלט, דוח ותרגול', 'e2e_v2.py', ['.', demo], /errors set\(\)/, 3222, 150],
       ['מעבר נושא, כמות לנושא ומסך בלי ריצוד', 'e2e_swap.py', ['.'], /errors set\(\)/, 3337, 45],
       ['גיבוי, שחזור ובחירת פרשה', 'e2e_backup.py', ['.'], /errors set\(\)/, 3444, 60],
+      ['לוח נושאים, גלגלי הצלה, עזרה והקראה', 'e2e_party.py', ['.'], /errors set\(\)/, 3445, 45],
     ];
     const taken = await Promise.all(list.map(x => busy(x[4]))); // לפני שמשהו עולה
     const queue = list.map(([name, file, args, pass, port, secs], i) => { const r = { name }; results.push(r); return { r, secs, f: taken[i] ? async () => need(false, `פורט ${port} תפוס, ולכן ${file} לא הורץ. סגרו את התהליך שמאזין לו (lsof -i :${port}) והריצו שוב`) : browser(file, args, pass) }; });

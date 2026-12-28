@@ -98,8 +98,8 @@ function createServer(opts = {}) {
       if (rooms.size >= 500) throw refuse('busy', 'השרת מלא כרגע', 503);
       let pin; do pin = String(crypto.randomInt(100000, 1000000)); while (rooms.has(pin));
       const entry = { hostToken: token(), tokens: new Map(), streams: new Set() };
-      const { approve, names, pace, time, auto, board, second, teams, shuffle, emotes, theme, mode } = b.settings || {};
-      entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, time, auto, board, second, teams, shuffle, emotes, theme, mode,
+      const { approve, names, pace, time, auto, board, second, teams, shuffle, emotes, theme, mode, helps } = b.settings || {};
+      entry.room = new Room({ quiz: b.quiz, pin, imageUrl: i => `/api/rooms/${pin}/img/${i}`, approve, names, pace, time, auto, board, second, teams, shuffle, emotes, theme, mode, helps,
         onEmote: e => { const m = 'event: emote\ndata: ' + JSON.stringify(e) + '\n\n'; for (const s of entry.streams) if (s.role === 'host' && !s.remote) put(s, m); }, rand: () => crypto.randomInt(2 ** 32) / 2 ** 32, onChange: (r, only) => { if (r.phase === 'lobby') entry.learned = false; if (r.phase === 'ended' && !entry.learned) { entry.learned = true; try { bank?.learn(r.report); } catch (e) { console.error('שמירת הסיכום נכשלה:', e.message); } } broadcast(entry, only); } });
       rooms.set(pin, entry);
       const port = req.socket.localPort, host = req.headers.host || '';
@@ -141,6 +141,7 @@ function createServer(opts = {}) {
       else if (b.action === 'emote') room.emote(w.pid, b.data);
       else if (b.action === 'lie') room.write(w.pid, b.data);
       else if (b.action === 'sure') room.setSure(w.pid, b.data);
+      else if (b.action === 'help') room.help(w.pid, b.data);
       else if (b.action === 'chest') room.pickChest(w.pid, b.data);
       else throw refuse('forbidden', 'רק המארח יכול לעשות את זה', 403);
       return json(res, 200, { ok: true });
