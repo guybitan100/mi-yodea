@@ -1,0 +1,15 @@
+const test = require('node:test'), assert = require('node:assert/strict'), Track = require('../public/track.js');
+test('מדידה: זיהוי מכשיר ודפדפן בלי לשמור את המחרוזת המלאה', () => {
+  const a = (ua, t = 0) => Object.values(Track.agent(ua, t)).join(' ');
+  assert.equal(a('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605 Version/19 Mobile/15E Safari/604'), 'ios safari phone');
+  assert.equal(a('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605 Version/19 Safari/605', 5), 'ios safari tablet');
+  assert.equal(a('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537 Chrome/140 Safari/537'), 'macos chrome desktop');
+  assert.equal(a('Mozilla/5.0 (Linux; Android 16; SM-S938B) AppleWebKit/537 SamsungBrowser/29 Chrome/136 Mobile Safari/537'), 'android samsung phone');
+  assert.equal(a('Mozilla/5.0 (Linux; Android 15; SM-X710) AppleWebKit/537 Chrome/140 Safari/537'), 'android chrome tablet');
+  assert.equal(a('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537 Chrome/140 Safari/537 Edg/140'), 'windows edge desktop');
+});
+test('מדידה: מאיפה הגיעו, בלי הכתובת המלאה', () => {
+  const U = 'https://guybitan100.github.io/quizzo/'; assert.equal(Track.from('https://www.google.com/search?q=secret', U, ''), 'google.com'); assert.equal(Track.from(U, U, ''), ''); assert.equal(Track.from('', U, ''), ''); assert.equal(Track.from('לא כתובת', U, ''), '');
+  assert.equal(Track.from('', U, '#123456'), 'qr'); assert.equal(Track.from('', U, '#' + 'x'.repeat(200)), 'challenge'); assert.equal(Track.from('', U + '?utm_source=what<s>app', ''), 'whatsapp'); assert.equal(Track.from('', U, '', true), 'app');
+  Track.none.step('x'); Track.none.begin({}); Track.none.off = true; assert.equal(Track.none.off, false);
+});

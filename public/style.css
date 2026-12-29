@@ -397,3 +397,5 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .enter.still .solved.wait,.enter.still form.opt,.enter.still .slots,.enter.still .pinpic,.enter.still .in-row,.enter.still .helps{animation:up .35s cubic-bezier(.2,.8,.3,1.2) backwards}
 .acct{gap:10px;margin-bottom:6px}.acct .grow{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.intro .run{width:0}}
+
+.foot{font-size:14px;margin:2px 0 0;text-align:center}.foot .link{font-size:14px;min-height:36px;padding:4px 8px}

@@ -38,6 +38,9 @@ const Cloud = (() => {
       async signIn(email, password) { keep(await send('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } })); },
       /* true: בפנים. false: צריך קודם לאשר את האימייל */
       async signUp(email, password) { const r = await send('/auth/v1/signup', { method: 'POST', body: { email, password } }); if (!r?.access_token) return false; keep(r); return true; },
+      /* מדידה אנונימית: בלי התחברות, גם אם נכנסו לחשבון */
+      track: p => send('/rest/v1/rpc/track', { method: 'POST', body: { p } }),
+      stats: args => mine('/rest/v1/rpc/stats', { method: 'POST', body: args, slow: true }),
       async signOut() { const s = me(); seat.set(null); own(); if (s) await send('/auth/v1/logout?scope=local', { method: 'POST', token: s.access }).catch(() => {}); },
       async remove() { await mine('/rest/v1/rpc/delete_account', { method: 'POST', body: {} }); seat.set(null); own(); },
       /* מאגר השאלות המוכנות. פתוח לכולם, ולכן בלי התחברות. Supabase מחזיר עד 1000 שורות בכל פעם */

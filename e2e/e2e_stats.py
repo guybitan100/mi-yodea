@@ -1,0 +1,54 @@
+# מדידה אנונימית: מה נשלח ומה לא, יציאה מהמדידה, ודשבורד שנפתח רק למנהל-על. הרצה: python3 e2e_stats.py <תיקיית הפרויקט>. פורטים 3447 ו-3448
+import asyncio,subprocess,sys,os,json,re,urllib.request
+from playwright.async_api import async_playwright as P
+ROOT=os.path.abspath(sys.argv[1]);PORT=3447;U=f'http://localhost:{PORT}/'
+QUIZ={'title':'סוד משפחתי','questions':[dict(type='choice',text=f'שאלה סודית {i+1}?',options=['תשובה כמוסה','לא','אולי','ככה'],correct=0,seconds=30) for i in range(2)]}
+def seen(**d):return json.load(urllib.request.urlopen(urllib.request.Request(U+'seen',json.dumps(d).encode(),{'content-type':'application/json'})))
+async def main():
+  env={**os.environ,'MI_CLOUD':json.dumps({'url':U[:-1],'key':'sb_publishable_test'})}
+  subprocess.run(['node',ROOT+'/build-demo.js','/tmp/st.html',U],check=True,env=env);subprocess.run(['node',ROOT+'/cloud/build-admin.js','/tmp/st_admin.html'],check=True,env=env)
+  srv=[subprocess.Popen(['node',ROOT+'/e2e/cloud.js',str(PORT),'/tmp/st.html','/tmp/st_admin.html']),subprocess.Popen(['node',ROOT+'/e2e/broker.js','3448','/tmp/st.html'])];await asyncio.sleep(.8);errs=[]
+  try:
+   async with P() as p:
+    b=await p.chromium.launch(args=['--disable-features=WebRtcHideLocalIpsWithMdns'])
+    async def pg(w=1280,h=720,track=True,more='',**k):
+      c=await b.new_context(viewport={'width':w,'height':h},**k);c.set_default_timeout(15000);await c.add_init_script("window.MI_BROKER='ws://localhost:3448/peerjs';window.MI_ICE={iceServers:[]};"+('window.MI_TRACK=1;' if track else '')+more);x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));return x
+    # דפדפן אוטומטי, ומי שביקש לא להיות במעקב, לא נשלחים
+    for x in (await pg(track=False),await pg(more="Object.defineProperty(navigator,'globalPrivacyControl',{value:true});")):await x.goto(U);await x.click('[data-do=setup]');await x.wait_for_timeout(2500);await x.close()
+    assert seen()==[];print('opt out ok')
+    H=await pg();await H.goto(U);assert 'גיא ביתן' in await H.inner_text('.foot');await H.click('[data-do=setup]');await H.click('[data-do=paste]');await H.fill('#js',json.dumps(QUIZ));await H.click('form .go');await H.wait_for_selector('text=מי משחק?');await H.click('[data-do=who][data-v=tweens]');await H.uncheck('#o-approve');await H.click('[data-do=open]');pin=await H.inner_text('.gate .big')
+    ks=[]
+    for i in range(2):k=await pg(390,780,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1');await k.goto(U+'#'+pin);await k.click(f'.pick button >> nth={i}');await k.click('text=זה אני');await k.wait_for_selector('text=אתם בפנים');ks.append(k)
+    await H.click('[data-do=next]')
+    for r in range(2):
+      for i,k in enumerate(ks):await k.click('.tile:not([disabled]):has-text("כמוסה")' if i==0 or r==0 else '.tile:not([disabled]):has-text("אולי")')
+      await H.wait_for_selector('.n');await H.click('[data-do=next]')
+    for _ in range(4): # סיבוב שני, אם יש
+      if await H.query_selector('.podium'):break
+      await H.wait_for_timeout(700)
+      if await H.query_selector('[data-do=end]'):await H.dblclick('[data-do=end]')
+    await H.wait_for_selector('.podium');await H.wait_for_timeout(2500);all_=seen();host=[x for x in all_ if x.get('game')];ids={x['id'] for x in all_};assert len(ids)==3,ids;g=host[-1]['game']
+    assert {k:g[k] for k in('place','mode','subject','who','questions','players','done')}=={'place':'room','mode':'classic','subject':'own','who':'tweens','questions':2,'players':2,'done':True},g;assert g['pct']==75,g;assert len({x['game']['id'] for x in host})==1
+    last={x['id']:x for x in all_};hv=last[host[-1]['id']];assert hv['role']=='host' and hv['room']>=0 and {'home','setup','quiz','open','play','done'}<=set(hv['steps']) and hv['last']=='host-ended',hv
+    pl=[x for x in last.values() if x['role']=='player'];assert len(pl)==2 and all(x['device']=='phone' and x['os']=='ios' and x['browser']=='safari' and x['source']=='qr' and x['join']>0 for x in pl),pl
+    # שום דבר אישי: לא השאלות, לא הקוד, לא הכינויים, ולא מזהה שנשאר בדפדפן
+    raw=json.dumps(all_,ensure_ascii=False);assert pin not in raw and not re.search('[א-ת]',raw),raw[:600];assert set().union(*all_)<={'id','secs','role','steps','fail','source','gap','load','room','join','error','os','browser','device','lang','last','game','signed'},set().union(*all_);assert not any(x['signed'] for x in all_)
+    keep=await H.evaluate('JSON.stringify(localStorage)');assert host[-1]['id'] not in keep;print('sent ok',len(all_))
+    # ביקור חוזר, ויציאה מהמדידה
+    n=len(seen());R=await H.context.new_page();await R.goto(U);await R.wait_for_timeout(2500);new=[x for x in seen()[n:] if x['id'] not in ids];assert new and new[0]['gap']==0,new
+    await R.click('[data-do=privacy]');await R.wait_for_selector('text=מה לא נשמר');await R.screenshot(path='/tmp/st_privacy.png',full_page=True);await R.click('[data-do=count]');await R.wait_for_selector('text=לחצו כדי לחזור');await R.wait_for_timeout(1800);n=len(seen());await R.click('[data-do=home]');await R.click('[data-do=setup]');await R.wait_for_timeout(2200);assert not [x for x in seen()[n:] if x['id'] not in ids]
+    s=await pg(360,700);await s.goto(U);await s.wait_for_timeout(400);await s.screenshot(path='/tmp/st_home.png');assert await s.evaluate('document.documentElement.scrollWidth')<=360
+    # הדשבורד: בלי כניסה, חשבון רגיל, ומנהל-על
+    A=await pg(390,844);await A.goto(U+'admin.html');await A.wait_for_selector('text=רק לחשבון של מנהל-העל');W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','guy@test.co');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')
+    await A.fill('#em','guy@test.co');await A.fill('#ps','wrong');await A.click('.in button');await A.wait_for_selector('text=לא נכונים');await A.fill('#ps','secret-123');await A.click('.in button');await A.wait_for_selector('text=החשבון הזה לא מנהל-על');assert not await A.query_selector('.kpi')
+    seen(admin='guy@test.co');await A.reload();await A.wait_for_selector('.kpi');assert 'עכשיו באתר: 3' in await A.inner_text('body');assert not await A.query_selector('.bar img') and '<img' in await A.inner_text('body')
+    for t in('crowd','games','perf','over'):
+      await A.click(f'[data-tab={t}]');assert await A.evaluate('document.documentElement.scrollWidth')<=390,t;tx=await A.inner_text('main');assert 'undefined' not in tx and 'NaN' not in tx,(t,tx[:300])
+    for d in(1,7,90,365):await A.click(f'[data-days="{d}"]');await A.wait_for_selector('.plot')
+    await A.select_option('[data-f=device]','phone');await A.wait_for_selector('.plot');await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
+    async with A.expect_download() as d:await A.click('[data-do=csv]')
+    assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);await A.click('[data-do=out]');await A.wait_for_selector('#em');print('admin ok')
+    print('errors',set(errs));assert not errs;await b.close()
+  finally:
+    for s in srv:s.terminate()
+asyncio.run(main())

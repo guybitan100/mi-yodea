@@ -2,12 +2,14 @@
 \set ON_ERROR_STOP 1
 create role anon; create role authenticated;
 create schema auth; grant usage on schema auth, public to anon, authenticated;
-create table auth.users (id uuid primary key);
+create table auth.users (id uuid primary key, created_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
 alter default privileges in schema public grant all on tables to anon, authenticated; -- כמו בפרויקטים ותיקים של Supabase
 alter default privileges in schema public grant execute on functions to anon, authenticated;
 \i cloud/schema.sql
 \i cloud/schema.sql
+\i cloud/stats.sql
+\i cloud/stats.sql
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
 create function public.denied(q text, want text) returns void language plpgsql as $$
 begin execute q; raise exception 'עבר למרות שאסור: %', q; exception when others then if sqlerrm not like want then raise; end if; end $$;
@@ -56,4 +58,29 @@ select public.denied($q$insert into public.questions (subject, grade, text, opti
 reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
 select public.denied($q$update public.questions set correct = 0$q$, 'permission denied%');
 reset role;
+-- מדידה: כולם מוסיפים ביקור, איש לא קורא, ורק מנהל-על רואה סיכומים
+set role anon; set request.jwt.sub = ''; set request.headers = '{"cf-ipcountry":"IL","x-forwarded-for":"1.2.3.4"}';
+select public.track('{"id":"20000000-0000-0000-0000-000000000001","secs":5,"role":"host","lang":"he","device":"phone","os":"iOS","browser":"safari","source":"t.co","load":800,"steps":["home","setup","<b>"],"last":"setup"}');
+select public.track('{"id":"20000000-0000-0000-0000-000000000001","secs":50,"role":"host","device":"desktop","room":300,"steps":["quiz","open","play","done"],"last":"game","game":{"id":"30000000-0000-0000-0000-000000000001","place":"room","mode":"classic","subject":"math","who":"kids","grade":3,"questions":10,"played":10,"players":4,"secs":30,"pct":75,"done":true}}');
+select public.track('{"id":"20000000-0000-0000-0000-000000000002","secs":3,"gap":5,"device":"desktop","role":"root","error":"x is <script> null","fail":2,"steps":"no","game":{"id":"30000000-0000-0000-0000-000000000001","done":false,"players":99}}');
+select public.track(x) from (values ('null'::jsonb), ('[]'), ('{}'), ('{"id":"abc"}'), ('{"id":"20000000-0000-0000-0000-000000000003","secs":"1; drop table x","load":-5,"game":7,"steps":[1,{"a":2}]}'), (jsonb_build_object('id', '20000000-0000-0000-0000-000000000004', 'x', repeat('a', 5000)))) t(x);
+select public.denied('select * from public.' || t, 'permission denied%') from (values ('visits'), ('games'), ('admins')) x(t);
+select public.denied($q$insert into public.visits (id) values (gen_random_uuid())$q$, 'permission denied%'); select public.denied($q$select public.stats(7)$q$, 'permission denied%');
+reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+select public.denied($q$select public.stats(7)$q$, 'not_admin'); select public.denied($q$insert into public.admins values (auth.uid())$q$, 'permission denied%'); select public.denied($q$select * from public.visits$q$, 'permission denied%');
+reset role;
+do $$ declare v public.visits; g public.games; begin
+  assert (select count(*) from public.visits) = 3, 'ביקור לא תקין נשמר'; select * into v from public.visits where id = '20000000-0000-0000-0000-000000000001';
+  assert v.country = 'IL' and v.device = 'phone' and v.role = 'host' and v.load_ms = 800 and v.room_ms = 300 and v.last = 'game' and v.steps @> '{home,setup,done}' and not '<b>' = any (v.steps); assert v.secs <= 61;
+  assert not exists (select 1 from public.visits x where x::text like '%1.2.3.4%'), 'כתובת IP נשמרה'; assert (select role || error from public.visits where id = '20000000-0000-0000-0000-000000000002') = 'visitorx is script null';
+  select * into g from public.games; assert g.players = 4 and g.done and g.subject = 'math' and g.pct = 75, 'ביקור אחר שינה משחק';
+end $$;
+insert into public.admins values ('00000000-0000-0000-0000-00000000000a'); set role authenticated;
+do $$ declare r jsonb := public.stats(7); begin
+  assert (r->'cur'->>'visits')::int = 3 and (r->'cur'->>'people')::int = 2 and (r->'cur'->>'games')::int = 1 and (r->'cur'->>'players')::int = 4 and (r->'prev'->>'visits')::int = 0, r::text; assert jsonb_array_length(r->'line') = 7;
+  assert r->'funnel' = '[3,1,1,1,1,1]', r->>'funnel'; assert r->'by'->'country' = '[["IL",3]]', r->'by'->>'country'; assert (r->'speed'->'load'->>'p50')::int = 800; assert r->'join' = '{"ok":0,"fail":1}';
+  assert (public.stats(7, 'US')->'cur'->>'visits')::int = 0; assert (public.stats(1, null, 'phone')->'cur'->>'visits')::int = 1; assert jsonb_array_length(public.stats(365)->'line') = 365; assert public.stats(1)->>'unit' = 'hour';
+end $$;
+reset role; insert into public.visits (id, gap_h, device) select gen_random_uuid(), 1, 'phone' from generate_series(1, 300); set role anon; select public.track('{"id":"20000000-0000-0000-0000-000000000009"}'); reset role;
+do $$ begin assert not exists (select 1 from public.visits where id = '20000000-0000-0000-0000-000000000009'), 'אין הגנה מהצפה'; end $$;
 select 'permissions ok';
