@@ -29,6 +29,7 @@ jobs:
           cp public/icon.svg public/icon.png public/app.webmanifest site/
           if [ -f docs/og.png ]; then cp docs/og.png site/; fi
           node cloud/build-admin.js site/admin.html
+          cp docs/quizzo-explainer.mp4 site/video.mp4 # הסרטון שה-README פותח
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

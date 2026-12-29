@@ -7,6 +7,12 @@
 
 **[לשחק עכשיו, בלי התקנה](https://guybitan100.github.io/quizzo/)** · **[המדריך המלא, PDF](docs/quizzo-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/quizzo/releases/tag/android-test)
 
+## סרטון הסבר
+
+[![סרטון ההסבר של Quizzo. לחיצה פותחת אותו](docs/quizzo-explainer.gif)](https://guybitan100.github.io/quizzo/video.mp4)
+
+**[▶ לצפייה בסרטון המלא, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4)**
+
 ![מסך הבית](docs/og.png)
 
 **English:** Quizzo is a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`.
@@ -110,6 +116,8 @@ cd quizzo
 
 **בחשבון מנהל** נשמרים אצל Supabase האימייל והחידונים שבניתם, כולל התמונות. שמות המשתתפים, התשובות והניקוד לא נשמרים שם. מחיקת החשבון מוחקת גם את החידונים.
 
+**מדידה אנונימית באתר ובאפליקציה** רושמת אצל Supabase באילו מסכים היו וכמה זמן, סוג מכשיר, דפדפן, שפה, מדינה, מאיזה אתר הגיעו, מהירויות, תקלות, וסוג המשחק: נושא, מצב, כמה שאלות וכמה משתתפים, וקבוצת גיל רק אם המארח סימן. לא נשמרים שמות, תשובות, השאלות, קוד החדר, כתובת IP או מזהה של מכשיר. הנתונים נמחקים אחרי 13 חודשים. אפשר לצאת מהמדידה במסך "פרטיות", ודפדפן שמבקש לא לעקוב לא נמדד. בשרת ביתי אין מדידה.
+
 **באתגר בקישור** החידון, התשובות, השמות והתוצאות נמצאים בתוך הקישור. מי שמקבל אותו יכול לקרוא אותם, ולכן לא כותבים בו מידע פרטי. הם נמצאים אחרי סימן ה-# ולכן לא נשלחים לשרת האתר.
 
 **בשרת ביתי** שמות, תשובות וניקוד קיימים רק בזיכרון, ונמחקים 10 דקות אחרי הסיום או אחרי שעתיים בלי פעילות. לדיסק נשמרים החידונים, המאגר וסיכום לכל שאלה מהמאגר: כמה ענו נכון מתוך כמה. הגופן נטען מ-Google Fonts. כדי להימנע מזה מוחקים את שורת הגופן מ-`public/index.html`.
@@ -132,6 +140,15 @@ cd quizzo
 - משנים שאלה מוכנה ישר בטבלה `questions`, והיא מתעדכנת באתר בלי גרסה חדשה. `active = false` מסתיר שאלה. אם המסד לא זמין, האתר משתמש בעותק שבא איתו.
 - לכל חשבון יש מקום ל-300 חידונים ו-40MB. במסלול החינמי יש 500MB לכל הפרויקט, ופרויקט בלי פעילות במשך שבוע נעצר עד שמפעילים אותו שוב מלוח הבקרה.
 - בשרת ביתי אין חשבונות. החידונים והמאגר נשמרים שם בקבצים.
+
+### דשבורד למנהל-על
+
+הדף `admin.html` באתר מציג כניסות, מבקרים, זמנים, מסכי יציאה, הרשמות, קהל, משחקים וביצועים. הדף עצמו ריק, והמסד מחזיר סיכומים רק לחשבון שרשום בטבלה `admins`.
+
+1. אחרי `cloud/schema.sql` מריצים ב-SQL Editor גם את `cloud/stats.sql`.
+2. פותחים חשבון רגיל באתר.
+3. מוסיפים אותו: `insert into public.admins select id from auth.users where email = 'האימייל שלכם';` רק אחרי שהחשבון כבר קיים, ורק אחרי שבדקתם שאתם פתחתם אותו.
+4. לראות את הדף עם נתוני דוגמה: `node cloud/build-admin.js admin.html cloud/admin-demo.js`.
 
 ## הוספת שאלות למאגר
 
@@ -164,6 +181,7 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `server.js` | חדרים, הרשאות, תמונות ועדכונים חיים (Server-Sent Events) |
 | `library.js` | החידונים שהמנהל בנה, בשרת ביתי |
 | `public/cloud.js`, `cloud/`, `cloud.json` | חשבונות, חידונים ומאגר השאלות ב-Supabase |
+| `public/track.js`, `cloud/stats.sql`, `cloud/admin.html` | מדידה אנונימית ודשבורד למנהל-העל |
 | `bank.js`, `bank/` | מאגר השאלות |
 | `ai.js` | כתיבת שאלות עם AI. כבוי כרגע ולא מחובר לשרת |
 | `public/app.js`, `sprites.js`, `qr.js`, `templates.js` | המסכים, הדמויות, ה-QR והתבניות |
@@ -171,7 +189,7 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `home/`, `mobile/`, `docs/` | שרת ביתי, אפליקציות, והמדריך |
 
 ```
-npm test                                   # 106 בדיקות
+npm test                                   # 108 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html
@@ -193,7 +211,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v3.7.2 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.8.0 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 
@@ -203,3 +221,5 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 - כתיבת שאלות מול ה-API האמיתי. נבדק מול שרת מדומה.
 - חיבור מהאינטרנט דרך Cloudflare Tunnel.
 - ב-181 השאלות הכתובות הראשונות רוב הפסוקים והתאריכים לא אומתו אחד לאחד מול מקור. 329 השאלות שנוספו אחריהן נבדקו אחת לאחת בעזרת AI, ועדיין לא על ידי אדם.
+
+© 2026 גיא ביתן. כל הזכויות שמורות.
