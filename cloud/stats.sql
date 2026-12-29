@@ -64,7 +64,7 @@ end $$;
 revoke all on function public.track(jsonb) from public; grant execute on function public.track(jsonb) to anon, authenticated;
 
 -- הסיכומים לדשבורד. days: 1, 7, 28, 90 או 365. country ו-device מסננים, null = הכול
-create or replace function public.stats(days integer default 28, in_country text default null, in_device text default null) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+create or replace function public.stats(days integer default 28, in_country text default null, in_device text default null) returns jsonb language plpgsql volatile security definer set search_path = '' set jit = off as $$
 declare tz constant text := 'Asia/Jerusalem'; since timestamptz; before timestamptz; same timestamptz; span integer := least(greatest(coalesce(days, 28), 1), 365); unit text; r jsonb;
 begin
   if auth.uid() is null or not exists (select 1 from public.admins a where a.user_id = auth.uid()) then raise exception 'not_admin' using errcode = '42501'; end if;
@@ -73,7 +73,7 @@ begin
   unit := case when span = 1 then 'hour' else 'day' end;
   with v as materialized (select x.*, x.at >= since as cur, date_trunc(unit, x.at at time zone tz) as slot, x.at - make_interval(mins => coalesce(x.gap_m, 60000000)) as prev from public.visits x where (x.at >= since or x.at >= before and x.at < same) and (in_country is null or x.country = in_country) and (in_device is null or x.device = in_device)),
   c as materialized (select * from v where cur),
-  g as materialized (select y.*, y.at >= since as cur, date_trunc(unit, y.at at time zone tz) as slot from public.games y join v on v.id = y.visit),
+  g as materialized (select y.*, y.at >= since as cur, date_trunc(unit, y.at at time zone tz) as slot from public.games y join public.visits x on x.id = y.visit where (y.at >= since or y.at >= before and y.at < same) and (in_country is null or x.country = in_country) and (in_device is null or x.device = in_device)),
   k as (select per.cur,
       (select count(*) from v where v.cur = per.cur) visits, (select count(*) from v where v.cur = per.cur and v.prev < per.start) people,
       (select round(avg(v.secs)) from v where v.cur = per.cur) secs, (select count(*) from v where v.cur = per.cur and cardinality(v.steps) <= 1 and v.secs < 10) bounced,
