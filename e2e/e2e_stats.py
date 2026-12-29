@@ -35,8 +35,13 @@ async def main():
     raw=json.dumps(all_,ensure_ascii=False);assert pin not in raw and not re.search('[א-ת]',raw),raw[:600];assert set().union(*all_)<={'id','secs','role','steps','fail','source','gap','load','room','join','error','os','browser','device','lang','last','game','signed'},set().union(*all_);assert not any(x['signed'] for x in all_)
     keep=await H.evaluate('JSON.stringify(localStorage)');assert host[-1]['id'] not in keep;print('sent ok',len(all_))
     # ביקור חוזר, ויציאה מהמדידה
-    n=len(seen());R=await H.context.new_page();await R.goto(U);await R.wait_for_timeout(2500);new=[x for x in seen()[n:] if x['id'] not in ids];assert new and new[0]['gap']==0,new
+    n=len(seen());R=await H.context.new_page();await R.goto(U);await R.wait_for_timeout(2500);new=[x for x in seen()[n:] if x['id'] not in ids];assert new and 0<=new[0]['gap']<=5,new
     await R.click('[data-do=privacy]');await R.wait_for_selector('text=מה לא נשמר');await R.screenshot(path='/tmp/st_privacy.png',full_page=True);await R.click('[data-do=count]');await R.wait_for_selector('text=לחצו כדי לחזור');await R.wait_for_timeout(1800);n=len(seen());await R.click('[data-do=home]');await R.click('[data-do=setup]');await R.wait_for_timeout(2200);assert not [x for x in seen()[n:] if x['id'] not in ids]
+    # מסך אחד: יציאה באמצע וחזרה הן אותו משחק, ו"עוד פעם" הוא משחק חדש
+    C=await pg();await C.goto(U);n=len(seen());await C.click('[data-do=setup]');await C.click('[data-do=paste]');await C.fill('#js',json.dumps(QUIZ));await C.click('form .go');await C.click('[data-do=where][data-v=couch]');await C.click('[data-do=open]')
+    async def turn():await C.click('[data-do=couchPick]:not([disabled]) >> nth=0');await C.click('.tile:has-text("כמוסה")');await C.click('[data-do=couchNext]')
+    await turn();await C.dblclick('[data-do=couchEnd]');await C.wait_for_timeout(600);await C.click('[data-do=couchBack]');await turn();await C.wait_for_timeout(900);await C.click('[data-do=couchAgain]');await C.wait_for_timeout(1200)
+    got={};[got.__setitem__(x['game']['id'],x['game']) for x in seen()[n:] if x.get('game')];got=list(got.values());assert len(got)==2 and got[0].get('done') and got[0]['played']==2 and got[0]['place']=='couch' and not got[1].get('done'),got;print('couch ok')
     s=await pg(360,700);await s.goto(U);await s.wait_for_timeout(400);await s.screenshot(path='/tmp/st_home.png');assert await s.evaluate('document.documentElement.scrollWidth')<=360
     # הדשבורד: בלי כניסה, חשבון רגיל, ומנהל-על
     A=await pg(390,844);await A.goto(U+'admin.html');await A.wait_for_selector('text=רק לחשבון של מנהל-העל');W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','guy@test.co');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')

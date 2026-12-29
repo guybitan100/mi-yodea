@@ -347,6 +347,8 @@ const restore = async file => {
 
 /* מה משחקים: הנושא והרמה, או own לחידון שבנו לבד. השאלות עצמן לא נשלחות */
 const tagOf = quiz => { const got = quiz.questions.map(q => bank.questions.find(b => b.text === q.text)).filter(Boolean), subs = [...new Set(got.map(q => q.subject))], g = got.map(q => q.grade).sort((a, b) => a - b); return { questions: quiz.questions.length, who: opts.who || '', ...(got.length * 2 <= quiz.questions.length ? { subject: 'own', grade: 0 } : { subject: subs.length > 1 ? 'mixed' : subs[0], grade: leveled(subs[0]) || subs.length > 1 ? g[g.length >> 1] : 0 }) }; };
+/* מדידה לא עוצרת משחק: היא כבויה בשרת ביתי ובהדגמה, ותקלה בה נבלעת */
+const safely = f => { if (track !== Track.none) try { f(); } catch { } };
 const watch = v => {
   if (v.role !== 'host' || v.remote || hub || !conn) return; if (v.phase === 'lobby') return track.drop();
   const now = { played: v.index + 1, players: v.players.filter(p => p.status === 'in').length }; if (v.phase === 'ended') { const l = (v.report || []).filter(r => scores(r) && r.of); return track.end({ ...now, pct: l.length ? 100 * l.reduce((n, r) => n + r.right, 0) / l.reduce((n, r) => n + r.of, 0) : null }); }
@@ -354,7 +356,7 @@ const watch = v => {
 };
 const onView = v => {
   view = v; skew = v.now ? v.now - Date.now() : 0;
-  if (!v.remote) { track.step(v.role === 'host' ? 'host-' + v.phase : 'player-' + v.phase); watch(v); }
+  if (!v.remote) { track.step(v.role === 'host' ? 'host-' + v.phase : 'player-' + v.phase); safely(() => watch(v)); }
   if (v.phase === 'out') { conn?.close(); conn = null; store.set('seat', null); screen = 'out'; view = null; return draw(); }
   const same = '|' + (v.q?.text || ''), s = v.role + (v.step || '') + same, fresh = s !== step, soft = fresh && ['write', 'active'].includes(v.phase) && step === v.role + 'ready' + v.index + same && screen === 'game'; /* הטקסט: מעבר נושא יכול לפתוח שאלה אחרת באותו מספר */ step = s; if (fresh) { order = []; typed = null; if (v.role === 'host' && !v.remote) beep(TUNE[v.phase] || []); if (!v.remote) { if (!soft) hush(); if (['ready', 'write', 'active'].includes(v.phase) && (v.role === 'player' ? aloud : opts.aloud && !hub)) say(v.q, v.me?.off, soft); } }
   if (v.role === 'host' && !v.remote) { const n = v.players.length, a = v.players.filter(p => p.answered).length; if (!fresh && (v.phase === 'lobby' ? n > crowd[0] : ['write', 'active'].includes(v.phase) && a > crowd[1])) beep([[v.phase === 'lobby' ? 620 : 700 + 25 * a, 0, .07]]); crowd = [n, a]; }
@@ -496,9 +498,9 @@ const S = {
   out: () => `<div class="phone"><div class="mid">${fruit(6, 'think')}<h1>יצאתם מהמשחק</h1><button data-do="home">למסך הראשי</button></div></div>`,
   gone: () => `<div class="phone"><div class="mid">${fruit(0)}<h1>החדר נסגר</h1><p>המשחק הסתיים ונמחק.</p><button data-do="home">למסך הראשי</button></div></div>`,
   privacy: () => `<div class="setup"><div class="row"><h1 class="grow">פרטיות</h1><button class="link" data-do="home">חזרה</button></div>
-      <section class="opt"><h2>מה אנחנו סופרים</h2><p>כדי לשפר את המשחק נשמרים נתונים אנונימיים: באילו מסכים היו וכמה זמן, סוג המכשיר והדפדפן, השפה, המדינה, מאיזה אתר הגיעו, מהירות הטעינה, תקלות, וסוג המשחק: נושא, מצב, כמה שאלות וכמה משתתפים. אם המארח סימן קבוצת גיל, גם היא.</p>
-      <h2>מה לא נשמר</h2><p>שמות וכינויים, תשובות וניקוד של משתתפים, קוד החדר, השאלות שבניתם, כתובת ה-IP, או מזהה של המכשיר. אין פרסומות ואין שיתוף עם חברות פרסום. הנתונים נמחקים אחרי 13 חודשים.</p>
-      <button class="small" data-do="count" aria-pressed="${!!track.off}">${track.off ? 'המכשיר הזה לא נספר. לחצו כדי לחזור' : 'לא לספור את המכשיר הזה'}</button></section>
+      <section class="opt"><h2>מה אנחנו סופרים</h2><p>כדי לשפר את המשחק נשמרים נתונים אנונימיים: באילו מסכים היו וכמה זמן, סוג המכשיר והדפדפן, השפה, המדינה, מאיזה אתר הגיעו, כמה זמן עבר מהביקור הקודם, האם אירחו או השתתפו, מהירות הטעינה, הודעות תקלה, וסוג המשחק: נושא, מצב, כמה שאלות וכמה משתתפים. אם המארח סימן קבוצת גיל, גם היא.</p>
+      <h2>מה לא נשמר</h2><p>שמות וכינויים, תשובות וניקוד של משתתפים, קוד החדר, השאלות שבניתם, כתובת ה-IP, או מזהה של המכשיר. אין פרסומות ואין שיתוף עם חברות פרסום. הנתונים נשמרים במסד נתונים אצל Supabase, ונמחקים אחרי כ-13 חודשים.</p>
+      ${track.blocked ? '<p><b>הדפדפן שלכם מבקש לא לעקוב, ולכן המכשיר הזה לא נספר.</b></p>' : `<button class="small" data-do="count" aria-pressed="${!!track.off}">${track.off ? 'המכשיר הזה לא נספר. לחצו כדי לחזור' : 'לא לספור את המכשיר הזה'}</button>`}</section>
       <section class="opt"><h2>חשבון</h2><p>מי שפותח חשבון שומר אצלנו אימייל ואת החידונים שבנה. אפשר למחוק הכול בכל רגע, במסך החשבון.</p></section></div>`,
   link: () => `<div class="phone"><div class="mid">${fruit(1, 'think')}<h1>מתחברים</h1><p>זה לוקח כמה שניות.</p><button class="link" data-do="home">ביטול</button></div></div>`,
   couch: () => couchView(couch),
@@ -726,7 +728,7 @@ function darePlay() {
   let me = null, quiet = true; const d = dare, room = new Engine.Room({ quiz: d.quiz, pin: '0', approve: false, names: 'free', pace: d.quiz.timed ? 'calm' : 'open', auto: false, second: false, emotes: false, schedule: (f, ms) => { const x = setTimeout(() => { if (dare === d) f(); }, ms); return () => clearTimeout(x); }, onChange: () => { if (!quiet && dare === d) show(); } });
   const show = () => { const v = room.view('player', me); if (v.phase === 'ended' && !d.mine) { d.of = d.quiz.questions.filter(scores).length; d.mine = { n: v.me.name, f: v.me.fruit, s: v.me.right }; track.end({ played: d.of, players: 1, pct: d.of ? 100 * v.me.right / d.of : null }); const old = d.scores.find(x => x.n === d.mine.n); d.scores = [...d.scores.filter(x => x.n !== d.mine.n), old && old.s > d.mine.s ? old : d.mine].sort((a, b) => b.s - a.s).slice(0, 12); } onView(v); };
   const step = () => { quiet = true; room.host('next'); quiet = false; show(); };
-  me = room.join({ fruit: avatar(), name: nick.name }).id; delete d.mine; track.begin({ place: 'dare', mode: '', ...tagOf(d.quiz) }); d.next = () => { if (room.phase === 'reveal') step(); };
+  me = room.join({ fruit: avatar(), name: nick.name }).id; delete d.mine; safely(() => track.begin({ place: 'dare', mode: '', ...tagOf(d.quiz) })); d.next = () => { if (room.phase === 'reveal') step(); };
   conn = { act(a, x) { try { if (a !== 'answer') return; quiet = true; try { room.answer(me, x); if (room.phase === 'active') room.host('next'); } finally { quiet = false; } show(); } catch (e) { toast(e.message); } }, close() { room.stop(); } }; step();
 }
 /* ---------- מסך אחד, בלי טלפונים: לוח מספרים, וקבוצות עונות בתורות ---------- */
@@ -742,7 +744,8 @@ function boardQuiz(list, cats, rows, hard, not = new Set()) {
   }
   const quiz = validateQuiz({ title: 'לוח נושאים', questions: out }), star = quiz.questions[rnd(out.length)]; star.points = 2; return quiz;
 }
-const couchNew = (quiz, more) => { setTimeout(() => track.begin({ place: more?.board ? 'board' : 'couch', mode: '', ...tagOf(quiz) })); const teams = opts.couch.slice(0, opts.couchN).map((n, i) => ({ name: n.trim() || TEAMS[i], score: 0 })); leaveAll(); kept2 = null; couch = { quiz, teams, turn: 0, open: null, done: [], out: [], dim: [], shown: false, won: null, mix: [], time: opts.pace === 'open' ? 'open' : opts.time, ...more }; go('couch'); couchSave(); awake(true); };
+const couchTag = (quiz, board) => ({ place: board ? 'board' : 'couch', mode: '', ...tagOf(quiz) });
+const couchNew = (quiz, more) => { setTimeout(() => safely(() => track.begin(couchTag(quiz, more?.board)))); const teams = opts.couch.slice(0, opts.couchN).map((n, i) => ({ name: n.trim() || TEAMS[i], score: 0 })); leaveAll(); kept2 = null; couch = { quiz, teams, turn: 0, open: null, done: [], out: [], dim: [], shown: false, won: null, mix: [], time: opts.pace === 'open' ? 'open' : opts.time, ...more }; go('couch'); couchSave(); awake(true); };
 function couchStart() {
   const quiz = clone(picked()); quiz.questions = quiz.questions.filter(scores); if (!quiz.questions.length) throw new Error('בחידון הזה יש רק סקרים ושאלות פתוחות. למסך אחד צריך שאלות עם תשובה');
   couchNew(quiz);
@@ -752,8 +755,8 @@ const COUCH = {
   couchTap(d) { const c = couch, q = c.quiz.questions[c.open], i = +d.i; if (c.shown || c.dim.includes(i)) return; if (c.held != null) return toast('השעון עצור. לחצו "ממשיכים"'); if (i === q.correct) return couchWin(); c.dim.push(i); c.out.push(couchWho(c)); beep([[220, 0, .2]]); if (c.out.length >= c.teams.length || c.dim.length >= q.options.length - 1) c.shown = true; else { couchClock(); toast(`לא נכון. עכשיו עונים: ${c.teams[couchWho(c)].name}, על חצי ניקוד`); } couchSave(); },
   couchShow() { couch.shown = true; couch.judge = true; couchSave(); }, couchYes() { couchWin(); }, couchNo() { couch.judge = false; couchSave(); }, couchMore() { const c = couch; c.span += 1e4; if (c.held != null) c.held += 1e4; else c.endsAt = Math.max(c.endsAt, Date.now()) + 1e4; couchSave(); },
   couchNext() { hush(); const c = couch; c.done.push(c.open); c.open = null; c.turn = (c.turn + 1) % c.teams.length; c.judge = false; couchSave(); draw(true); track.update({ played: c.done.length }); if (c.done.length === c.quiz.questions.length) { track.end({}); burst(180, .3); beep(TUNE.ended); } },
-  async couchAgain() { const c = couch; if (c.board && !bank) await ask('list').catch(() => {}); if (couch !== c || !c.done.length) return; if (c.board && bank) c.quiz = boardQuiz(bank.questions, c.board.cats, c.board.rows, c.board.hard, new Set(c.quiz.questions.map(q => q.text))); Object.assign(c, { done: [], open: null, turn: 0, shown: false }); c.teams.forEach(t => { t.score = 0; }); couchSave(); draw(true); },
-  couchBack() { couch = kept2; kept2 = null; couch.at = 0; if (couch.open !== null && !couch.shown) couchClock(); go('couch'); awake(true); }, couchDrop() { kept2 = null; disk.set('couch', null).catch(() => {}); draw(); }, couchEnd() { const c = couch; if (c.done.length === c.quiz.questions.length || !c.done.length && c.open === null) { disk.set('couch', null).catch(() => {}); couch = null; } leaveAll(); go('setup'); }
+  async couchAgain() { const c = couch; if (c.board && !bank) await ask('list').catch(() => {}); if (couch !== c || !c.done.length) return; setTimeout(() => safely(() => { track.drop(); track.begin(couchTag(c.quiz, c.board)); })); if (c.board && bank) c.quiz = boardQuiz(bank.questions, c.board.cats, c.board.rows, c.board.hard, new Set(c.quiz.questions.map(q => q.text))); Object.assign(c, { done: [], open: null, turn: 0, shown: false }); c.teams.forEach(t => { t.score = 0; }); couchSave(); draw(true); },
+  couchBack() { couch = kept2; kept2 = null; safely(() => track.resume(couchTag(couch.quiz, couch.board))); couch.at = 0; if (couch.open !== null && !couch.shown) couchClock(); go('couch'); awake(true); }, couchDrop() { kept2 = null; disk.set('couch', null).catch(() => {}); draw(); }, couchEnd() { const c = couch; if (c.done.length === c.quiz.questions.length || !c.done.length && c.open === null) { disk.set('couch', null).catch(() => {}); couch = null; } leaveAll(); go('setup'); }
 };
 /* לכל קבוצה שעון מלא. כשנגמר הזמן בשאלת בחירה התור עובר, ובשאלה בקול מוצגת התשובה */
 const couchClock = () => { const c = couch, q = c.quiz.questions[c.open]; c.held = null; c.span = c.time === 'open' || c.time === undefined ? 0 : 1000 * (c.time || fixSecs(q.seconds)); c.endsAt = Date.now() + (!c.out.length && c.at > Date.now() ? c.at - Date.now() : 1000) + c.span; }; // השעון מתחיל כשהתשובות מופיעות

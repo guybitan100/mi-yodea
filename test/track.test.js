@@ -13,3 +13,9 @@ test('מדידה: מאיפה הגיעו, בלי הכתובת המלאה', () => 
   assert.equal(Track.from('', U, '#123456'), 'qr'); assert.equal(Track.from('', U, '#' + 'x'.repeat(200)), 'challenge'); assert.equal(Track.from('', U + '?utm_source=what<s>app', ''), 'whatsapp'); assert.equal(Track.from('', U, '', true), 'app');
   Track.none.step('x'); Track.none.begin({}); Track.none.off = true; assert.equal(Track.none.off, false);
 });
+
+test('שרת ביתי: המדידה כבויה, והתרגול סגור אלא אם ביקשו', () => {
+  const fs = require('node:fs'), path = require('node:path'), app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8'), server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+  assert.match(app, /const track = cloud && P2P \? Track\.start\(/); assert.match(server, /practice: process\.env\.PRACTICE === '1'/);
+  for (const l of app.split('\n')) if (/tagOf\(|couchTag\(/.test(l) && !/^const (tagOf|couchTag|watch)|safely\(|track\.begin\(\{ place: 'room'/.test(l)) assert.fail('מדידה בלי safely יכולה לעצור משחק: ' + l.slice(0, 120));
+});

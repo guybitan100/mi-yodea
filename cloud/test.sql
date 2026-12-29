@@ -81,6 +81,15 @@ do $$ declare r jsonb := public.stats(7); begin
   assert r->'funnel' = '[3,1,1,1,1,1]', r->>'funnel'; assert r->'by'->'country' = '[["IL",3]]', r->'by'->>'country'; assert (r->'speed'->'load'->>'p50')::int = 800; assert r->'join' = '{"ok":0,"fail":1}';
   assert (public.stats(7, 'US')->'cur'->>'visits')::int = 0; assert (public.stats(1, null, 'phone')->'cur'->>'visits')::int = 1; assert jsonb_array_length(public.stats(365)->'line') = 365; assert public.stats(1)->>'unit' = 'hour';
 end $$;
-reset role; insert into public.visits (id, gap_h, device) select gen_random_uuid(), 1, 'phone' from generate_series(1, 300); set role anon; select public.track('{"id":"20000000-0000-0000-0000-000000000009"}'); reset role;
+reset role; insert into public.visits (id, gap_m, device) select gen_random_uuid(), 60, 'phone' from generate_series(1, 300); set role anon; select public.track('{"id":"20000000-0000-0000-0000-000000000009"}'); reset role;
 do $$ begin assert not exists (select 1 from public.visits where id = '20000000-0000-0000-0000-000000000009'), 'אין הגנה מהצפה'; end $$;
+update public.visits set at = now() - interval '2 hours';
+do $$ declare n int; begin -- הצפה של משחקים: עד 20 לביקור ו-100 בדקה
+  for i in 1..30 loop perform public.track(jsonb_build_object('id', '20000000-0000-0000-0000-000000000001', 'game', jsonb_build_object('id', gen_random_uuid()))); end loop; select count(*) into n from public.games where visit = '20000000-0000-0000-0000-000000000001'; assert n = 20, n::text;
+  for v in 1..12 loop for i in 1..15 loop perform public.track(jsonb_build_object('id', '40000000-0000-0000-0000-0000000000' || lpad(v::text, 2, '0'), 'game', jsonb_build_object('id', gen_random_uuid()))); end loop; end loop; select count(*) into n from public.games where at > now() - interval '1 minute'; assert n <= 101, n::text;
+end $$;
+-- שנה של שימוש צריכה להיפתח מהר, ומי שנכנס רק אתמול בלילה וגם היום נספר היום
+truncate public.visits cascade; insert into public.visits (id, at, seen, gap_m, secs, role, country, device, load_ms, steps, last) select gen_random_uuid(), now() - random() * interval '360 days', now(), (random() * 9000)::int, 60, 'host', 'IL', 'phone', 900, '{home,setup}', 'setup' from generate_series(1, 60000);
+insert into public.games (id, visit, at, players) select gen_random_uuid(), id, at, 3 from public.visits limit 20000; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
+do $$ declare t timestamptz := clock_timestamp(); r jsonb := public.stats(365); begin assert clock_timestamp() - t < interval '5 seconds', (clock_timestamp() - t)::text; assert (select sum((x->>'visits')::int) from jsonb_array_elements(r->'line') x) = (r->'cur'->>'visits')::int; end $$; reset role;
 select 'permissions ok';
