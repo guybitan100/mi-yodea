@@ -399,3 +399,14 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 @media(prefers-reduced-motion:reduce){.intro .run{width:0}}
 
 .foot{font-size:14px;margin:2px 0 0;text-align:center}.foot .link{font-size:14px;min-height:36px;padding:4px 8px}
+
+/* מסך העזרה */
+.how::before{content:"";display:inline-block;width:0;height:0;border-block:7px solid transparent;border-inline-start:0;border-right:12px solid currentColor;margin-inline-end:9px;transform:scaleX(-1);vertical-align:-1px}
+.reel{display:grid;justify-items:center;background:var(--ink);color:#fffaf0;border-radius:18px;overflow:hidden;scroll-margin-top:10px}
+.reel video{display:block;width:min(100%,calc(86dvh*9/16));aspect-ratio:9/16;background:#000}
+.reel .poster{display:grid;justify-items:center;align-content:center;gap:4px;width:100%;min-height:210px;padding:24px;background:none;border:0;box-shadow:none;color:inherit;text-decoration:none;font-size:26px}
+.reel .poster small{font-size:17px;font-weight:500}.tri{width:78px;height:78px;border-radius:50%;background:var(--sun,#ffc42e);display:grid;place-items:center;margin-bottom:8px}
+.tri::after{content:"";border-block:16px solid transparent;border-left:26px solid var(--ink);margin-left:7px}
+.walk{list-style:none;margin:0;padding:0;display:grid}.walk li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #2a14201f}.walk li:first-child{border:0}
+.walk i{font:700 30px/1 Karantina,sans-serif;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fffaf0;display:grid;place-items:center}.walk p{margin:0}.walk b,.walk p span{display:block}
+.jump{min-height:44px;min-width:64px;padding:8px 12px;border-radius:12px;background:#ffedb8;color:var(--ink);font-weight:700;font-size:17px;text-decoration:none;display:grid;place-items:center;direction:ltr}

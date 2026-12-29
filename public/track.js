@@ -24,13 +24,13 @@ const Track = (() => {
       get blocked() { return nav.globalPrivacyControl === true || nav.doNotTrack === '1'; }, get off() { return !!store.get('nostat', false); }, set off(x) { store.set('nostat', x ? true : null); if (x) { clearTimeout(timer); timer = 0; store.set('seen', null); } },
       step(s) { if (v.step === s) return; v.step = s; add(s); soon(); }, mark(s) { add(s); soon(); }, role(r) { if (v.role !== 'host') v.role = r; soon(); },
       room(ms) { v.room = Math.round(ms); v.role = 'host'; add('open'); soon(); }, join(ms) { v.join = Math.round(ms); v.role = v.role === 'host' ? 'host' : 'player'; soon(); }, fail() { v.fail++; soon(); },
-      /* בלי ציטוטים, שיכולים להכיל מה שהקלידו */
-      error(m) { if (!v.error && m) { v.error = String(m).replace(/"[^"]*"|'[^']*'|`[^`]*`/g, '').replace(/[^\x20-\x7e]/g, '').slice(0, 100); soon(); } },
+      /* חותכים בציטוט הראשון, כי ציטוט יכול להכיל מה שהקלידו, גם עם גרש באמצע. הגרש של can't נשאר */
+      error(m) { if (!v.error && m) { v.error = String(m).replace(/["`][\s\S]*$/, '').replace(/(^|[^a-z])'[\s\S]*$/i, '$1').replace(/[^\x20-\x7e]/g, '').slice(0, 100); soon(); } },
       begin(g) { if (v.game) send(); v.game = { ...g, id: uuid(), at: now(), played: 0, players: 0 }; v.live = true; add('play'); soon(300); },
       update(g) { if (!v.game || !v.live) return; Object.assign(v.game, { played: Math.max(v.game.played, g.played || 0), players: Math.max(v.game.players, g.players || 0) }); save(); },
       end(g) { if (!v.game || !v.live) return; api.update(g); Object.assign(v.game, { done: true, end: now(), ...(g.pct != null && { pct: Math.round(g.pct) }) }); v.live = false; add('done'); soon(300); },
       /* מסך אחד שיצאו ממנו באמצע וחזרו. אם זה כבר לא אותו משחק, מתחילים רישום חדש */
-      resume(g) { if (v.live) return; if (v.game && !v.game.done && v.game.place === g.place) { delete v.game.end; v.live = true; } else api.begin(g); },
+      resume(g) { if (v.live) return; if (v.game && !v.game.done && v.game.place === g.place) { if (v.game.end) v.game.at += now() - v.game.end; delete v.game.end; v.live = true; } else api.begin(g); },
       drop() { if (v.live) { v.game.end = now(); v.live = false; soon(300); } }, get live() { return v.live; }, send
     };
     let n = 0; setInterval(() => { if (document.visibilityState !== 'visible') return; v.secs += 5; save(); if (++n % 6 === 0) send(); }, 5000);

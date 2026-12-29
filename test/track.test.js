@@ -19,3 +19,17 @@ test('שרת ביתי: המדידה כבויה, והתרגול סגור אלא �
   assert.match(app, /const track = cloud && P2P \? Track\.start\(/); assert.match(server, /practice: process\.env\.PRACTICE === '1'/);
   for (const l of app.split('\n')) if (/tagOf\(|couchTag\(/.test(l) && !/^const (tagOf|couchTag|watch)|safely\(|track\.begin\(\{ place: 'room'/.test(l)) assert.fail('מדידה בלי safely יכולה לעצור משחק: ' + l.slice(0, 120));
 });
+
+test('מדידה: שגיאה נחתכת בציטוט הראשון, וזמן ההפסקה במסך אחד לא נספר', async () => {
+  const keep = {}, G = { window: {}, screen: {}, document: { referrer: '', visibilityState: 'visible', readyState: 'loading', addEventListener() {} }, location: { href: 'https://x.test/', hash: '' }, addEventListener() {}, setInterval() {} };
+  for (const k in G) { keep[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: G[k], configurable: true, writable: true }); }
+  try {
+    let t = 1e6, last; const box = () => { const m = {}; return { get: (k, d) => m[k] ?? d ?? null, set: (k, v) => { m[k] = v; } }; }, held = { v: null, get() { return this.v; }, set(v) { this.v = v; } };
+    const k = Track.start({ post: async p => { last = p; }, store: box(), held, app: false, now: () => t });
+    k.error(`Failed at "O'Hara's secret" near 'Dan's quiz'`); k.send(); assert.equal(last.error, 'Failed at ');
+    const e = async m => { let q; const x = Track.start({ post: async p => { q = p; }, store: box(), held: { v: null, get() { return this.v; }, set(v) { this.v = v; } }, app: false, now: () => t }); x.error(m); x.send(); return q.error; };
+    assert.equal(await e("Can't find variable: foo"), "Can't find variable: foo"); assert.equal(await e("can't read 'Dan's quiz'"), "can't read ");
+    k.begin({ place: 'couch' }); t += 60e3; k.drop(); k.send(); assert.equal(last.game.secs, 60);
+    t += 600e3; k.resume({ place: 'couch' }); t += 30e3; k.end({ played: 1, players: 2 }); k.send(); assert.equal(last.game.secs, 90);
+  } finally { for (const k in keep) keep[k] ? Object.defineProperty(globalThis, k, keep[k]) : delete globalThis[k]; }
+});

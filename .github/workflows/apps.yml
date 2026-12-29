@@ -72,6 +72,8 @@ jobs:
           path: ios.png
   release:
     needs: [android, ios]
+    # גם כשאין ב-GitHub מכונת Mac פנויה, גרסת האנדרואיד שעברה מתפרסמת. אם בניית ה-iPhone נכשלה באמת, עוצרים
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.ios.result != 'failure' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -89,10 +91,12 @@ jobs:
           gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "גרסת ניסיון לאנדרואיד" --notes "קובץ התקנה לניסיון, לא מחנות האפליקציות. אם עדכון לא מותקן, מסירים קודם את הגרסה הקודמת."
           gh release upload android-test apk/quizzo.apk --clobber
       - uses: actions/download-artifact@v8
+        if: needs.ios.result == 'success'
         with:
           name: ios
           path: ios-shot
       - name: צילומי המסך מהמכשירים, לענף screenshots
+        if: needs.ios.result == 'success'
         working-directory: .
         run: |
           mkdir shots && cp apk/android.png shots/android.png && cp ios-shot/ios.png shots/ios.png && cd shots

@@ -11,7 +11,7 @@
 
 [![סרטון ההסבר של Quizzo. לחיצה פותחת אותו](docs/quizzo-explainer.gif)](https://guybitan100.github.io/quizzo/video.mp4)
 
-**[▶ לצפייה בסרטון המלא, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4)**
+**[▶ המדריך המלא עם קריינות, 4 דקות](https://guybitan100.github.io/quizzo/guide.mp4)** · [תקציר בלי קריינות, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4)
 
 ![מסך הבית](docs/og.png)
 
@@ -189,7 +189,7 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `home/`, `mobile/`, `docs/` | שרת ביתי, אפליקציות, והמדריך |
 
 ```
-npm test                                   # 109 בדיקות
+npm test                                   # 110 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html
@@ -211,7 +211,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v3.8.0 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.9.0 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 

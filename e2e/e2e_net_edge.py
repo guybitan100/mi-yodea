@@ -20,6 +20,20 @@ async def main():
     async def nick(x,pin,i=0):await x.goto(U+'#'+pin);await x.click(f'.pick button >> nth={i}')
     async def join(x,pin,i=0,wait='אתם בפנים'):await nick(x,pin,i);await x.click('text=זה אני');await x.wait_for_selector('text='+wait)
     async def body(x):return ' '.join((await x.inner_text('body')).split())[:160]
+    async def guide_screen(): # הסרטון נטען רק אחרי לחיצה, קפיצה לשלב, ותקלה בטעינה לא שוברת את המסך
+      c=await ctx();x=await page(c);asked=[];ok=[True];wav=b'RIFF'+(36+8000*245).to_bytes(4,'little')+b'WAVEfmt '+bytes([16,0,0,0,1,0,1,0])+(8000).to_bytes(4,'little')*2+bytes([1,0,8,0])+b'data'+(8000*245).to_bytes(4,'little')+bytes([128])*(8000*245)
+      async def film(r):
+        asked.append(r.request.url)
+        if not ok[0]:return await r.abort()
+        at=int((r.request.headers.get('range') or 'bytes=0-')[6:].split('-')[0]);await r.fulfill(status=206,body=wav[at:],headers={'content-type':'audio/wav','accept-ranges':'bytes','content-range':f'bytes {at}-{len(wav)-1}/{len(wav)}'})
+      await c.route('**/guide.mp4*',film);await x.goto(U)
+      for w,h,n in((1000,800,'big'),(360,640,'small')):
+        await x.set_viewport_size({'width':w,'height':h});await x.wait_for_timeout(200);await x.screenshot(path=f'/tmp/w_guide_home_{n}.png');assert await x.evaluate("document.documentElement.scrollWidth<=innerWidth"),w
+      await x.click('[data-do=guide]');await x.wait_for_selector('text=שלב אחרי שלב');assert await x.locator('.walk li').count()==16;await x.wait_for_timeout(300);assert not asked,asked
+      for w,h,n in((1000,800,'big'),(360,640,'small')):
+        await x.set_viewport_size({'width':w,'height':h});await x.screenshot(path=f'/tmp/w_guide_{n}.png',full_page=True);assert await x.evaluate("document.documentElement.scrollWidth<=innerWidth"),w
+      await x.click('.jump >> nth=7');await x.wait_for_function("document.querySelector('#reel video')?.currentTime>=124");assert asked[0]==U+'guide.mp4',asked;await x.click('.jump >> nth=0');await x.wait_for_function("(t=>t>=16&&t<30)(document.querySelector('#reel video').currentTime)");assert await x.locator('#reel video').count()==1
+      await x.click('[data-do=home]');ok[0]=False;await x.click('[data-do=guide]');await x.click('.poster');await x.wait_for_selector('text=הסרטון לא נטען');await x.wait_for_selector('.poster');await x.click('.setup .go');await x.wait_for_selector('text=פתיחת משחק')
     async def warm_room(): # החיבור מוכן לפני הלחיצה: שירות היכרות איטי לא מעכב את פתיחת החדר
       c=await ctx();await c.add_init_script("(()=>{const W=WebSocket;window.socks=[];window.WebSocket=class extends W{constructor(u){super(u);if(u.includes('peerjs'))socks.push(this)}set onmessage(f){super.onmessage=e=>setTimeout(()=>f(e),1500)}get onmessage(){return super.onmessage}}})()")
       H=await page(c);
@@ -100,7 +114,7 @@ async def main():
         H=await page();pin=await host(H)
         for _ in range(2):await H.reload();await H.wait_for_selector('.gate .big');assert await H.inner_text('.gate .big')==pin
         await H.context.close()
-    for f in [warm_room,instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
+    for f in [guide_screen,warm_room,instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
       if ONLY and f.__name__ not in ONLY:continue
       try:await f();print('PASS',f.__name__,flush=True)
       except Exception as e:why=(str(e) or repr(e))[:420].replace('\n',' ');fails.append(f.__name__+': '+why);print('FAIL',f.__name__,why,flush=True)
