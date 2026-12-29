@@ -84,7 +84,7 @@ async def main():
     # כשהבחירה פתוחה המשחק לא ממשיך לבד מתחתיה, גם אם נפתחה מיד בתחילת השאלה. ורענון בזמן שהיא פתוחה לא מכבה את ההמשך האוטומטי
     VIEW='''async()=>{const s=JSON.parse(localStorage['mi:seat']),r=(await fetch(`/api/rooms/${s.pin}/events?t=${s.token}`)).body.getReader();let t='',m;while(!(m=/data: (\\{.*\\})\\n\\n/.exec(t)))t+=new TextDecoder().decode((await r.read()).value);r.cancel();return JSON.parse(m[1])}'''
     bugs=[]; await H.click('[data-do=next]'); await H.click('[data-do=swapOn]'); await H.wait_for_selector('.swapbox'); await asyncio.sleep(4.5); v=await H.evaluate(VIEW)
-    if v['phase']!='active' or v['paused'] is None or not v['holding']: bugs.append('הבחירה פתוחה, והמשחק ממשיך מתחתיה')
+    if v['phase'] not in ('ready','active') or v['paused'] is None or not v['holding']: bugs.append('הבחירה פתוחה, והמשחק ממשיך מתחתיה')
     await H.click('[data-do=swapOff]'); await ks[0].wait_for_selector('.tile',timeout=9000); v=await H.evaluate(VIEW); assert v['phase']=='active' and v['paused'] is None,v
     await H.evaluate("()=>{const b=document.querySelector('[data-do=swapOn]');b.click();b.click()}"); await H.wait_for_selector('.swapbox'); await asyncio.sleep(.7); v=await H.evaluate(VIEW)
     if v['paused'] is None: bugs.append('לחיצה כפולה השאירה את השעון רץ')

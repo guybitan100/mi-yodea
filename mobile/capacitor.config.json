@@ -1,6 +1,6 @@
 {
   "appId": "io.github.guybitan100.miyodea",
-  "appName": "מי יודע?",
+  "appName": "Quizzo",
   "webDir": "www",
   "backgroundColor": "#ffc42e",
   "server": { "androidScheme": "http" },

@@ -8,7 +8,7 @@ function setup(opts = {}, quiz = QUIZ) {
   const room = new Room({ quiz, pin: '1', approve: false, second: false, auto: false, helps: true, ...base, ...opts });
   const tick = ms => { const end = t + ms; while (timer && timer.at <= end) { const x = timer; timer = null; t = x.at; x.fn(); } t = end; };
   const p = [0, 1].map(i => room.join({ fruit: 0, trait: i }).id), P = i => room.players.get(p[i]);
-  const open = () => { room.host('next'); tick(room.lead); assert.equal(room.phase, 'active'); }, me = i => room.view('player', p[i]).me;
+  const open = () => { room.host('next'); tick(room.span); assert.equal(room.phase, 'active'); }, me = i => room.view('player', p[i]).me;
   return { room, tick, p, P, open, me, base };
 }
 test('חצי-חצי: יורדות 2 תשובות שגויות, רק אצל מי שביקש, ופעם אחת במשחק', () => {
@@ -48,7 +48,7 @@ test('עזרה למשתתף: תמיד פחות תשובות, בלי להפסיד
 test('גלגל הצלה חוזר כשהשאלה מתבטלת: מעבר נושא או רענון של המארח, ובמשחק נוסף', () => {
   const a = setup(); a.open(); a.room.help(a.p[0], 'half'); a.room.help(a.p[0], 'boost'); const r = Room.load(JSON.parse(JSON.stringify(a.room.dump())), a.base);
   assert.deepEqual(r.players.get(a.p[0]).helps, { half: 1, boost: 1 }); assert.deepEqual(r.players.get(a.p[0]).off, []);
-  a.room.host('swap', { quiz: QUIZ }); assert.deepEqual(a.P(0).helps, { half: 1, boost: 1 }); a.tick(3500); a.room.help(a.p[0], 'half'); a.tick(21000); a.room.host('swap', { quiz: QUIZ }); assert.equal(a.P(0).helps.half, 0);
+  a.room.host('swap', { quiz: QUIZ }); assert.deepEqual(a.P(0).helps, { half: 1, boost: 1 }); a.tick(a.room.span); a.room.help(a.p[0], 'half'); a.tick(21000); a.room.host('swap', { quiz: QUIZ }); assert.equal(a.P(0).helps.half, 0);
   a.room.host('end'); a.room.host('again'); assert.equal(a.P(0).helps.half, 1);
   const old = JSON.parse(JSON.stringify(a.room.dump())); for (const x of old.players) for (const k of ['helps', 'off', 'boost', 'used', 'easy']) delete x[k]; assert.deepEqual(Room.load(old, a.base).players.get(a.p[0]).helps, { half: 1, boost: 1 }); // משחק שנשמר בגרסה קודמת
 });

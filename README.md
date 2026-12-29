@@ -1,23 +1,23 @@
-# מי יודע?
+# Quizzo
 
-[![בדיקות](https://github.com/guybitan100/mi-yodea/actions/workflows/ci.yml/badge.svg)](https://github.com/guybitan100/mi-yodea/actions/workflows/ci.yml)
-[![אפליקציות](https://github.com/guybitan100/mi-yodea/actions/workflows/apps.yml/badge.svg)](https://github.com/guybitan100/mi-yodea/actions/workflows/apps.yml)
+[![בדיקות](https://github.com/guybitan100/quizzo/actions/workflows/ci.yml/badge.svg)](https://github.com/guybitan100/quizzo/actions/workflows/ci.yml)
+[![אפליקציות](https://github.com/guybitan100/quizzo/actions/workflows/apps.yml/badge.svg)](https://github.com/guybitan100/quizzo/actions/workflows/apps.yml)
 
-משחק חידון חי בעברית לבית, למשפחה ולחברה. בונים שאלות משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים ומדיה. המנהל פותח חדר על מסך גדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה.
+**Quizzo** הוא משחק חידון חי בעברית לבית, למשפחה ולחברה. בונים שאלות משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים ומדיה. המנהל פותח חדר על מסך גדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה.
 
-**[לשחק עכשיו, בלי התקנה](https://guybitan100.github.io/mi-yodea/)** · **[המדריך המלא, PDF](docs/mi-yodea-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/mi-yodea/releases/tag/android-test)
+**[לשחק עכשיו, בלי התקנה](https://guybitan100.github.io/quizzo/)** · **[המדריך המלא, PDF](docs/quizzo-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/quizzo/releases/tag/android-test)
 
 ![מסך הבית](docs/og.png)
 
-**English:** a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`.
+**English:** Quizzo is a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`.
 
 ## שרת ביתי
 
 עם Docker, על שרת ביתי:
 
 ```
-git clone https://github.com/guybitan100/mi-yodea.git
-cd mi-yodea
+git clone https://github.com/guybitan100/quizzo.git
+cd quizzo
 ./home/start.sh
 ```
 
@@ -37,11 +37,11 @@ cd mi-yodea
 
 ## משחקים מיד, בלי להתקין
 
-פותחים את **https://guybitan100.github.io/mi-yodea/**, לוחצים "פתיחת משחק", ושאר המשפחה סורקת את הקוד. אין הרשמה ואין שרת.
+פותחים את **https://guybitan100.github.io/quizzo/**, לוחצים "פתיחת משחק", ושאר המשפחה סורקת את הקוד. המשתתפים לא נרשמים, ואין שרת להתקין.
 
 הדפדפן של המנהל מריץ את המשחק, והטלפונים מתחברים אליו ישירות ב-WebRTC מוצפן. עד 40 משתתפים. הדף של המנהל צריך להישאר פתוח. אם הוא נסגר או מתרענן, פותחים אותו שוב והמשחק ממשיך.
 
-שרת ביתי עם Docker הוא אפשרות נוספת. הוא מתאים למי שרוצה לשמור חידונים במקום אחד לכל המכשירים או לארח עד 150 משתתפים.
+שרת ביתי עם Docker הוא אפשרות נוספת. הוא מתאים למי שרוצה שהכול יישאר אצלו בבית, או לארח עד 150 משתתפים.
 
 ## שלוש דרכים לשחק
 
@@ -64,6 +64,8 @@ cd mi-yodea
 
 ## מה יש בו
 
+- **חשבון מנהל:** החידונים שבניתם נשמרים במסד נתונים, ומחכים לכם בכל מכשיר. בלי חשבון אפשר לשחק כרגיל, והחידונים נשמרים רק בדפדפן.
+- **קודם השאלה, ואז התשובות:** השאלה מופיעה ונשארת במקום, ואחרי 2 עד 4 שניות התשובות נכנסות מתחתיה והשעון מתחיל.
 - **בונים לבד:** המנהל בוחר סגנון לכל שאלה: בחירה, נכון או לא נכון, כמה תשובות נכונות, סידור, כתיבת תשובה, ניחוש מספר, סימון על תמונה, סקר או שאלה פתוחה עם הצבעה. יש תבניות למשפחה, ליום הולדת ולחברה.
 - **או נושא מוכן:** 1560 שאלות בתורה, חשבון, אנגלית, מדעים ומדיה, בשש רמות ובסגנון שבוחרים. לכל פרשה יש 5 שאלות. כשבוחרים פרשה מתחילים מהרמה הקרובה ביותר לרמה שבחרתם.
 - **כמה שרוצים:** 10 עד 100 שאלות מכל נושא, בתורה גם מספר שלם או מפרשה, ובמדיה גם מסדרה או מיוצר אחד: שקשוקה, כראמל, לבד בבית, קופה ראשית ועוד. לא לכולם יש 100, והמסך אומר כמה יש. כשאין מספיק ברמה שנבחרה, מוסיפים מהרמות הקרובות. במדיה אין רמות.
@@ -108,13 +110,34 @@ cd mi-yodea
 
 **במשחק מהאתר** השאלות, הכינויים והתשובות עוברים מוצפנים בין הדפדפנים, ישירות מהמנהל לכל טלפון. PeerJS ושרתי ה-STUN של גוגל ושל Cloudflare רואים קוד חדר וכתובות רשת. המשחק הפתוח נשמר בדפדפן של המנהל כדי לשרוד רענון, ונמחק בסגירה. להחלפת שירות ההיכרות: `HOST` ו-`ICE` ב-`public/net.js`.
 
+**בחשבון מנהל** נשמרים אצל Supabase האימייל והחידונים שבניתם, כולל התמונות. שמות המשתתפים, התשובות והניקוד לא נשמרים שם. מחיקת החשבון מוחקת גם את החידונים.
+
 **באתגר בקישור** החידון, התשובות, השמות והתוצאות נמצאים בתוך הקישור. מי שמקבל אותו יכול לקרוא אותם, ולכן לא כותבים בו מידע פרטי. הם נמצאים אחרי סימן ה-# ולכן לא נשלחים לשרת האתר.
 
 **בשרת ביתי** שמות, תשובות וניקוד קיימים רק בזיכרון, ונמחקים 10 דקות אחרי הסיום או אחרי שעתיים בלי פעילות. לדיסק נשמרים החידונים, המאגר וסיכום לכל שאלה מהמאגר: כמה ענו נכון מתוך כמה. הגופן נטען מ-Google Fonts. כדי להימנע מזה מוחקים את שורת הגופן מ-`public/index.html`.
 
+## חשבונות ומסד נתונים
+
+האתר משתמש ב-[Supabase](https://supabase.com) לשני דברים: החידונים של כל מנהל, ומאגר השאלות המוכנות. בלי ההגדרה הזאת האתר עובד כרגיל, בלי חשבונות.
+
+1. פותחים פרויקט ב-Supabase. למשתמשים בישראל האזור הקרוב הוא פרנקפורט.
+2. ב-SQL Editor מדביקים את `cloud/schema.sql` ומריצים.
+3. ב-Table Editor פותחים את הטבלה `questions` ומייבאים אליה את `cloud/questions.csv`.
+4. בהגדרות ההתחברות (Authentication), אצל Email, מכבים את Confirm email. בלי שרת דואר משלכם Supabase לא שולח אימיילים למשתמשים, ואיש לא יוכל לאשר חשבון.
+5. ב-`cloud.json` כותבים את כתובת הפרויקט ואת ה-publishable key, ועושים push.
+
+```
+{ "url": "https://xxxx.supabase.co", "key": "sb_publishable_..." }
+```
+
+- המפתח הזה גלוי לכולם וזה תקין. ההרשאות ב-`cloud/schema.sql` מגינות על הנתונים: כל מנהל רואה ומשנה רק את החידונים שלו, ומאגר השאלות פתוח לקריאה בלבד. **מפתח סודי, שמתחיל ב-`sb_secret_`, לא כותבים כאן אף פעם.** הבנייה והשער עוצרים אם הוא מופיע.
+- משנים שאלה מוכנה ישר בטבלה `questions`, והיא מתעדכנת באתר בלי גרסה חדשה. `active = false` מסתיר שאלה. אם המסד לא זמין, האתר משתמש בעותק שבא איתו.
+- לכל חשבון יש מקום ל-300 חידונים ו-40MB. במסלול החינמי יש 500MB לכל הפרויקט, ופרויקט בלי פעילות במשך שבוע נעצר עד שמפעילים אותו שוב מלוח הבקרה.
+- בשרת ביתי אין חשבונות. החידונים והמאגר נשמרים שם בקבצים.
+
 ## הוספת שאלות למאגר
 
-מוסיפים שורה ל-`bank/<נושא>.txt` ומריצים `npm run bank`:
+מוסיפים שורה ל-`bank/<נושא>.txt`, מריצים `npm run bank` ואז `node cloud/questions.js`. שאלה שכבר נמצאת במסד הנתונים משנים שם. המבנה של כל שורה:
 
 ```
 רמה|פרשה|שאלה|תשובה נכונה|שגויה;שגויה;שגויה|הסבר|מקור
@@ -141,7 +164,8 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | --- | --- |
 | `public/engine.js` | כל חוקי המשחק. רץ בשרת ובהדגמה |
 | `server.js` | חדרים, הרשאות, תמונות ועדכונים חיים (Server-Sent Events) |
-| `library.js` | החידונים שהמנהל בנה |
+| `library.js` | החידונים שהמנהל בנה, בשרת ביתי |
+| `public/cloud.js`, `cloud/`, `cloud.json` | חשבונות, חידונים ומאגר השאלות ב-Supabase |
 | `bank.js`, `bank/` | מאגר השאלות |
 | `ai.js` | כתיבת שאלות עם AI. כבוי כרגע ולא מחובר לשרת |
 | `public/app.js`, `sprites.js`, `qr.js`, `templates.js` | המסכים, הדמויות, ה-QR והתבניות |
@@ -149,7 +173,7 @@ npm run ios && npx cap open ios           # Mac עם Xcode 26
 | `home/`, `mobile/`, `docs/` | שרת ביתי, אפליקציות, והמדריך |
 
 ```
-npm test                                   # 100 בדיקות
+npm test                                   # 106 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html
@@ -160,6 +184,8 @@ python3 e2e/e2e_v3.py .                    # המצאות, הצבעה, סימו�
 python3 e2e/e2e_v2.py . demo.html          # כל הסוגים, קבוצות, שלט ודוח
 python3 e2e/e2e_backup.py .                # גיבוי, שחזור ובחירת פרשה
 python3 e2e/e2e_party.py .                 # לוח נושאים, גלגלי הצלה, עזרה והקראה
+python3 e2e/e2e_cloud.py .                 # חשבון מנהל, שני מכשירים, ניתוקים, ופתיחת השאלה
+cloud/test.sh                              # ההרשאות במסד הנתונים, מול Postgres זמני
 python3 docs/build.py                      # בניית ה-PDF, דורש Playwright ו-pypdf
 ```
 
@@ -169,7 +195,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v3.6.2 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.7.0 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 

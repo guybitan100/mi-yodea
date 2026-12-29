@@ -35,7 +35,7 @@ async def main():
     await H.wait_for_selector('.tile .n',timeout=9000);await asyncio.sleep(.9);await H.screenshot(path='/tmp/w_reveal.png');await ks[0].screenshot(path='/tmp/w_kreveal.png')
     assert '2000' in await ks[0].inner_text('.score') and 'המציאו: רימון' in await H.inner_text('#app');print('bluff ok')
     # שאלה 2: בלי המצאות, ורענון של המארח
-    await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000);await asyncio.sleep(1);await H.reload();await H.wait_for_selector('text=כמה רגליים');await ks[0].wait_for_selector('.three',timeout=20000);await ks[0].wait_for_selector('#ta',timeout=20000)
+    await H.click('[data-do=next]');await ks[0].wait_for_selector('#ta',timeout=9000);await asyncio.sleep(1);await H.reload();await H.wait_for_selector('text=כמה רגליים');await ks[0].wait_for_selector('.intro',timeout=20000);await ks[0].wait_for_selector('#ta',timeout=20000)
     await ks[0].fill('#ta','6');await ks[0].click('form .go');await ks[0].wait_for_selector('text=נשמר.');await asyncio.sleep(.8);await H.click('[data-do=next]');await ks[1].wait_for_selector('.tile',timeout=9000);assert await ks[1].locator('.tile').count()>=4
     await ks[1].click('.tile:has-text("8")');await asyncio.sleep(.8);await H.click('[data-do=next]');await H.wait_for_selector('.tile .n');print('reload in writing ok')
     # שאלה 3: פתוחה, הצבעה והסרה

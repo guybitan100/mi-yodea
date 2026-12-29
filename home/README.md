@@ -5,8 +5,8 @@
 ## התקנה
 
 ```
-git clone https://github.com/guybitan100/mi-yodea.git
-cd mi-yodea
+git clone https://github.com/guybitan100/quizzo.git
+cd quizzo
 ./home/start.sh
 ```
 

@@ -6,6 +6,8 @@
   const READY_MS = 3500, GRACE_MS = 700, SETTLE_MS = 3000, DOUBLE_MS = 700, MAX_PLAYERS = 150, POINTS = 1000, SECOND_POINTS = 500, MAX_IMAGE = 160000;
   /* כמה זמן השאלה מוצגת לפני שהשעון מתחיל לרדת: לפי אורך השאלה והתשובות, בין 2 ל-6 שניות */
   const leadMs = (text, options = []) => Math.min(6000, Math.max(2000, Math.round((1000 + 40 * [text, ...options].join('').length) / 500) * 500));
+  /* כמה זמן השאלה לבד על המסך: 2 שניות, ועד 4 בשאלה ארוכה */
+  const introMs = text => Math.min(4000, leadMs(text));
   const PACES = ['calm', 'fast', 'open']; // רגוע: כל תשובה נכונה שווה אותו דבר. מהיר: גם הזמן נחשב. פתוח: בלי שעון
   const FRUITS = ['רימון', 'תמר', 'זית', 'ענב', 'אתרוג', 'תפוח', 'אגוז', 'שקד', 'אריה', 'דוב', 'שועל', 'ארנב', 'חתול', 'ינשוף', 'פינגווין', 'רובוט'];
   /* דמות היא מספר אחד: סוג + 100 × צבע + 10000 × תוספת */
@@ -256,7 +258,7 @@
     }
     /* from מונע דילוג כפול כשלוחצים פעמיים מהר */
     next(from) {
-      if (from && (from !== this.phase + this.index || ['write', 'active'].includes(this.phase) && this.now() - this.startsAt + this.lead < DOUBLE_MS)) return; // לחיצה כפולה לא סוגרת שאלה שרק נפתחה
+      if (from && (from !== this.phase + this.index || ['ready', 'write', 'active'].includes(this.phase) && this.now() - this.startsAt + this.lead < DOUBLE_MS)) return; // לחיצה כפולה לא סוגרת שאלה שרק נפתחה
       if (this.phase === 'reveal') this.openChests();
       if (this.phase === 'lobby') {
         if (!this.active().length) fail('empty', 'צריך לפחות משתתף אחד מאושר');
@@ -280,7 +282,7 @@
       return this.report.filter(r => !r.second && !twice.has(r.q)).map(r => ({ i: r.q, rate: r.of ? r.right / r.of : 1, type: r.type }))
         .filter(r => scores(r) && r.rate < 0.7).sort((a, b) => a.rate - b.rate).slice(0, 3).map(r => r.i);
     }
-    /* השאלה, התשובות והשעון מופיעים יחד. wait: אחרי רענון או הפעלה מחדש, רגע קצר שבו הטלפונים מתחברים שוב */
+    /* קודם רק השאלה, ואחרי רגע התשובות נכנסות לאותו מסך והשעון מתחיל. wait: אחרי רענון או הפעלה מחדש, רגע שבו הטלפונים מתחברים שוב */
     openQuestion(wait) {
       this.index++; this.phase = 'ready'; this.picks = null; this.paused = null; this.froze = false;
       for (const p of this.players.values()) { p.answer = null; p.lie = null; p.last = null; p.sure = 0; p.chest = null; p.off = []; p.boost = false; p.used = []; }
@@ -292,9 +294,8 @@
           if (this.shown.length > 2 && this.shown.every((v, i) => v === i)) this.shown.push(this.shown.shift());
         } while (this.shown.length > 2 && this.shown.every((v, i) => v === i)); // בשני פריטים מותר גם הסדר המקורי, אחרת הוא תמיד הפוך
       }
-      if (!wait) return this.openAnswers();
-      this.endsAt = this.now() + READY_MS;
-      this.after(READY_MS, () => this.openAnswers()); this.changed();
+      this.span = wait ? READY_MS : introMs(this.q.text); this.lead = 0; this.startsAt = this.now(); this.endsAt = this.startsAt + this.span;
+      this.after(this.span, () => this.openAnswers()); this.changed();
     }
     /* המארח בוחר נושא: הכול ממתין, בכל שלב, עד שהוא מבטל או עובר. שתי בקשות זהות ברצף הן כמו אחת */
     hold(on) {
@@ -321,9 +322,9 @@
       if (this.paused !== null) { this.paused += MORE_MS; return; }
       this.endsAt = Math.max(this.endsAt, this.now()) + MORE_MS; this.after(this.endsAt - this.now() + GRACE_MS, this.onEnd);
     }
-    /* פותח שלב עם שעון, או בלי שעון כשהמארח סוגר בעצמו. השעון מתחיל לרדת אחרי זמן קריאה, ותשובה לפני כן נחשבת מיידית */
+    /* פותח שלב עם שעון, או בלי שעון כשהמארח סוגר בעצמו. השאלה כבר נקראה, ולכן השעון מתחיל מיד. רק תשובות שהמשתתפים כתבו עוד לא נראו, ולהן יש זמן קריאה */
     begin(phase, secs, done) {
-      this.phase = phase; this.lead = leadMs(this.picks ? '' : this.q.text, phase === 'write' ? [] : this.picks ? this.picks.map(x => x.text) : this.q.type === 'typed' ? [] : this.q.options); this.startsAt = this.now() + this.lead; this.settling = false; this.froze = false; this.span = secs * 1000; this.paused = null; this.extended = false; this.onEnd = done;
+      this.phase = phase; this.lead = phase === 'active' && this.writing ? leadMs('', this.picks ? this.picks.map(x => x.text) : this.q.type === 'choice' ? this.q.options : []) : 0; this.startsAt = this.now() + this.lead; this.settling = false; this.froze = false; this.span = secs * 1000; this.paused = null; this.extended = false; this.onEnd = done;
       if (this.settings.pace === 'open') { this.endsAt = 0; this.stop(); }
       else { this.endsAt = this.startsAt + this.span; this.after(this.lead + this.span + GRACE_MS, done); }
       this.changed();
@@ -610,5 +611,5 @@
       return r;
     }
   }
-  return { PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, leadMs, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, leadMs, introMs, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

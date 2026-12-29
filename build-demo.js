@@ -2,14 +2,17 @@
    עם כתובת נוספים גם תגיות לתצוגה מקדימה בוואטסאפ וברשתות */
 const fs = require('fs'), r = f => fs.readFileSync(__dirname + '/' + f, 'utf8');
 const js = s => '<script>' + s.replace(/<\/script/g, '<\\/script') + '</script>';
-let h = r('public/index.html').replace('<title>מי יודע?</title>', '<title>מי יודע?</title>\n<meta name="claude:search" content="משחק חידון חי בעברית לבית ולמשפחה, בסגנון חידון עם קוד חדר. בהדגמה עוברים בין מסך המארח לטלפון של המשתתף ומשחקים מול משתתפים ממוחשבים. עיצוב צהוב עם דמויות פירות מצוירות. Hebrew live quiz game, trivia, buzzer.">')
+/* cloud.json: הכתובת והמפתח הציבורי של Supabase. ריק = בלי חשבונות. מפתח סודי עוצר את הבנייה, כי הדף גלוי לכולם */
+const { url: base, key } = JSON.parse(process.env.MI_CLOUD || r('cloud.json')); let cloud = null;
+if (base || key) { if (!/^https:\/\/[a-z0-9.-]+$|^http:\/\/localhost:\d+$/.test(base) || !/^sb_publishable_[\w-]+$/.test(key)) throw new Error('cloud.json: צריך כתובת בלי נתיב, ומפתח שמתחיל ב-sb_publishable_'); cloud = { url: base, key }; }
+let h = r('public/index.html').replace('<title>Quizzo</title>', '<title>Quizzo</title>\n<meta name="claude:search" content="משחק חידון חי בעברית לבית ולמשפחה, בסגנון חידון עם קוד חדר. בהדגמה עוברים בין מסך המארח לטלפון של המשתתף ומשחקים מול משתתפים ממוחשבים. עיצוב צהוב עם דמויות פירות מצוירות. Hebrew live quiz game, trivia, buzzer.">')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + r('public/style.css') + '</style>')
-  .replace(/<script src="(\w+\.js)"><\/script>/g, (_, f) => (f === 'app.js' ? js((process.argv[3] ? `window.MI_SITE=${JSON.stringify(process.argv[3])};` : '') + 'window.DEMO_BANK=' + JSON.stringify(JSON.parse(r('bank.json')).map((q, i) => ({ id: 'q' + i, ...q }))).replace(/</g, '\\u003c')) : '') + js(r('public/' + f)));
+  .replace(/<script src="(\w+\.js)"><\/script>/g, (_, f) => (f === 'app.js' ? js((process.argv[3] ? `window.MI_SITE=${JSON.stringify(process.argv[3])};` : '') + (cloud ? `window.MI_CLOUD=${JSON.stringify(cloud)};` : '') + 'window.DEMO_BANK=' + JSON.stringify(JSON.parse(r('bank.json')).map((q, i) => ({ id: 'q' + i, ...q }))).replace(/</g, '\\u003c')) : '') + js(r('public/' + f)));
 const url = process.argv[3];
 h = h.replace('<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icon.png">\n<link rel="manifest" href="app.webmanifest">', () => `<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(r('public/icon.svg')).toString('base64')}">` + (url ? `
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="app.webmanifest">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="${url}">
-<meta property="og:title" content="מי יודע? חידון חי לבית, למשפחה ולחברה"><meta property="og:description" content="נכנסים עם קוד, בלי הרשמה. בונים חידון משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים ומדיה.">
+<meta property="og:title" content="Quizzo, חידון חי לבית, למשפחה ולחברה"><meta property="og:description" content="נכנסים עם קוד, בלי הרשמה. בונים חידון משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים ומדיה.">
 <meta property="og:image" content="${url}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''));
 fs.writeFileSync(process.argv[2], h);

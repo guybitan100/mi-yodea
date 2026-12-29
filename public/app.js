@@ -3,6 +3,7 @@
 const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz, scores, isLook, MAX_SECS, PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic } = Engine, { fruit, mark, colors, extras } = Sprites;
 const DEMO = !!window.DEMO_BANK, APP = !!window.APP; // APP: רץ בתוך האפליקציה לטלפון
 /* באתר ובאפליקציה המשחק רץ בדפדפן של המארח, בלי שרת. בדף הדגמה בודד משחקים רק מול המחשב */
+const cloud = DEMO && window.MI_CLOUD?.url ? Cloud({ ...window.MI_CLOUD, seat: { get: () => store.get('cloud', null), set: v => store.set('cloud', v) } }) : null, LOCAL = () => DEMO && !cloud?.me; // LOCAL: החידונים בדפדפן, כי אין חשבון או שלא נכנסו אליו
 const P2P = DEMO && !!window.MI_SITE && !!window.RTCPeerConnection, pics = {};
 if (APP) document.documentElement.classList.add('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,7 +110,8 @@ async function hostRoom(quiz, settings, snap, free) {
   const close = () => { if (over) return; over = true; clearTimeout(saving); removeEventListener('pagehide', flush); disk.clear(); free(); room.stop(); for (const l of links) l.send({ gone: true }); setTimeout(() => net.close(), 400); padUrl = ''; };
   return { pin, start: push, close, pad() { key = Net.code(10); return `${SITE}/#${pin}-${key}`; }, act(a, d) { if (a === 'close') return close(); try { room.host(a, d); if (a === 'swap') { clearTimeout(saving); write(); } } catch (e) { toast(e.message); } } };
 }
-const SITE = (window.MI_SITE || '').replace(/\/+$/, '');
+/* הכתובת שב-QR ובקישורים. באתר היא נלקחת מהדפדפן, כדי שדומיין חדש או שם מאגר חדש לא ישברו אותה. באפליקציה היא קבועה */
+const SITE = (window.MI_SITE && !APP && /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, '') : window.MI_SITE || '').replace(/\/+$/, '');
 const PLAY = { lie: (r, p, d) => r.write(p, d), answer: (r, p, d) => r.answer(p, d), leave: (r, p) => r.leave(p), emote: (r, p, d) => r.emote(p, d), sure: (r, p, d) => r.setSure(p, d), chest: (r, p, d) => r.pickChest(p, d), help: (r, p, d) => r.help(p, d) };
 /* כל מה שמגיע ממארח אחר עובר ניקוי: טקסט רק בשדות של טקסט, ובכל שאר השדות רק מספרים ומילות מפתח */
 const TEXT = new Set(['title', 'text', 'emoji', 'explain', 'source', 'options', 'solution', 'name', 'team', 'to', 'key', 'answer', 'again', 'by']), WORD = new Set(['role', 'pin', 'phase', 'step', 'type', 'pace', 'names', 'theme', 'mode', 'kind', 'status', 'id']);
@@ -160,7 +162,7 @@ function local(quiz, settings) {
     for (const b of bots) later(() => { if (at() !== s) return; const q = room.q, ok = Math.random() < (room.isSecond ? .85 : b.skill), n = q.options.length; let v = q.type === 'typed' ? (ok ? q.options[0] : 'לא יודע') : q.type === 'pin' ? { x: ok ? q.correct.x : Math.random(), y: ok ? q.correct.y : Math.random() } : q.type === 'number' ? (ok ? q.correct : Math.round(q.correct * (.6 + Math.random() * .7)) + 1) : q.type === 'multi' ? q.correct.map(i => room.shown.indexOf(i)).slice(ok ? 0 : 1) : q.type === 'poll' ? rnd(n) : q.type === 'order' ? q.options.map((_, i) => room.shown.indexOf(i)) : room.shown.indexOf(q.correct); if (q.type === 'multi' && !v.length) v = [room.shown.findIndex(i => !q.correct.includes(i))]; if (!ok && !['typed', 'number', 'multi', 'pin'].includes(q.type)) v = q.type === 'order' ? [...v].reverse() : rnd(n); try { if (Math.random() < .6) room.setSure(b.id, rnd(3)); room.answer(b.id, v); } catch { } }, 1500 + Math.random() * 6500); };
   const addBot = i => { if (room.phase !== 'lobby') return; try { const p = room.join({ fruit: [20008, 11, 30613, 50014, 80010, 70215][i], trait: (i * 3 + 1) % TRAITS.length, name: ['נועה', 'איתי', 'תמר', 'יונתן', 'שירה', 'דניאל'][i] }); bots.push({ id: p.id, skill: .35 + i * .08 }); } catch { } };
   for (let i = 0; i < 6; i++) setTimeout(() => addBot(i), 500 + i * 700);
-  return { pin: '482910', join: 'https://mi-yodea.example', settings: room.settings, sub(role, fn) { subs[role] = fn; push(); }, joinMe(d) { const p = room.join(d); p.status = 'in'; me = p.id; room.changed(); }, get joined() { return !!me; },
+  return { pin: '482910', join: 'https://quizzo.example', settings: room.settings, sub(role, fn) { subs[role] = fn; push(); }, joinMe(d) { const p = room.join(d); p.status = 'in'; me = p.id; room.changed(); }, get joined() { return !!me; },
     act(role, action, data) { try { if (role === 'host') room.host(action, data); else if (action === 'leave') { room.leave(me); me = null; } else PLAY[action]?.(room, me, data); } catch (e) { toast(e.message); } }, stop: () => room.stop() };
 }
 
@@ -232,15 +234,58 @@ const swapBox = v => { const got = perTopic(bank.questions, pickq, pickq.count),
 const checkTopic = () => { if (pickq.topic && !isBook(pickq.topic) && bank && !bank.questions.some(q => q.subject === 'parasha' && q.topic === pickq.topic)) { pickq.topic = ''; store.set('pick', pickq); } };
 checkTopic();
 const ask = async (op, d = {}) => { bank = await call('bank', { password, op, ...d }); checkTopic(); clearTimeout(pollT); if (bank.busy) pollT = setTimeout(() => run(async () => { await ask('list'); if (screen === 'bank') draw(); }), 3000); };
-let library = DEMO ? store.get('quizzes', []) : [], cur = 0;
+let library = LOCAL() ? store.get('quizzes', []) : [], cur = 0;
+/* of: של איזה חשבון הטיוטה. לא מציעים אותה למי שנכנס לחשבון אחר */
+const myDraft = () => { const d = store.get('draft'); return d && (!d.of || d.of === nowIn()) ? d : null; };
 const stash = () => store.set('draft', draft && { ...draft, questions: draft.questions.map(({ image, ...q }) => q) });
 const keepLocal = l => { try { localStorage.setItem('mi:quizzes', JSON.stringify(l)); } catch { throw new Error('אין מקום בדפדפן. נסו פחות תמונות'); } library = l; navigator.storage?.persist?.().catch(() => {}); };
 /* באתר לשונית אחרת יכולה לשנות את הרשימה, ולכן קוראים אותה מחדש לפני כל שינוי. זמנים שעוד לא נשמרו לא הולכים לאיבוד */
-const reread = () => { if (DEMO) library = store.get('quizzes', library).map(q => waiting.get(q.id)?.q || q); };
+const reread = () => { if (LOCAL()) library = store.get('quizzes', library).map(q => waiting.get(q.id)?.q || q); };
 let seq = 0; const newId = () => `l${Date.now()}-${++seq}-${rnd(1e6)}`;
-/* בשרת החידונים נשמרים לכל המנהלים, ובהדגמה רק בדפדפן */
-const saveQuiz = async q => { if (!DEMO) { const r = await call('quizzes', { password, op: 'save', quiz: q }); library = library.some(x => x.id === r.id) ? library.map(x => x.id === r.id ? r : x) : [r, ...library]; return r.id; } reread(); const id = q.id || newId(), item = { ...q, id }; keepLocal(library.some(x => x.id === id) ? library.map(x => x.id === id ? item : x) : [item, ...library]); return id; };
-const dropQuiz = async id => { if (DEMO) { reread(); return keepLocal(library.filter(q => q.id !== id)); } await call('quizzes', { password, op: 'drop', id }); library = library.filter(q => q.id !== id); };
+/* החידונים מהחשבון. מה שלא תקין לא נכנס למסך. זמנים שעוד לא נשמרו לא הולכים לאיבוד */
+let cloudState = ''; // '' עוד לא נטען, busy, ok, או הודעת שגיאה
+/* inAs: של מי הרשימה שעל המסך. אם ההתחברות הסתיימה או הוחלפה מתחתיה, מנקים הכול ולא שומרים כלום, כדי שחידון לא יעבור מחשבון לחשבון */
+const nowIn = () => cloud?.me?.id || '';
+let inAs = nowIn();
+const seatMoved = () => { const id = nowIn(); if (id === inAs) return false; inAs = id; signedOut(); if (draft?.of && id && draft.of !== id) draft = null; return true; };
+const MOVED = 'החשבון השתנה בזמן הפעולה, ולכן היא נעצרה', still = who => who === inAs && who === nowIn();
+/* f פונה לחשבון, ו-done מעדכן את המסך. אם החשבון השתנה בזמן ההמתנה, done לא רץ. quiet: טעינה ברקע לא מעבירה למסך אחר */
+const viaCloud = async (f, done, quiet) => {
+  const who = inAs, away = () => { seatMoved(); if (!quiet) go(nowIn() ? 'setup' : 'account'); };
+  if (!still(who)) { away(); throw new Error(MOVED); }
+  let r; try { r = await f(); } catch (e) { if (!still(who)) away(); throw e; }
+  if (!still(who)) { seatMoved(); throw new Error(MOVED); } return done(r);
+};
+const fromCloud = quiet => viaCloud(() => cloud.list(), list => { library = list.flatMap(({ id, ...q }) => { try { return [waiting.get(id)?.q || { ...validateQuiz(q), id }]; } catch { return []; } }); }, quiet);
+/* מאגר השאלות מגיע ממסד הנתונים, פעם אחת בכל פתיחה של האתר. בלי רשת או כשהמסד לא זמין משתמשים בעותק שבא עם הדף */
+let bankLoad = null;
+const loadBank = () => bankLoad ??= cloud && cloud.questions().then(rows => {
+  const good = rows.flatMap(({ typed, ...r }) => { const q = { ...r, type: 'choice', ...(typed && { typed }) }; try { if (!SUBJ[q.subject] || !Number.isInteger(q.grade)) return []; validateQuiz({ title: 'x', questions: [q] }); return [q]; } catch { return []; } });
+  if (!good.length) return; bank.questions = good; checkTopic(); if (['bank', 'topics', 'train'].includes(screen)) draw();
+}).catch(() => { bankLoad = null; });
+const loadCloud = async () => {
+  if (!cloud?.me) return; if (cloudState !== 'ok') cloudState = 'busy';
+  const who = inAs; try { await fromCloud(true); cloudState = 'ok'; left = locals().length; } catch (e) { if (!still(who) || !cloud.me) { if (screen === 'setup') draw(); return toast(cloud.me ? e.message : 'צריך להיכנס שוב לחשבון'); } cloudState = e.message; }
+  if (screen === 'setup') draw();
+};
+/* חידונים תקינים שעוד נמצאים רק בדפדפן */
+let left = 0, moving = false; const locals = () => store.get('quizzes', []).flatMap(q => { try { return [{ id: q.id, ok: validateQuiz(q) }]; } catch { return []; } });
+const signedOut = () => { for (const w of waiting.values()) clearTimeout(w.t); waiting.clear(); cloudState = ''; library = LOCAL() ? store.get('quizzes', []) : []; };
+/* חידונים שנבנו בדפדפן לפני הכניסה עוברים לחשבון, ונמחקים מהדפדפן רק אחרי שנשמרו */
+const moveIn = async () => {
+  const who = inAs; await fromCloud(); cloudState = 'ok'; const have = new Set(library.map(sameKey)); let n = 0, bad = '';
+  /* חידון אחד שלא נכנס, למשל כי הוא גדול מדי, לא עוצר את האחרים. בלי רשת עוצרים */
+  for (const { id, ok } of locals().reverse()) {
+    if (!have.has(sameKey(ok))) try { await saveQuiz(ok, who); have.add(sameKey(ok)); n++; } catch (e) { bad = e.message; if (e.http === 400) continue; break; }
+    if (!still(who)) { bad = MOVED; break; } store.set('quizzes', store.get('quizzes', []).filter(x => x.id !== id));
+  }
+  left = cloud.me ? locals().length : 0; return { n, bad };
+};
+/* בשרת ביתי החידונים נשמרים לכל המנהלים, באתר בחשבון של המנהל, ובלי חשבון רק בדפדפן */
+const saveQuiz = async (q, who = inAs) => {
+  if (who !== inAs) throw new Error(MOVED);
+  if (inAs || nowIn()) return viaCloud(() => cloud.save(q), id => { const item = { ...q, id }; library = library.some(x => x.id === id) ? library.map(x => x.id === id ? item : x) : [item, ...library]; return id; }); if (!DEMO) { const r = await call('quizzes', { password, op: 'save', quiz: q }); library = library.some(x => x.id === r.id) ? library.map(x => x.id === r.id ? r : x) : [r, ...library]; return r.id; } reread(); const id = q.id || newId(), item = { ...q, id }; keepLocal(library.some(x => x.id === id) ? library.map(x => x.id === id ? item : x) : [item, ...library]); return id; };
+const dropQuiz = async id => { if (inAs || nowIn()) return viaCloud(() => cloud.drop(id), () => { library = library.filter(q => q.id !== id); }); if (DEMO) { reread(); return keepLocal(library.filter(q => q.id !== id)); } await call('quizzes', { password, op: 'drop', id }); library = library.filter(q => q.id !== id); };
 const mine = () => library, all = mine;
 /* הבחירה נשמרת לפי מזהה, כי הרשימה יכולה להשתנות מתחתיה: לשונית אחרת, שחזור או מנהל אחר */
 const picked = () => all().find(q => q.id === chosen) || all()[0];
@@ -248,13 +293,13 @@ const picked = () => all().find(q => q.id === chosen) || all()[0];
 /* ---------- גיבוי ושחזור של כל החידונים ---------- */
 const MAX_BACKUP = 200 * 1024 * 1024;
 /* ייתכן שמנהל אחר או לשונית אחרת שינו את הרשימה, ולכן קוראים אותה מחדש. קודם שומרים זמנים שעוד מחכים */
-const freshLibrary = async () => { chosen = picked()?.id || ''; await Promise.all([...waiting.keys()].map(flushTimes)); await sending; if (DEMO) reread(); else library = (await call('host', { password })).mine || library; };
+const freshLibrary = async () => { chosen = picked()?.id || ''; await Promise.all([...waiting.keys()].map(flushTimes)); await sending; if (inAs || nowIn()) await fromCloud(); else if (DEMO) reread(); else library = (await call('host', { password })).mine || library; };
 /* שני חידונים זהים אם אחרי הניקוי התוכן שלהם זהה. המזהה לא נחשב */
 const sameKey = q => { try { return JSON.stringify(validateQuiz(q)); } catch { return JSON.stringify(q); } };
 const backup = async () => {
   await freshLibrary(); draw();
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'mi-yodea', v: 1, quizzes: library.map(({ id, ...q }) => q) })], { type: 'application/json' }));
-  a.download = `מי יודע - גיבוי ${new Date().toLocaleDateString('en-CA')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  a.download = `Quizzo - גיבוי ${new Date().toLocaleDateString('en-CA')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 /* השחזור רק מוסיף. אף חידון קיים לא נמחק ולא נדרס. בזמן השחזור פעולות על הרשימה חסומות */
 let restoring = false;
@@ -264,20 +309,20 @@ const restore = async file => {
   if (file.size > MAX_BACKUP) throw new Error('הקובץ גדול מ-200MB, ולכן לא נטען');
   toast('משחזרים...'); await new Promise(r => setTimeout(r, 250)); // נותנים להודעה להופיע לפני העבודה הכבדה
   let data; try { data = JSON.parse(await file.text()); } catch { }
-  if (data?.app !== 'mi-yodea' || data.v !== 1 || !Array.isArray(data.quizzes)) throw new Error('זה לא קובץ גיבוי תקין של "מי יודע?". שום דבר לא השתנה');
-  await freshLibrary(); const have = new Set(library.map(sameKey)), list = []; let added = 0, skipped = 0, bad = 0, over = 0, stop = '';
+  if (data?.app !== 'mi-yodea' || data.v !== 1 || !Array.isArray(data.quizzes)) throw new Error('זה לא קובץ גיבוי תקין של "Quizzo". שום דבר לא השתנה');
+  const who = inAs; await freshLibrary(); const have = new Set(library.map(sameKey)), list = []; let added = 0, skipped = 0, bad = 0, over = 0, stop = '';
   for (const raw of data.quizzes) {
     let q; try { q = validateQuiz(raw); } catch { bad++; continue; }
     const key = JSON.stringify(q); if (have.has(key)) skipped++; else { have.add(key); list.push(q); }
   }
   let whole = false;
-  if (DEMO) { // כותבים את כל הרשימה פעם אחת. אם אין מקום, מוסיפים אחד אחד עד שהוא נגמר
+  if (LOCAL()) { // כותבים את כל הרשימה פעם אחת. אם אין מקום, מוסיפים אחד אחד עד שהוא נגמר
     over = list.splice(Math.max(0, MAX_SAVED - library.length)).length;
     if (list.length) try { keepLocal([...list.map(q => ({ ...q, id: newId() })), ...library]); added = list.length; whole = true; } catch { }
   }
   /* כל חידון שנשמר נכנס לראש הרשימה, ולכן עוברים מהסוף להתחלה והסדר נשמר */
   if (!whole) for (const q of list.reverse()) {
-    try { await saveQuiz(q); added++; } catch (e) { stop = e.message; if (e.status === 401) password = ''; break; }
+    try { await saveQuiz(q, who); added++; } catch (e) { stop = e.message; if (e.status === 401) password = ''; break; }
   }
   if (screen === 'setup') draw();
   toast(`${stop ? `השחזור נעצר באמצע: ${stop}. ` : ''}שוחזרו: ${added}. דולגו (כבר קיימים): ${skipped}. לא תקינים: ${bad}${over ? `. אפשר לשמור עד ${MAX_SAVED} חידונים, ולכן ${over} לא שוחזרו` : ''}`);
@@ -286,9 +331,9 @@ const restore = async file => {
 const onView = v => {
   view = v; skew = v.now ? v.now - Date.now() : 0;
   if (v.phase === 'out') { conn?.close(); conn = null; store.set('seat', null); screen = 'out'; view = null; return draw(); }
-  const s = v.role + (v.step || ''), fresh = s !== step; step = s; if (fresh) { order = []; typed = null; if (v.role === 'host' && !v.remote) beep(TUNE[v.phase] || []); if (!v.remote) { hush(); if (['write', 'active'].includes(v.phase) && (v.role === 'player' ? aloud : opts.aloud && !hub)) say(v.q, v.me?.off); } }
+  const same = '|' + (v.q?.text || ''), s = v.role + (v.step || '') + same, fresh = s !== step, soft = fresh && ['write', 'active'].includes(v.phase) && step === v.role + 'ready' + v.index + same && screen === 'game'; /* הטקסט: מעבר נושא יכול לפתוח שאלה אחרת באותו מספר */ step = s; if (fresh) { order = []; typed = null; if (v.role === 'host' && !v.remote) beep(TUNE[v.phase] || []); if (!v.remote) { if (!soft) hush(); if (['ready', 'write', 'active'].includes(v.phase) && (v.role === 'player' ? aloud : opts.aloud && !hub)) say(v.q, v.me?.off, soft); } }
   if (v.role === 'host' && !v.remote) { const n = v.players.length, a = v.players.filter(p => p.answered).length; if (!fresh && (v.phase === 'lobby' ? n > crowd[0] : ['write', 'active'].includes(v.phase) && a > crowd[1])) beep([[v.phase === 'lobby' ? 620 : 700 + 25 * a, 0, .07]]); crowd = [n, a]; }
-  const won = !fresh && v.phase === 'reveal' && v.me?.last?.ok && document.getElementById('say').textContent !== 'נכון!'; screen = 'game'; draw(fresh); if (fresh || won) moment(v);
+  const won = !fresh && v.phase === 'reveal' && v.me?.last?.ok && document.getElementById('say').textContent !== 'נכון!'; screen = 'game'; draw(soft ? 'soft' : fresh); if (fresh || won) moment(v);
   if (v.role === 'host' && !v.remote && v.holding && !swapOpen) act('hold', { on: false }); // המסך התרענן כשהבחירה הייתה פתוחה
 };
 const gone = () => { conn = null; view = null; store.set('seat', null); screen = 'gone'; draw(); };
@@ -305,7 +350,9 @@ const mmss = n => n < 100 ? String(n) : `${Math.floor(n / 60)}:${String(n % 60).
 const ring = (paused, more = '') => `<div class="time big ${paused ? 'held' : ''}"><button class="small" data-do="pause" aria-pressed="${!!paused}">${paused ? 'ממשיכים' : 'עצירת השעון'}</button><div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" class="rail"/><circle cx="60" cy="60" r="51" class="left" pathLength="100" data-clock="ring"/></svg><b data-secs></b></div>${more || '<button class="small" data-do="plus">עוד 10 שניות</button>'}</div>`;
 const noClock = '<p class="muted" style="text-align:center">בלי שעון. חושבים בנחת</p>', held = v => v.paused != null;
 /* שורת העצירה תמיד במקום, גם ריקה. הוספה שלה לפני השאלה הייתה בונה את השאלה מחדש, והיא הבהבה */
-const clock = v => v.settings.pace === 'open' && ['write', 'active'].includes(v.phase) ? noClock : v.role === 'host' && !v.remote && v.phase !== 'ready' ? ring(held(v)) : `<div class="time ${held(v) ? 'held' : ''}"><div class="clock"><i data-clock="bar"></i></div><b data-secs></b></div><p class="muted halt">${held(v) ? 'המארח עצר את השעון' : ''}</p>`;
+const clock = v => v.settings.pace === 'open' && ['write', 'active'].includes(v.phase) ? noClock : v.role === 'host' && !v.remote ? ring(held(v)) : `<div class="time ${held(v) ? 'held' : ''}"><div class="clock"><i data-clock="bar"></i></div><b data-secs></b></div><p class="muted halt">${held(v) ? 'המארח עצר את השעון' : ''}</p>`;
+/* לפני שהתשובות מופיעות: השעון שומר על המקום שלו בלי להיראות, ומתחת לשאלה מתמלא פס דק */
+const unseen = html => html.replace('class="', 'style="visibility:hidden" class="'), intro = '<div class="intro" role="status" aria-label="התשובות תכף מופיעות"><i data-clock="fill"></i></div>';
 /* קובעים זמן לשאלה: כפתורי קפיצה, או הקלדה של כל מספר בין 5 ל-600 */
 const STOPS = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 90, 120, 150, 180, 240, 300, 420, 600], fixSecs = n => Math.min(MAX_SECS, Math.max(5, Math.round(+n) || 20)), jump = (n, by) => by > 0 ? STOPS.find(x => x > n) ?? MAX_SECS : STOPS.filter(x => x < n).pop() ?? 5;
 const stepper = (i, n, where) => `<div class="steps"><button type="button" data-do="jump" data-w="${where}" data-i="${i}" data-by="-1" aria-label="פחות זמן לשאלה ${i + 1}" ${n <= 5 ? 'disabled' : ''}>−</button><input id="t${where}${i}" type="number" inputmode="numeric" min="5" max="${MAX_SECS}" aria-label="שניות לשאלה ${i + 1}" data-secsof="${where}" data-i="${i}" value="${n}"><button type="button" data-do="jump" data-w="${where}" data-i="${i}" data-by="1" aria-label="עוד זמן לשאלה ${i + 1}" ${n >= MAX_SECS ? 'disabled' : ''}>+</button></div>`;
@@ -315,7 +362,7 @@ let sending; const waiting = new Map(), flushTimes = id => { const w = waiting.g
 const keepTimes = () => { const q = picked(); clearTimeout(waiting.get(q.id)?.t); waiting.set(q.id, { q, t: setTimeout(() => flushTimes(q.id), 700) }); };
 addEventListener('pagehide', () => { for (const id of [...waiting.keys()]) flushTimes(id); });
 /* שינוי בלשונית אחרת מופיע מיד, כדי שלא ילחצו על רשימה ישנה */
-addEventListener('storage', e => { if (DEMO && e.key === 'mi:quizzes') { reread(); if (screen === 'setup') draw(); } });
+addEventListener('storage', e => { if (LOCAL() && e.key === 'mi:quizzes') { reread(); if (screen === 'setup') draw(); } if (cloud && e.key === 'mi:cloud') { const had = !!draft; if (seatMoved()) { if (inAs) loadCloud(); if (had && !draft && screen === 'edit') { go('setup'); toast('החשבון הוחלף בלשונית אחרת, ולכן העריכה נסגרה'); } else if (['setup', 'account'].includes(screen)) draw(); } } }); // כניסה או יציאה בלשונית אחרת
 const head = q => (q.points === 2 ? '<p class="dbl">ניקוד כפול</p>' : '') + (q.image && !(q.type === 'pin' && view && ['active', 'reveal'].includes(view.phase)) ? `<img class="pic" src="${esc(pic(q.image))}" alt="">` : '') + (q.emoji ? `<div class="emo">${esc(q.emoji)}</div>` : '') + `<p class="ask" dir="auto">${esc(q.type === 'tf' ? q.text.replace(/ (?=התשובה: )/, '\n') : q.text)}</p>`;
 const goalBar = (g, label = 'תשובות נכונות של כולנו יחד') => g.now === null ? '' : `<div class="goal"><span>${label}: ${g.now}%</span><div><i style="width:${g.now}%"></i></div></div>`;
 /* בנכון או לא נכון התשובה האמיתית כתובה בתחילת ההסבר (ראו styled), והיא מוצגת בשורה גדולה משלה */
@@ -335,10 +382,16 @@ const teamRank = v => `<div class="rank teams">${v.teams.map(t => `<div class="t
 const emotes = v => v.settings.emotes && v.me.status === 'in' ? `<div class="emotes" role="group" aria-label="תגובה למסך הגדול">${EMOTES.map((e, i) => `<button data-do="emote" data-i="${i}" aria-label="${['כל הכבוד', 'מצחיק', 'וואו', 'אהבתי'][i]}">${e}</button>`).join('')}</div>` : '';
 
 const qlist = q => `<p>${q.options.map((o, i) => i === q.correct ? `<b>✓ <bdi>${esc(o)}</bdi></b>` : `<bdi>${esc(o)}</bdi>`).join(' · ')}</p>${q.explain || q.source ? `<small>${esc([q.explain, q.source].filter(Boolean).join(' '))}</small>` : ''}`;
+/* מצב החשבון, מעל רשימת החידונים */
+const cloudRow = () => !cloud ? '' : !cloud.me ? '<div class="note row"><span class="grow">כרגע החידונים נשמרים רק בדפדפן הזה. עם חשבון הם מחכים לכם בכל מכשיר.</span><button class="go" data-do="account">כניסה לחשבון</button></div>'
+  : `<div class="row acct"><span class="grow">${cloudState === 'busy' || !cloudState ? 'טוענים את החידונים...' : cloudState === 'ok' ? 'נשמרים בחשבון' : esc(cloudState)} <bdi>${esc(cloud.me.email)}</bdi></span>${['ok', 'busy', ''].includes(cloudState) ? '' : '<button class="small" data-do="reload">ניסיון נוסף</button>'}<button class="small link" data-do="account">החשבון שלי</button></div>${cloudState === 'ok' && left ? `<div class="note row"><span class="grow">${left === 1 ? 'חידון אחד נמצא' : left + ' חידונים נמצאים'} עדיין רק בדפדפן הזה.</span><button data-do="moveIn" ${moving ? 'disabled' : ''}>${moving ? 'מעבירים...' : 'העברה לחשבון'}</button></div>` : ''}`;
+let joining = false, mail = ''; // פתיחת חשבון או כניסה, והאימייל שהוקלד
 const S = {
-  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button><button type="button" class="link" data-do="train">תרגול לבד</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>מי יודע?</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
+  account: () => { const m = cloud.me, back = `<button type="button" class="link" data-do="${draft ? 'back' : 'setup'}">חזרה</button>`; return m ? `<div class="home"><div class="in"><h1 class="sub">החשבון שלי</h1><p><bdi>${esc(m.email)}</bdi></p><p class="muted">בחשבון נשמרים האימייל והחידונים שבניתם. שמות המשתתפים, התשובות והניקוד לא נשמרים בו.</p><button class="go" data-do="signOut">יציאה מהחשבון</button><button data-do="deleteMe">מחיקת החשבון וכל החידונים</button>${back}</div></div>`
+    : `<div class="home"><form class="in" data-form="account"><h1 class="sub">${joining ? 'חשבון חדש' : 'כניסה לחשבון'}</h1><p>החשבון למנהלים בלבד. המשתתפים נכנסים עם קוד, בלי הרשמה.</p><label for="em">אימייל</label><input id="em" type="email" dir="ltr" autocomplete="username" maxlength="200" value="${esc(mail)}" required><label for="ps">סיסמה${joining ? ', 8 תווים לפחות' : ''}</label><input id="ps" type="password" dir="ltr" autocomplete="${joining ? 'new-password' : 'current-password'}" ${joining ? 'minlength="8"' : ''} maxlength="72" required><button class="go">${joining ? 'פתיחת חשבון' : 'כניסה'}</button><button type="button" data-do="joining">${joining ? 'כבר יש לי חשבון' : 'אין לי חשבון עדיין'}</button>${joining ? '<p class="muted">שמרו את הסיסמה במקום בטוח. בשלב הזה אי אפשר לשחזר אותה לבד.</p>' : ''}${back}</form></div>`; },
+  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button><button type="button" class="link" data-do="train">תרגול לבד</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>Quizzo</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
       <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button><button data-do="train">תרגול לבד</button></div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
-    : `<div class="home rays"><form class="in" data-form="pin"><h1>מי יודע?</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="train">תרגול לבד</button><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
+    : `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="train">תרגול לבד</button><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
   address: () => `<div class="home rays"><form class="in" data-form="address"><h1 style="font-size:72px">לאיזה משחק מתחברים?</h1><label for="sv">הכתובת שמופיעה על המסך של המארח</label><input id="sv" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="192.168.1.20:3000" value="${esc(server)}" required><button class="go">המשך</button><a class="alt" href="index.html">משחק בלי שרת ביתי</a></form><div class="stall">${[5, 0, 7].map(f => fruit(f)).join('')}</div></div>`,
   nick: () => `<form class="phone" data-form="join"><h1 style="font-size:52px;text-align:center">מי אתם היום?</h1>
       <div class="avatar">${fruit(avatar(), 'wow')}<button type="button" class="small" data-do="dice">הפתיעו אותי</button></div>
@@ -358,11 +411,11 @@ const S = {
       ${done ? `<p class="ask">${d.pick === q.correct ? 'נכון!' : `התשובה היא <bdi>${esc(q.options[q.correct])}</bdi>`}</p>${about(q)}<button class="go" data-do="more">הלאה</button>` : `<div class="row" style="justify-content:center">${speakRow()}</div>`}</div>`; },
   login: () => `<div class="home"><form class="in" data-form="login"><h1 class="sub">כניסת מארח</h1><label for="pw">סיסמת המארח</label><input id="pw" type="password" autocomplete="current-password" required><p class="muted">הסיסמה מופיעה בחלון שבו הופעל השרת.</p><button class="go">כניסה</button><button type="button" class="link" data-do="home">חזרה</button></form><div class="stall">${[5, 6, 7].map(f => fruit(f)).join('')}</div></div>`,
   setup: () => { const list = all(), sel = picked(); return `<div class="setup"><div class="row"><h1 class="grow">פתיחת משחק</h1><button class="link" data-do="home">חזרה</button></div>
-      ${store.get('draft') ? '<div class="note row"><span class="grow">יש חידון שלא נשמר. הטקסט שמור, ואת התמונות צריך להעלות שוב.</span><button class="go" data-do="resume">המשך עריכה</button><button data-do="forget">מחיקת הטיוטה</button></div>' : ''}
+      ${myDraft() ? '<div class="note row"><span class="grow">יש חידון שלא נשמר. הטקסט שמור, ואת התמונות צריך להעלות שוב.</span><button class="go" data-do="resume">המשך עריכה</button><button data-do="forget">מחיקת הטיוטה</button></div>' : ''}
       ${kept2 ? `<div class="note row"><span class="grow">המשחק על המסך הזה, "${esc(kept2.quiz.title)}", נעצר באמצע.</span><button class="go" data-do="couchBack">המשך</button><button data-do="couchDrop">מחיקה</button></div>` : ''}
       ${live.length ? `<section class="note opt"><h2>משחקים פתוחים</h2>${live.map(r => `<div class="row live"><span class="grow"><b>${esc(r.title)}</b><small>קוד <bdi>${r.pin}</bdi>, ${r.phase === 'ended' ? 'הסתיים' : r.players + ' במשחק'}</small></span><button class="go" data-do="rejoin" data-pin="${r.pin}" data-pad="1">שלט בטלפון</button><button data-do="rejoin" data-pin="${r.pin}">מסך גדול</button></div>`).join('')}</section>` : ''}
       <section class="opt"><div class="duo"><button class="go build" data-do="create"><span>בניית חידון משלי<small>אתם כותבים את השאלות ובוחרים את הסגנון</small></span>${fruit(4, 'wow')}</button><button class="go build boardgo" data-do="topics"><span>לוח נושאים לקבוצות<small>מסך אחד, בלי טלפונים. בוחרים נושא וניקוד, ומנצחים את הקבוצה השנייה</small></span>${fruit(3, 'wow')}</button></div><p>או נושא מוכן:</p><div class="seg subs">${[['parasha', 4], ['math', 2], ['english', 5], ['science', 15], ['media', 14]].map(([k, f]) => `<button data-do="subject" data-v="${k}">${fruit(f)}<b>${SUBJ[k]}</b></button>`).join('')}</div></section>
-      <section class="quizzes"><h2>החידונים שלי</h2>${list.length ? '' : '<p>כאן יופיעו החידונים שתבנו.</p>'}${list.map((q, i) => `<div class="quiz ${q === sel ? 'on' : ''}"><button data-do="choose" data-id="${esc(q.id)}" aria-pressed="${q === sel}">${fruit([...q.title].reduce((n, c) => n + c.charCodeAt(0), 0) % 8)}<span>${esc(q.title)}<small>${nq(q.questions.length)}</small></span></button><button class="small" data-do="edit" data-id="${esc(q.id)}">עריכה</button><button class="small" data-do="drop" data-id="${esc(q.id)}">מחיקה</button></div>`).join('')}<div class="row"><button data-do="paste">ייבוא חידון או טבלה</button>${list.length && !APP ? '<button data-do="backup">גיבוי כל החידונים לקובץ</button>' : ''}<button data-do="restore">שחזור מגיבוי</button><input type="file" accept=".json,application/json" data-restore hidden></div></section>
+      <section class="quizzes"><h2>החידונים שלי</h2>${cloudRow()}${list.length || cloud?.me && cloudState !== 'ok' ? '' : '<p>כאן יופיעו החידונים שתבנו.</p>'}${list.map((q, i) => `<div class="quiz ${q === sel ? 'on' : ''}"><button data-do="choose" data-id="${esc(q.id)}" aria-pressed="${q === sel}">${fruit([...q.title].reduce((n, c) => n + c.charCodeAt(0), 0) % 8)}<span>${esc(q.title)}<small>${nq(q.questions.length)}</small></span></button><button class="small" data-do="edit" data-id="${esc(q.id)}">עריכה</button><button class="small" data-do="drop" data-id="${esc(q.id)}">מחיקה</button></div>`).join('')}<div class="row"><button data-do="paste">ייבוא חידון או טבלה</button>${list.length && !APP ? '<button data-do="backup">גיבוי כל החידונים לקובץ</button>' : ''}<button data-do="restore">שחזור מגיבוי</button><input type="file" accept=".json,application/json" data-restore hidden></div></section>
       ${list.length ? `<section class="opt"><h2>איפה משחקים?</h2><div class="kinds where">${Object.entries(WHERE).map(([k, [a, b]]) => `<button data-do="where" data-v="${k}" aria-pressed="${opts.where === k}"><b>${a}</b><small>${b}</small></button>`).join('')}</div></section>
       <section class="opt">${timeSection(sel)}</section>
       <section class="opt">${opts.where === 'dare' ? '<p>מי שמקבל את הקישור משחק לבד, מתי שנוח לו. בסוף הוא רואה איפה הוא עומד מול מי ששיחק לפניו, ויכול להעביר את האתגר הלאה.</p><p class="note">התוצאות עוברות בתוך הקישור ולא נשמרות בשום שרת. שאלות עם תמונה ושאלות פתוחות לא נכנסות לאתגר.</p>' : opts.where === 'couch' ? `<h3>כמה קבוצות?</h3>${teamPick()}<small>כל קבוצה בתורה בוחרת מספר ועונה. בשאלת בחירה, מי שטועה מעביר את ההזדמנות לקבוצה הבאה, בחצי ניקוד.</small>` : `
@@ -438,11 +491,11 @@ function host(v) {
     body = `<div class="lobby"><section class="gate">${hub ? `${fruit(4, 'wow')}<p>בגרסה המלאה יש כאן קוד QR לסריקה. בהדגמה מצטרפים דרך "הטלפון שלי".</p>` : `<p>סורקים, או נכנסים ל:</p><p class="url">${esc(url)}</p>${qr.svg(meta.join + '/#' + v.pin)}<p>והקוד הוא</p>`}<p class="big">${v.pin}</p>${v.settings.mode === 'classic' ? '' : `<p class="modeline"><b>${MODE[v.settings.mode][0]}</b><span>${MODE[v.settings.mode][1]}</span></p>`}</section>
       <section class="crowd"><div class="row"><h1 class="grow">${v.players.length ? inn.length + ' במשחק' : 'מחכים למשתתפים'}</h1>${wait.length > 1 ? `<button data-do="approveAll">לאשר את כולם (${wait.length})</button>` : ''}</div>
       ${v.players.length ? '' : `<div class="empty-room" aria-hidden="true">${[1, 4, 3].map(f => fruit(f, 'happy')).join('')}</div>`}<div class="kids">${[...wait, ...inn].map(p => `<div class="kid ${p.status} ${p.connected ? '' : 'off'}" data-key="${p.id}">${fruit(p.fruit, p.status === 'wait' ? 'think' : 'happy')}<span>${esc(p.name)}</span>${p.team != null ? `<button class="small team t${p.team}" data-do="team" data-id="${p.id}" aria-label="${esc(p.name)} בקבוצת ${TEAMS[p.team]}. העברה לקבוצה הבאה">${TEAMS[p.team]}</button>` : ''}<div class="row" style="justify-content:center;gap:4px">${p.status === 'wait' ? `<button class="small" data-do="approve" data-id="${p.id}">אישור</button>` : `<button class="small ${p.easy ? 'go' : 'link'}" data-do="easy" data-id="${p.id}" aria-pressed="${p.easy}" aria-label="עזרה ל${esc(p.name)}: פחות תשובות לבחירה, והמהירות לא נחשבת" title="פחות תשובות לבחירה, והמהירות לא נחשבת">${p.easy ? 'עם עזרה' : 'עזרה'}</button>`}<button class="small link" data-do="kick" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">הסרה</button></div></div>`).join('')}</div></section></div>`;
-  } else if (v.phase === 'ready') body = `<div class="show get">${head(q)}<div class="three"><b data-secs></b></div></div>`;
-  else if (v.phase === 'write') { const n = inn.filter(p => p.answered).length; body = `<div class="show">${clock(v)}${head(q)}<div class="solved wait"><span>${q.type === 'lie' ? 'ממציאים תשובה שנשמעת אמיתית, וכותבים אותה בטלפון' : 'כותבים תשובה בטלפון. תכף מצביעים'}</span></div><div class="in-row"><p class="ask">${n} מתוך ${inn.length} כתבו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div></div>`; }
+  } else if (v.phase === 'ready') body = `<div class="show asking">${unseen(clock(v))}${head(q)}${intro}</div>`;
+  else if (v.phase === 'write') { const n = inn.filter(p => p.answered).length; body = `<div class="show asking">${clock(v)}${head(q)}<div class="solved wait"><span>${q.type === 'lie' ? 'ממציאים תשובה שנשמעת אמיתית, וכותבים אותה בטלפון' : 'כותבים תשובה בטלפון. תכף מצביעים'}</span></div><div class="in-row"><p class="ask">${n} מתוך ${inn.length} כתבו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div></div>`; }
   else if (v.phase === 'active' || v.phase === 'reveal') {
     const done = v.phase === 'reveal', n = inn.filter(p => p.answered).length;
-    body = `<div class="show">${done ? '' : clock(v)}${head(q)}` + (q.type === 'pin' ? pinpic(q, done ? { spot: q.spot, pins: q.pins } : {}) : q.type === 'open' ? '<div class="solved wait"><span>הפעם אף אחד לא כתב תשובה</span></div>' : writes(q) ? done ? `<div class="solved"><b dir="auto">${esc(truth(q))}</b>${q.closest && !q.right && q.best != null ? `<span>הניחוש הכי קרוב: ${num(q.best)}</span>` : ''}</div>` : `<div class="solved wait"><span>${q.type === 'number' ? q.closest ? 'מנחשים מספר בטלפון. אם אף אחד לא מדייק, הכי קרוב מקבל חצי מהניקוד.' : 'כותבים את המספר בטלפון' : 'כותבים את התשובה בטלפון'}</span></div>` : q.type === 'order' ? `<div class="slots">${(done ? q.solution : q.options).map((o, i) => `<button class="t${i}" disabled style="opacity:1">${done ? `<b>${i + 1}</b>` : ''}${esc(o)}</button>`).join('')}</div>`
+    body = `<div class="show ${done ? '' : 'asking'}">${done ? '' : clock(v)}${head(q)}` + (q.type === 'pin' ? pinpic(q, done ? { spot: q.spot, pins: q.pins } : {}) : q.type === 'open' ? '<div class="solved wait"><span>הפעם אף אחד לא כתב תשובה</span></div>' : writes(q) ? done ? `<div class="solved"><b dir="auto">${esc(truth(q))}</b>${q.closest && !q.right && q.best != null ? `<span>הניחוש הכי קרוב: ${num(q.best)}</span>` : ''}</div>` : `<div class="solved wait"><span>${q.type === 'number' ? q.closest ? 'מנחשים מספר בטלפון. אם אף אחד לא מדייק, הכי קרוב מקבל חצי מהניקוד.' : 'כותבים את המספר בטלפון' : 'כותבים את התשובה בטלפון'}</span></div>` : q.type === 'order' ? `<div class="slots">${(done ? q.solution : q.options).map((o, i) => `<button class="t${i}" disabled style="opacity:1">${done ? `<b>${i + 1}</b>` : ''}${esc(o)}</button>`).join('')}</div>`
       : `${q.type === 'vote' && !done ? '<p class="ask" style="font-size:24px">מצביעים לתשובה שהכי אהבתם</p>' : q.type === 'pick' && !done ? '<p class="ask" style="font-size:24px">רק תשובה אחת אמיתית. איזו?</p>' : ''}<div class="tiles ${q.options.length > 4 ? 'many' : ''} ${done && q.type === 'tf' ? 'yesno' : ''}">${q.options.map((o, i) => q.off?.includes(i) ? '' : `<div class="tile t${i % 4} ${done && !free(q) ? isRight(q, i) ? 'on' : 'dim' : ''}">${mark(i % 4)}<span dir="auto">${esc(o)}${done && q.by?.[i] ? `<small>${q.type === 'pick' ? 'המציאו' : 'כתבו'}: ${esc(q.by[i])}</small>` : ''}</span>${q.type === 'vote' && !done ? `<button class="small drop" data-do="dropPick" data-i="${i}" aria-label="הסרת התשובה ${esc(o)}">הסרה</button>` : ''}${done ? `<span class="n">${q.counts[i]}</span><i class="fill" style="--w:${q.answered ? 100 * q.counts[i] / q.answered : 0}%"></i>` : ''}</div>`).join('')}</div>`)
       + (done ? about(q) + (free(q) ? '' : `<div class="row"><p class="ask" style="font-size:24px">${q.right} מתוך ${inn.length} ידעו</p><div class="grow">${v.settings.mode === 'survive' ? `<p class="ask" style="font-size:24px">${inn.filter(p => p.lives).length} עדיין עם לב</p>` : v.settings.mode === 'treasure' && inn.some(p => p.chest != null) ? `<p class="ask" style="font-size:24px">בחרו תיבה: ${inn.filter(p => p.chest).length} מתוך ${inn.filter(p => p.chest != null).length}</p>` : v.quest ? '' : goalBar(v.goal)}</div></div>${v.quest ? starRow(v) : ''}`) : `<div class="in-row"><p class="ask">${n} מתוך ${inn.length} ענו</p><div class="answered">${inn.filter(p => p.answered).slice(0, 40).map(p => `<span data-key="${p.id}">${fruit(p.fruit)}</span>`).join('')}</div></div>`) + '</div>';
   } else if (v.phase === 'board') body = v.teams ? `<div class="show"><h1 style="font-size:64px;text-align:center">מצב הקבוצות</h1>${teamRank(v)}</div>` : `<div class="show"><h1 style="font-size:64px;text-align:center">המובילים</h1><div class="rank">${v.board.map(b => `<div>${fruit(b.fruit)}<span>${esc(b.name)}</span><span>${b.lives != null ? hearts(b.lives) + ' ' : ''}${b.score}</span></div>`).join('')}</div></div>`;
@@ -477,9 +530,10 @@ const timeSection = quiz => { if (!quiz) return ''; const open = opts.pace === '
 /* הקראה: בלחיצה, או תמיד בטלפון הזה או במסך הגדול. מיועד למי שעוד לא קורא */
 const SAYS = !!window.speechSynthesis; let aloud = SAYS && store.get('aloud', false) === true;
 const hush = () => { if (SAYS) speechSynthesis.cancel(); };
-const say = (q, off = []) => {
-  if (!SAYS || !q) return; hush();
-  for (const t of [q.text, ...(q.options || []).filter((_, i) => !off.includes(i) && !q.off?.includes(i))]) { const u = new SpeechSynthesisUtterance(t.replace(/_{2,}/g, ', ')); u.lang = /[א-ת]/.test(t) || !/[a-z]/i.test(t) ? 'he-IL' : 'en-US'; u.rate = .95; speechSynthesis.speak(u); }
+/* more: השאלה כבר הוקראה, ומוסיפים רק את התשובות */
+const say = (q, off = [], more) => {
+  if (!SAYS || !q) return; if (!more) hush();
+  for (const t of [...(more ? [] : [q.text]), ...(q.options || []).filter((_, i) => !off.includes(i) && !q.off?.includes(i))]) { const u = new SpeechSynthesisUtterance(t.replace(/_{2,}/g, ', ')); u.lang = /[א-ת]/.test(t) || !/[a-z]/i.test(t) ? 'he-IL' : 'en-US'; u.rate = .95; speechSynthesis.speak(u); }
 };
 /* יש מכשירים בלי קול עברי. הרשימה נטענת לפעמים באיחור, ולכן רשימה ריקה לא נחשבת */
 const voiceless = () => { const l = speechSynthesis.getVoices(); return l.length > 0 && !l.some(v => /^(he|iw)/i.test(v.lang)); };
@@ -493,7 +547,7 @@ function player(v) {
   if (m.status === 'wait') b = `<div class="mid">${fruit(m.fruit, 'think')}<h1>מחכים לאישור</h1><p>המארח יכניס אתכם מיד.</p></div>`;
   else if (v.phase === 'lobby') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>אתם בפנים!</h1>${m.team ? `<p class="team t${m.teamIndex}">אתם בקבוצת ${esc(m.team)}</p>` : ''}${v.settings.mode === 'classic' ? '' : `<div class="note"><b>${MODE[v.settings.mode][0]}</b><small>${MODE[v.settings.mode][1]}</small></div>`}${v.settings.pace === 'fast' && v.settings.mode !== 'together' && !v.survey ? '<p><b>המהירות נחשבת:</b> מי שעונה מהר מקבל יותר.</p>' : ''}${v.settings.helps ? `<p><b>גלגלי הצלה:</b> חצי-חצי${v.settings.mode === 'together' ? '' : v.settings.mode === 'survive' ? ' והגנה על הלב' : ' וניקוד כפול'}, פעם אחת במשחק.</p>` : ''}<p>המשחק מתחיל כשהמארח לוחץ.</p>${SAYS ? `<button class="small link" data-do="aloud" aria-pressed="${aloud}">${aloud ? 'הפסקת ההקראה' : 'להקריא לי כל שאלה'}</button>` : ''}${emotes(v)}<button class="link" data-do="leave">יציאה</button></div>`;
   else if (v.phase === 'second') b = `<div class="mid">${fruit(m.fruit, 'wow')}<h1>הזדמנות שנייה</h1><p>חוזרים על השאלות הקשות, ואפשר להרוויח עוד נקודות.</p></div>`;
-  else if (v.phase === 'ready') b = `<div class="mid">${head(q)}<div class="three"><b data-secs></b></div></div>`;
+  else if (v.phase === 'ready') b = unseen(clock(v)) + head(q) + intro;
   else if (v.phase === 'write') b = clock(v) + head(q) + `<form class="opt" data-form="lie"><label for="ta">${q.type === 'lie' ? 'המציאו תשובה שנשמעת אמיתית' : 'התשובה שלכם'}</label><input id="ta" class="write" dir="auto" maxlength="40" autocomplete="off" value="${esc(typed ?? m.answer ?? '')}"><button class="go">${m.answered ? 'עדכון' : 'שליחה'}</button></form><p style="text-align:center">${m.answered ? 'נשמר. אפשר לשנות עד שהזמן נגמר.' : q.type === 'lie' ? 'כל מי שיאמין לכם ייתן לכם נקודות.' : 'אחר כך כולם מצביעים.'}</p><div class="row" style="justify-content:center">${speakRow()}</div>`;
   else if (v.phase === 'active') {
     const speak = speakRow();
@@ -539,7 +593,9 @@ function morph(a, b) {
   }
 }
 let asked = null, tally = 0; // השאלה והניקוד שכבר מוצגים בטלפון. מה שלא השתנה לא מונפש שוב
+/* soft: התשובות נכנסות מתחת לשאלה שכבר על המסך, והיא לא זזה ולא נבנית מחדש */
 function draw(fresh) {
+  const soft = fresh === 'soft'; if (soft) { fresh = false; app.className = 'enter still'; }
   document.documentElement.dataset.theme = view?.settings?.theme || (screen === 'setup' ? opts.theme : 'sun');
   const f = document.activeElement?.id, sel = f && document.activeElement.selectionStart, html = strip() + S[screen]();
   if (fresh) { const text = view?.role === 'player' && screen === 'game' ? view.q?.text : null, still = text != null && text === asked; asked = text; app.className = ''; app.innerHTML = html; void app.offsetWidth; app.className = still ? 'enter still' : 'enter'; countUp(); }
@@ -553,7 +609,7 @@ function draw(fresh) {
 /* בלי אינטרנט הגופן מתחלף ברחב יותר, ולכן מקטינים את הכותרת עד שהיא נכנסת */
 function fitTitle() { const h = app.querySelector('.home h1:not([style*="72px"])'); if (!h) return; h.style.fontSize = ''; const w = innerWidth - 24; if (h.scrollWidth > w) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * w / h.scrollWidth + 'px'; }
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
-const go = s => { screen = s; draw(true); scrollTo(0, 0); };
+const go = s => { screen = s; if (s === 'edit' && draft) draft.of ??= inAs; draw(true); scrollTo(0, 0); if (s === 'setup') loadCloud(); if (['setup', 'train'].includes(s)) loadBank(); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* מספרים שרצים עד הערך הסופי */
 function countUp() {
@@ -592,16 +648,16 @@ function moment(v) {
 const timing = () => {
   if (screen === 'couch') { const c = couch; return c?.span && c.open !== null && !c.shown ? { left: Math.min(c.span, c.held ?? Math.max(0, c.endsAt - Date.now())), full: c.span, big: true, held: c.held != null, key: 'c' + c.open + c.out.length } : null; }
   if (screen !== 'game' || !['ready', 'write', 'active'].includes(view?.phase) || !view.endsAt && view.paused == null) return null;
-  const ready = view.phase === 'ready'; const full = ready ? 3500 : view.span || view.q.seconds * 1000; return { ready, left: Math.min(full, view.paused ?? Math.max(0, view.endsAt - Date.now() - skew)), full, big: view.role === 'host' && !view.remote, held: view.paused != null, key: view.step };
+  const ready = view.phase === 'ready'; const full = view.span || view.q.seconds * 1000; return { ready, left: Math.min(full, view.paused ?? Math.max(0, view.endsAt - Date.now() - skew)), full, big: view.role === 'host' && !view.remote, held: view.paused != null, key: view.step };
 };
 let last = '';
 function tick() {
   const wait = app.querySelector('[data-auto]'); if (wait) { const s = Math.ceil((view.autoAt - Date.now() - skew) / 1000), t = s > 0 && s <= 15 ? `ממשיכים לבד בעוד ${s}` : ''; if (wait.textContent !== t) wait.textContent = t; }
   const t = timing(), body = document.body.classList; if (!t) { body.remove('lasts'); last = ''; return; }
   const s = Math.ceil(t.left / 1000), part = Math.min(1, t.left / t.full), hot = !t.ready && s <= 5, warm = !t.ready && !hot && part <= 1 / 3;
-  app.querySelectorAll('[data-clock]').forEach(e => { if (e.dataset.clock === 'ring') e.style.strokeDashoffset = 100 - 100 * part; else e.style.width = 100 * part + '%'; });
+  app.querySelectorAll('[data-clock]').forEach(e => { if (e.dataset.clock === 'ring') e.style.strokeDashoffset = 100 - 100 * part; else e.style.width = 100 * (e.dataset.clock === 'fill' ? 1 - part : part) + '%'; });
   app.querySelectorAll('.time').forEach(e => { e.classList.toggle('hot', hot); e.classList.toggle('warm', warm); });
-  app.querySelectorAll('[data-secs]').forEach(e => { const n = t.ready ? Math.max(1, Math.min(3, s)) : mmss(s); if (e.textContent !== String(n)) { e.textContent = n; if (view?.role !== 'player' && (t.ready || hot && !t.held)) e.animate?.(calm.matches ? [] : [{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1.2)' }); } });
+  app.querySelectorAll('[data-secs]').forEach(e => { const n = t.ready ? '' : mmss(s); if (e.textContent !== String(n)) { e.textContent = n; if (view?.role !== 'player' && hot && !t.held) e.animate?.(calm.matches ? [] : [{ transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1.2)' }); } });
   body.toggle('lasts', t.big && hot && !t.held && s > 0);
   const now = t.key + ':' + s; if (now === last || t.held) return; const fresh = !last.startsWith(t.key + ':'); last = now; if (t.ready || fresh) return;
   /* כל שנייה פעם אחת: תקתוק שמתגבר, ספרות ענק בסוף, ורטט למי שעוד לא ענה */
@@ -616,7 +672,7 @@ const WHERE = { room: ['כל אחד בטלפון שלו', 'מסך גדול, קו
 if (!WHERE[opts.where]) opts.where = 'room'; if (!Array.isArray(opts.couch) || opts.couch.length !== 4 || opts.couch.some(x => typeof x !== 'string')) opts.couch = [...TEAMS];
 const HARD = { easy: ['קל', 'רמות א\' עד ג\'', 1, 3], mix: ['מעורב', 'מרמה א\' בשאלה הזולה עד רמה ו\' ביקרה', 1, 6], hard: ['קשה', 'רמות ד\' עד ו\'', 4, 6] };
 opts.cats = Array.isArray(opts.cats) ? Object.keys(SUBJ).filter(k => opts.cats.includes(k)) : Object.keys(SUBJ); if (!HARD[opts.hard]) opts.hard = 'mix'; if (![3, 4, 5].includes(opts.rows)) opts.rows = 4;
-const HOME = () => (SITE || 'https://guybitan100.github.io/mi-yodea') + '/', b64 = u => { let t = ''; for (const c of u) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const HOME = () => (SITE || 'https://guybitan100.github.io/quizzo') + '/', b64 = u => { let t = ''; for (const c of u) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const through = async (bytes, tr, max) => { const r = new Blob([bytes]).stream().pipeThrough(tr).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { r.cancel(); throw new Error('גדול מדי'); } out.push(value); } return new Uint8Array(await new Blob(out).arrayBuffer()); };
 const pack = async (quiz, scores) => {
   const slim = quiz.questions.map(q => Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== '' && v !== undefined && !(k === 'options' && q.type === 'tf')))), raw = new TextEncoder().encode(JSON.stringify({ t: quiz.title, c: quiz.timed ? 1 : 0, q: slim, s: scores.slice(0, 12) }));
@@ -630,7 +686,7 @@ const unpack = async h => {
 };
 const exact = q => { for (const x of q.questions) if (x.type === 'number') x.closest = false; return q; }; // משחקים לבד, אז אין "הכי קרוב"
 const dareQuiz = () => { const q = clone(picked()), n = q.questions.length; q.questions = q.questions.filter(x => !x.image && !['open', 'pin'].includes(x.type)); if (!q.questions.some(scores)) throw new Error('לאתגר בקישור צריך לפחות שאלה אחת עם תשובה נכונה, בלי תמונה'); if (q.questions.length < n) toast(`${n - q.questions.length === 1 ? 'שאלה אחת' : n - q.questions.length + ' שאלות'} עם תמונה או פתוחות לא נכנסו לאתגר`); const out = exact(validateQuiz(q)); out.timed = opts.pace !== 'open'; if (opts.time) for (const x of out.questions) x.seconds = opts.time; return out; };
-const shareLink = async (text, quiz, scores) => { const url = await pack(quiz, scores); if (navigator.share) try { return await navigator.share({ title: 'מי יודע?', text, url }); } catch (e) { if (e.name === 'AbortError') return; } await copy(text + '\n' + url, 'הקישור הועתק. שלחו אותו בוואטסאפ'); };
+const shareLink = async (text, quiz, scores) => { const url = await pack(quiz, scores); if (navigator.share) try { return await navigator.share({ title: 'Quizzo', text, url }); } catch (e) { if (e.name === 'AbortError') return; } await copy(text + '\n' + url, 'הקישור הועתק. שלחו אותו בוואטסאפ'); };
 const dareSend = () => { const q = dareQuiz(); return shareLink(`אתגר בשבילכם: "${q.title}". כמה תדעו?`, q, []); };
 const dareRank = () => { const l = [...dare.scores].sort((a, b) => b.s - a.s); return l.length ? `<div class="rank">${l.map(x => `<div class="${x.n === dare.mine?.n ? 'me' : ''}">${fruit(x.f)}<span>${esc(x.n)}</span><span>${x.s}</span></div>`).join('')}</div>` : ''; };
 function darePlay() {
@@ -659,15 +715,15 @@ function couchStart() {
   couchNew(quiz);
 }
 const COUCH = {
-  couchPick(d) { const c = couch, i = +d.i; if (c.open !== null || c.done.includes(i)) return; const q = c.quiz.questions[i]; Object.assign(c, { open: i, out: [], dim: [], shown: false, won: null, mix: shuffle(q.options.map((_, j) => j)) }); if (q.type === 'choice' && !opts.shuffle || q.type === 'tf') c.mix.sort((a, b) => a - b); if (q.type === 'order' && c.mix.length > 2 && c.mix.every((x, j) => x === j)) c.mix.push(c.mix.shift()); couchClock(); beep(TUNE.ready); couchSave(); draw(true); if (c.board && q.points === 2) { burst(60, .4); toast('הפתעה! השאלה הזאת שווה כפול'); } if (opts.aloud) say({ text: q.text, options: ['choice', 'tf', 'multi', 'order'].includes(q.type) ? c.mix.map(j => q.options[j]) : [] }); },
+  couchPick(d) { const c = couch, i = +d.i; if (c.open !== null || c.done.includes(i)) return; const q = c.quiz.questions[i]; Object.assign(c, { open: i, out: [], dim: [], shown: false, won: null, mix: shuffle(q.options.map((_, j) => j)) }); if (q.type === 'choice' && !opts.shuffle || q.type === 'tf') c.mix.sort((a, b) => a - b); if (q.type === 'order' && c.mix.length > 2 && c.mix.every((x, j) => x === j)) c.mix.push(c.mix.shift()); c.at = Date.now() + Engine.introMs(q.text); setTimeout(() => { if (couch === c && c.open === i && !c.shown && screen === 'couch') draw('soft'); }, c.at - Date.now() + 20); couchClock(); beep(TUNE.ready); couchSave(); draw(true); if (c.board && q.points === 2) { burst(60, .4); toast('הפתעה! השאלה הזאת שווה כפול'); } if (opts.aloud) say({ text: q.text, options: ['choice', 'tf', 'multi', 'order'].includes(q.type) ? c.mix.map(j => q.options[j]) : [] }); },
   couchTap(d) { const c = couch, q = c.quiz.questions[c.open], i = +d.i; if (c.shown || c.dim.includes(i)) return; if (c.held != null) return toast('השעון עצור. לחצו "ממשיכים"'); if (i === q.correct) return couchWin(); c.dim.push(i); c.out.push(couchWho(c)); beep([[220, 0, .2]]); if (c.out.length >= c.teams.length || c.dim.length >= q.options.length - 1) c.shown = true; else { couchClock(); toast(`לא נכון. עכשיו עונים: ${c.teams[couchWho(c)].name}, על חצי ניקוד`); } couchSave(); },
   couchShow() { couch.shown = true; couch.judge = true; couchSave(); }, couchYes() { couchWin(); }, couchNo() { couch.judge = false; couchSave(); }, couchMore() { const c = couch; c.span += 1e4; if (c.held != null) c.held += 1e4; else c.endsAt = Math.max(c.endsAt, Date.now()) + 1e4; couchSave(); },
   couchNext() { hush(); const c = couch; c.done.push(c.open); c.open = null; c.turn = (c.turn + 1) % c.teams.length; c.judge = false; couchSave(); draw(true); if (c.done.length === c.quiz.questions.length) { burst(180, .3); beep(TUNE.ended); } },
   async couchAgain() { const c = couch; if (c.board && !bank) await ask('list').catch(() => {}); if (couch !== c || !c.done.length) return; if (c.board && bank) c.quiz = boardQuiz(bank.questions, c.board.cats, c.board.rows, c.board.hard, new Set(c.quiz.questions.map(q => q.text))); Object.assign(c, { done: [], open: null, turn: 0, shown: false }); c.teams.forEach(t => { t.score = 0; }); couchSave(); draw(true); },
-  couchBack() { couch = kept2; kept2 = null; if (couch.open !== null && !couch.shown) couchClock(); go('couch'); awake(true); }, couchDrop() { kept2 = null; disk.set('couch', null).catch(() => {}); draw(); }, couchEnd() { const c = couch; if (c.done.length === c.quiz.questions.length || !c.done.length && c.open === null) { disk.set('couch', null).catch(() => {}); couch = null; } leaveAll(); go('setup'); }
+  couchBack() { couch = kept2; kept2 = null; couch.at = 0; if (couch.open !== null && !couch.shown) couchClock(); go('couch'); awake(true); }, couchDrop() { kept2 = null; disk.set('couch', null).catch(() => {}); draw(); }, couchEnd() { const c = couch; if (c.done.length === c.quiz.questions.length || !c.done.length && c.open === null) { disk.set('couch', null).catch(() => {}); couch = null; } leaveAll(); go('setup'); }
 };
 /* לכל קבוצה שעון מלא. כשנגמר הזמן בשאלת בחירה התור עובר, ובשאלה בקול מוצגת התשובה */
-const couchClock = () => { const c = couch, q = c.quiz.questions[c.open]; c.held = null; c.span = c.time === 'open' || c.time === undefined ? 0 : 1000 * (c.time || fixSecs(q.seconds)); c.endsAt = Date.now() + (c.out.length ? 1000 : Engine.leadMs(q.text, q.type === 'typed' ? [] : q.options)) + c.span; }; // זמן קריאה לפני שהשעון מתחיל לרדת
+const couchClock = () => { const c = couch, q = c.quiz.questions[c.open]; c.held = null; c.span = c.time === 'open' || c.time === undefined ? 0 : 1000 * (c.time || fixSecs(q.seconds)); c.endsAt = Date.now() + (!c.out.length && c.at > Date.now() ? c.at - Date.now() : 1000) + c.span; }; // השעון מתחיל כשהתשובות מופיעות
 const couchPause = () => { const c = couch; if (c.held == null) c.held = Math.max(0, c.endsAt - Date.now()); else { c.endsAt = Date.now() + c.held; c.held = null; } couchSave(); };
 const couchTime = () => { const c = couch; if (!taps(c.quiz.questions[c.open])) { toast('נגמר הזמן'); return COUCH.couchShow(); } c.out.push(couchWho(c)); if (c.out.length >= c.teams.length) { c.shown = true; toast('נגמר הזמן'); } else { couchClock(); toast(`נגמר הזמן. עכשיו עונים: ${c.teams[couchWho(c)].name}, על חצי ניקוד`); } couchSave(); };
 const couchWin = () => { const c = couch, q = c.quiz.questions[c.open], t = couchWho(c), n = worthAt(c, c.open) * (q.points || 1) / (c.out.length ? 2 : 1); c.teams[t].score += n; c.won = { t, n }; c.shown = true; c.judge = false; beep(TUNE.reveal); burst(60, .4); couchSave(); };
@@ -677,8 +733,9 @@ function couchView(c) {
   if (end) return `<div class="stage">${top}<div class="show rays fin"><h1 class="huge" style="text-align:center;font-size:clamp(56px,9vw,120px)">${rank[1]?.score === rank[0].score ? 'תיקו!' : `${esc(rank[0].name)} ניצחו!`}</h1><div class="rank teams">${rank.map(t => `<div class="t${t.i}"><b class="num">${1 + rank.filter(x => x.score > t.score).length}</b><span>${esc(t.name)}</span><span>${t.score}</span></div>`).join('')}</div><div class="row" style="justify-content:center"><button class="go" data-do="couchAgain">משחק נוסף</button><button data-do="couchEnd">סיום</button></div></div></div>`;
   if (!q && c.board) { const { cats, rows } = c.board; return `<div class="stage">${top}<div class="show"><h1 class="ask-team">${esc(c.teams[c.turn].name)}, בחרו נושא וניקוד</h1><div class="topics" style="--cols:${cats.length};--rows:${rows}">${cats.map((s, k) => `<div class="col"><b>${SUBJ[s] || ''}</b>${Array.from({ length: rows }, (_, r) => { const i = k * rows + r, off = c.done.includes(i); return `<button class="t${k % 4}" data-do="couchPick" data-i="${i}" ${off ? 'disabled' : ''} aria-label="${SUBJ[s]}, ${worthAt(c, i)} נקודות${off ? ', כבר שיחקנו' : ''}">${off ? '' : worthAt(c, i)}</button>`; }).join('')}</div>`).join('')}</div></div></div>`; }
   if (!q) return `<div class="stage">${top}<div class="show"><h1 style="font-size:clamp(44px,7vw,90px);text-align:center">${esc(c.teams[c.turn].name)}, בחרו מספר</h1><div class="grid ${c.quiz.questions.length > 60 ? 'dense' : ''}">${c.quiz.questions.map((x, i) => `<button class="t${i % 4}" data-do="couchPick" data-i="${i}" ${c.done.includes(i) ? 'disabled' : ''}>${i + 1}${x.points === 2 && !c.done.includes(i) ? '<small>כפול</small>' : ''}</button>`).join('')}</div></div></div>`;
+  if (!c.shown && c.at > Date.now()) return `<div class="stage">${top}<div class="show asking">${unseen(c.span ? ring(false) : noClock)}${head(q)}<div class="intro" role="status" aria-label="התשובות תכף מופיעות"><i class="run" style="animation-duration:${c.at - Date.now()}ms"></i></div></div></div>`;
   const opts4 = q.type === 'multi' || q.type === 'order' ? c.mix : taps(q) ? c.mix : [], says = q.type === 'order' ? q.options.join(', ') : q.type === 'typed' ? q.options[0] : q.type === 'number' ? num(q.correct) : q.type === 'multi' ? q.correct.map(i => q.options[i]).join(', ') : '';
-  return `<div class="stage">${top}<div class="show">${c.shown ? '' : c.span ? ring(c.held != null, `<button class="small" data-do="couchMore">עוד 10 שניות</button>`) : noClock}${head(q.type === 'pin' ? { ...q, image: '' } : q)}${q.type === 'pin' ? pinpic(q, { spot: c.shown && { ...q.correct, r: q.r } }) : ''}
+  return `<div class="stage">${top}<div class="show ${c.shown ? '' : 'asking'}">${c.shown ? '' : c.span ? ring(c.held != null, `<button class="small" data-do="couchMore">עוד 10 שניות</button>`) : noClock}${head(q.type === 'pin' ? { ...q, image: '' } : q)}${q.type === 'pin' ? pinpic(q, { spot: c.shown && { ...q.correct, r: q.r } }) : ''}
     ${opts4.length ? `<div class="tiles">${opts4.map((j, k) => taps(q) ? `<button class="tile t${k} ${c.shown ? j === q.correct ? 'on' : 'dim' : c.dim.includes(j) ? 'dim' : ''}" data-do="couchTap" data-i="${j}" ${c.shown || c.dim.includes(j) ? 'disabled style="opacity:1"' : ''}>${mark(k)}<span dir="auto">${esc(q.options[j])}</span></button>` : `<div class="tile t${k}">${mark(k)}<span dir="auto">${esc(q.options[j])}</span></div>`).join('')}</div>` : ''}
     ${c.shown && says ? `<div class="solved"><b dir="auto">${esc(says)}</b></div>` : ''}
     ${c.shown ? c.judge ? `<p class="ask">${esc(c.teams[who].name)} צדקו?</p><div class="row" style="justify-content:center"><button class="go" data-do="couchYes">צדקו</button><button data-do="couchNo">לא הפעם</button></div>` : `<p class="ask">${c.won && c.won.n ? `${esc(c.teams[c.won.t].name)} קיבלו ${c.won.n} נקודות` : 'הפעם בלי נקודות'}</p>${about(q)}<button class="go" style="align-self:center" data-do="couchNext">${c.done.length + 1 === c.quiz.questions.length ? 'לסיום' : 'חזרה ללוח'}</button>`
@@ -717,13 +774,17 @@ const shrink = async file => { let bmp; try { bmp = await createImageBitmap(file
 let armed = '', armT; const twice = (key, text, f) => { if (armed === key) { armed = ''; return f(); } armed = key; clearTimeout(armT); armT = setTimeout(() => { armed = ''; }, 4000); toast(text); };
 const nq = n => n === 1 ? 'שאלה אחת' : n + ' שאלות', na = n => n === 1 ? 'תשובה נכונה אחת' : n + ' תשובות נכונות';
 const DO = {
+  account() { go('account'); }, joining() { joining = !joining; draw(true); }, reload() { cloudState = ''; draw(); return loadCloud(); },
+  async moveIn() { if (moving) return; moving = true; draw(); let r; try { r = await moveIn(); } finally { moving = false; draw(); } const { n, bad } = r; toast(bad || `${n === 1 ? 'חידון אחד עבר' : n + ' חידונים עברו'} לחשבון`); },
+  async signOut() { await Promise.all([...waiting.keys()].map(flushTimes)); await sending; await cloud.signOut(); inAs = ''; signedOut(); go('setup'); toast('יצאתם מהחשבון'); },
+  deleteMe() { return twice('deleteMe', 'לחצו שוב כדי למחוק את החשבון ואת כל החידונים שבו. אי אפשר לבטל', async () => { await cloud.remove(); inAs = ''; signedOut(); go('setup'); toast('החשבון נמחק'); }); },
   times() { showTimes = !showTimes; draw(); }, jump(d) { const q = secsOf(d.w)[d.i]; q.seconds = jump(fixSecs(q.seconds), +d.by); d.w === 'set' ? keepTimes() : stash(); draw(); },
   sameTime(d) { const l = secsOf(d.w), n = fixSecs(l[d.i].seconds); l.forEach(q => { q.seconds = n; }); d.w === 'set' ? keepTimes() : stash(); draw(); toast(`כל השאלות: ${secsText(n)}`); },
   pause() { if (screen === 'couch') return couchPause(); act('pause'); }, plus() { act('more'); },
   home() { leaveAll(); go('home'); }, address() { go('address'); },
   async setup() { draft = null; if (!DEMO && !password) return go('login'); leaveAll(); if (!DEMO) live = (await call('host', { password })).rooms || []; go('setup'); },
   train() { go('train'); },
-  async drill() { const { grade, subjects, topic, show } = pickq, list = DEMO ? fromBank(window.DEMO_BANK, { grade, subjects, topic, show }, 10) : (await call('practice', { grade, subjects, topic, show, count: 10 })).questions; if (!list.length) throw new Error('אין שאלות לבחירה הזאת'); drill = { list: list.map(q => ({ ...q })), total: list.length, known: 0, first: 0, pick: null }; go('drill'); if (aloud) say(drill.list[0]); },
+  async drill() { const { grade, subjects, topic, show } = pickq, list = DEMO ? fromBank(bank.questions, { grade, subjects, topic, show }, 10) : (await call('practice', { grade, subjects, topic, show, count: 10 })).questions; if (!list.length) throw new Error('אין שאלות לבחירה הזאת'); drill = { list: list.map(q => ({ ...q })), total: list.length, known: 0, first: 0, pick: null }; go('drill'); if (aloud) say(drill.list[0]); },
   try(d) { hush(); const q = drill.list[0]; drill.pick = +d.i; if (drill.pick === q.correct) { drill.known++; if (!q.again) drill.first++; buzz([30, 40, 60]); } else buzz(15); document.getElementById('say').textContent = drill.pick === q.correct ? 'נכון!' : 'התשובה הנכונה: ' + q.options[q.correct]; draw(); app.querySelector('[data-do=more]').focus(); },
   more() { const q = drill.list.shift(); if (drill.pick !== q.correct) { q.again = true; drill.list.push(q); } drill.pick = null; go('drill'); if (!drill.list.length) burst(120, .4); else if (aloud) say(drill.list[0]); },
   teams(d) { opts.teams = +d.v; store.set('opts', opts); draw(); }, theme(d) { opts.theme = d.v; store.set('opts', opts); draw(); },
@@ -760,14 +821,14 @@ const DO = {
   create() { if (!DEMO && !password) return go('login'); draft = null; go('start'); },
   tpl(d) { const t = Templates[d.i]; draft = { title: t.title, questions: t.questions.map(q => ({ ...blank(), ...clone(q) })) }; cur = 0; stash(); go('edit'); },
   edit(d) { const q = all().find(x => x.id === d.id); if (!q) return draw(); draft = clone(q); draft.questions = draft.questions.map(padded); cur = 0; go('edit'); },
-  resume() { draft = store.get('draft'); cur = 0; draft ? go('edit') : go('setup'); }, forget() { store.set('draft', null); draw(); },
+  resume() { draft = myDraft(); cur = 0; draft ? go('edit') : go('setup'); }, forget() { store.set('draft', null); draw(); },
   cancel() { stash(); draft = null; go('setup'); },
   drop(d) { const q = all().find(x => x.id === d.id); if (!q) return draw(); return twice('drop' + q.id, `לחצו שוב כדי למחוק את "${q.title}"`, async () => { clearTimeout(waiting.get(q.id)?.t); waiting.delete(q.id); await sending; await dropQuiz(q.id); draw(); toast(`"${q.title}" נמחק`); }); },
   cur(d) { cur = +d.i; draw(); }, dup() { draft.questions.splice(cur + 1, 0, clone(draft.questions[cur])); cur++; stash(); draw(); }, unpic() { const q = draft.questions[cur]; delete q.image; if (q.type === 'pin') q.correct = null; draw(); },
   add() { if (draft.questions.length >= MAX_QUESTIONS) throw new Error(`עד ${MAX_QUESTIONS} שאלות בחידון`); const q = blank(); swap(q, draft.questions[cur].type); draft.questions.push(q); cur = draft.questions.length - 1; stash(); draw(); document.getElementById('tx' + cur).focus(); },
   del() { draft.questions.splice(cur, 1); cur = Math.min(cur, draft.questions.length - 1); stash(); draw(); },
   up() { move(-1); }, down() { move(1); },
-  async save() { let q; try { q = cleanDraft(); } catch (e) { const n = /שאלה (\d+)/.exec(e.message); if (n) { cur = n[1] - 1; draw(); } throw e; } if (draft.id) q.id = draft.id; const id = await saveQuiz(q); store.set('draft', null); draft = null; chosen = id; go('setup'); toast(DEMO ? 'החידון נשמר בדפדפן הזה' : 'החידון נשמר בשרת'); },
+  async save() { if (draft.of && draft.of !== nowIn()) { seatMoved(); go('account'); throw new Error('החידון הזה שייך לחשבון. היכנסו אליו כדי לשמור'); } let q; try { q = cleanDraft(); } catch (e) { const n = /שאלה (\d+)/.exec(e.message); if (n) { cur = n[1] - 1; draw(); } throw e; } if (draft.id) q.id = draft.id; const id = await saveQuiz(q); store.set('draft', null); draft = null; chosen = id; go('setup'); toast(cloud?.me ? 'החידון נשמר בחשבון' : DEMO ? 'החידון נשמר בדפדפן הזה' : 'החידון נשמר בשרת'); },
   copy() { copy(JSON.stringify(cleanDraft(), null, 1), 'החידון הועתק'); },
   look(d) { look[lookTab] = +d.i; store.set('look', look); buzz(10); draw(); }, lookTab(d) { lookTab = d.v; draw(); }, dice() { look = { f: rnd(FRUITS.length), c: rnd(8), a: rnd(extras.length) }; store.set('look', look); buzz([15, 30, 15]); draw(); }, trait(d) { nick.trait = +d.i; draw(); },
   side(d) { showSide(d.v); }, demoNext() { if (view.phase === 'lobby') hub.act('host', 'approveAll'); hub.act('host', 'next', { from: view.step }); },
@@ -787,7 +848,7 @@ const DO = {
   file() {
     const cell = x => { x = String(x ?? ''); if (/^[=+\-@\t]/.test(x) && isNaN(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; }, teams = view.settings.teams;
     const rows = [['משתתף', ...(teams ? ['קבוצה'] : []), 'מקום', 'ניקוד', 'נכונות', ...view.report.map((r, i) => `${i + 1}. ${r.text}${r.second ? ' (סיבוב שני)' : ''}`)], ...view.results.map(r => [r.name, ...(teams ? [TEAMS[r.team]] : []), r.place, r.score, r.right, ...r.marks.map(m => m === null ? '' : m ? 'נכון' : 'לא')]), ['אחוז נכונות', ...(teams ? [''] : []), '', '', '', ...view.report.map(r => !scores(r) || !r.of ? '' : Math.round(100 * r.right / r.of) + '%')]];
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `מי יודע - ${view.title.replace(/[\\/:*?"<>|]/g, '')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `Quizzo - ${view.title.replace(/[\\/:*?"<>|]/g, '')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },
   csv() { copy(['משתתף\tנכונות\tניקוד', ...view.results.map(r => [r.name, r.right, r.score].join('\t')), '', 'שאלה\tענו נכון\tמתוך', ...view.report.map(r => [r.text, r.right, r.of].join('\t'))].join('\n'), 'הדוח הועתק. הדביקו בגיליון'); }
 };
@@ -816,6 +877,15 @@ const fromTable = text => {
   return { title: 'חידון מיובא', questions: list.map(([text, right, a, b, c, explain]) => { const wrong = [a, b, c].filter(Boolean), options = wrong.length ? shuffle([right, ...wrong]) : [right]; const digits = !wrong.length && /^\d[\d,]*(\.\d+)?$/.test(right || ''); if (digits) return { type: 'number', text, correct: +right.replace(/,/g, ''), closest: false, explain }; return { type: wrong.length ? 'choice' : 'typed', text, options, correct: wrong.length ? options.indexOf(right) : undefined, explain }; }) };
 };
 const FORMS = {
+  async account() {
+    const f = app.querySelector('form'), b = f.querySelector('.go'), pass = document.getElementById('ps').value; mail = document.getElementById('em').value.trim(); if (b.disabled) return; b.disabled = true;
+    try {
+      if (!joining) await cloud.signIn(mail, pass); else if (!await cloud.signUp(mail, pass)) { joining = false; draw(true); return toast('שלחנו לכם אימייל. אשרו אותו, ואז היכנסו'); }
+      inAs = cloud.me.id; signedOut(); cloudState = 'busy'; if (draft?.of && draft.of !== inAs) draft = null; let n = 0, bad = ''; try { ({ n, bad } = await moveIn()); } catch (e) { bad = e.message; }
+      if (!cloud.me) throw new Error(bad);
+      mail = ''; joining = false; go(draft ? 'edit' : 'setup'); toast(bad || (n ? `נכנסתם. ${n === 1 ? 'חידון אחד עבר' : n + ' חידונים עברו'} מהדפדפן לחשבון` : 'נכנסתם לחשבון'));
+    } finally { b.disabled = false; }
+  },
   async address() {
     let a = document.getElementById('sv').value.trim().replace(/[\s/]+$/, '').replace(/#.*$/, ''); const old = server;
     if (!/^https?:\/\//i.test(a)) a = (/^(localhost|\d+\.\d+\.\d+\.\d+|[^.]+\.local)(:\d+)?$/i.test(a) ? 'http://' : 'https://') + a;

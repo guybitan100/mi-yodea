@@ -29,8 +29,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: בנייה והפעלה
         run: |
-          docker build -t mi-yodea .
-          docker run -d --name app -p 3000:3000 -e HOST_PASSWORD=test mi-yodea
+          docker build -t quizzo .
+          docker run -d --name app -p 3000:3000 -e HOST_PASSWORD=test quizzo
           for i in $(seq 20); do curl -fs localhost:3000/healthz && exit 0; sleep 1; done
           docker logs app; exit 1
       - if: github.event_name == 'push'
@@ -43,8 +43,8 @@ jobs:
         name: פרסום ה-image
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker tag mi-yodea "$IMAGE:latest"
-          docker tag mi-yodea "$IMAGE:${GITHUB_SHA::7}"
+          docker tag quizzo "$IMAGE:latest"
+          docker tag quizzo "$IMAGE:${GITHUB_SHA::7}"
           docker push --all-tags "$IMAGE"
   home:
     needs: test
@@ -62,11 +62,11 @@ jobs:
           ./home/start.sh
           test "$PASS" = "$(sed -n 's/^HOST_PASSWORD=//p' home/.env)"
           curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | grep -q 'נשמר?'
-          ./home/start.sh backup && tar tzf home/mi-yodea-*.tgz | grep quizzes.json
+          ./home/start.sh backup && tar tzf home/quizzo-*.tgz | grep quizzes.json
           # שחזור, כמו במדריך
           ID=$(curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | python3 -c 'import json,sys;print(json.load(sys.stdin)["mine"][0]["id"])')
           curl -fsS "$URL/api/quizzes" -d "{\"password\":\"$PASS\",\"op\":\"drop\",\"id\":\"$ID\"}"
-          (cd home && docker compose exec -T game tar xzf - -C /app < mi-yodea-*.tgz && docker compose restart game)
+          (cd home && docker compose exec -T game tar xzf - -C /app < quizzo-*.tgz && docker compose restart game)
           for i in $(seq 20); do curl -fsS "$URL/healthz" && break; sleep 1; done
           curl -fsS "$URL/api/host" -d "{\"password\":\"$PASS\"}" | grep -q 'נשמר?'
           ./home/start.sh stop

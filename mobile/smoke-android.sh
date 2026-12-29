@@ -2,7 +2,7 @@
 # מתקין, מפעיל, ומוודא שהאפליקציה רצה ולא קרסה
 set -euo pipefail
 ID=io.github.guybitan100.miyodea
-adb install -r mi-yodea.apk
+adb install -r quizzo.apk
 adb logcat -c
 adb shell am start -W -n "$ID/.MainActivity"
 sleep 20

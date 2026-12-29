@@ -18,7 +18,7 @@ put() { touch .env; chmod 600 .env; grep -v "^$1=" .env > .env.new || true; echo
 case "${1:-}" in
   stop) docker compose --profile internet down; exit ;;
   backup)
-    F="mi-yodea-$(date +%Y%m%d-%H%M%S).tgz"
+    F="quizzo-$(date +%Y%m%d-%H%M%S).tgz"
     docker compose exec -T game tar czf - -C /app data > "$F" || { rm -f "$F"; die "הגיבוי נכשל. המשחק צריך לפעול בזמן הגיבוי"; }
     echo "הגיבוי נשמר: $PWD/$F"; exit ;;
   ""|internet|local) ;;
@@ -55,7 +55,7 @@ for _ in $(seq 30); do docker compose exec -T game wget -qO- http://127.0.0.1:30
 
 URL=$(get PUBLIC_URL)
 echo
-echo "מי יודע? פועל"
+echo "Quizzo פועל"
 echo "  מנהל:      $URL/#host"
 echo "  משתתפים:   $URL"
 echo "  סיסמה:     $(get HOST_PASSWORD)"

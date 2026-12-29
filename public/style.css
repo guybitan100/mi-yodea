@@ -172,9 +172,6 @@ button.go{box-shadow:0 5px 0 #0003}button.go:not(:disabled):active{box-shadow:0 
 .time{display:flex;align-items:center;gap:14px;width:100%}.time .clock{flex:1}.time b{min-width:1.6em;text-align:center;font:700 44px/1 Karantina,Rubik,sans-serif}
 .clock i{transition:width .1s linear}.time.hot .clock i{background:var(--red)}.time.hot b{color:var(--red)}
 .show .time .clock{height:22px;border-radius:12px}.show .time b{font-size:74px}
-.three{display:grid;place-items:center;width:clamp(110px,18vh,170px);aspect-ratio:1;border-radius:50%;background:var(--ink);color:var(--sun);margin:auto}
-.three b{font:700 clamp(76px,13vh,124px)/1 Karantina,Rubik,sans-serif}
-.show.get{gap:5vh}
 .in-row{display:flex;align-items:center;gap:20px;min-height:58px}.in-row .ask{font-size:24px;flex:none}
 .answered{display:flex;flex-wrap:wrap;gap:4px}.answered .fruit{width:46px;height:46px}
 .show .tile{position:relative;overflow:hidden}.tile .fill{position:absolute;bottom:0;inset-inline-start:0;height:9px;width:var(--w);background:#fff}.tile.dim .fill{background:var(--ink)}
@@ -393,3 +390,10 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .picbox.add{padding:14px;border-width:2px;font-weight:600}
 @media(max-width:760px){.maker .bar .go{order:0;flex:1 1 auto}.maker .bar{gap:8px}.maker .bar .small{padding-inline:12px}.duo{grid-template-columns:minmax(0,1fr)}.duo .build{padding:14px 18px;font-size:22px!important}.duo .fruit{width:60px;height:60px}}
 @media(max-width:480px){.dock:not(:has(.small)){flex-wrap:nowrap}.dock:not(:has(.small)) .grow{flex:1 1 0}.dock:not(:has(.small)) button{flex:none}}
+/* גרסה 3.7: השאלה מופיעה ראשונה ונשארת במקום, והתשובות נכנסות מתחתיה */
+.show.asking{justify-content:flex-start;padding-top:clamp(14px,4vh,56px)}
+.intro{height:8px;border-radius:4px;background:#2a142030;overflow:hidden;width:min(420px,70%);margin:clamp(8px,2vh,20px) auto 0}.intro i{display:block;height:100%;width:0;background:var(--ink);border-radius:4px;transition:width .1s linear}
+.intro .run{animation:grow linear forwards;width:100%}
+.enter.still .solved.wait,.enter.still form.opt,.enter.still .slots,.enter.still .pinpic,.enter.still .in-row,.enter.still .helps{animation:up .35s cubic-bezier(.2,.8,.3,1.2) backwards}
+.acct{gap:10px;margin-bottom:6px}.acct .grow{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.intro .run{width:0}}

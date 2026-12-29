@@ -1,5 +1,5 @@
 'use strict';
-/* שרת "מי יודע?". בלי תלויות: Node 20 ומעלה, ותו לא. עדכונים חיים עוברים ב-Server-Sent Events. */
+/* שרת "Quizzo". בלי תלויות: Node 20 ומעלה, ותו לא. עדכונים חיים עוברים ב-Server-Sent Events. */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const { Room, GameError } = require('./public/engine.js');
 const { Bank } = require('./bank.js'), { Library } = require('./library.js');
@@ -179,7 +179,7 @@ if (require.main === module) {
   const dir = process.env.DATA_DIR || path.join(__dirname, 'data'), library = new Library(dir);
   const bank = new Bank({ dir }); // כתיבת שאלות עם AI (ai.js) כבויה כרגע. שאלות חדשות מגיעות עם כל גרסה
   createServer({ bank, library, password, practice: process.env.PRACTICE !== '0', publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => {
-    console.log(`\nמי יודע? פועל\n  מארח:     http://localhost:${port}/#host\n  משתתפים:  ${process.env.PUBLIC_URL || `http://${lanAddress()}:${port}`}\n  סיסמת מארח: ${own ? '(מ-HOST_PASSWORD)' : password}\n  מאגר: ${bank.live.length} שאלות\n`);
+    console.log(`\nQuizzo פועל\n  מארח:     http://localhost:${port}/#host\n  משתתפים:  ${process.env.PUBLIC_URL || `http://${lanAddress()}:${port}`}\n  סיסמת מארח: ${own ? '(מ-HOST_PASSWORD)' : password}\n  מאגר: ${bank.live.length} שאלות\n`);
   });
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(0));
 }

@@ -15,7 +15,7 @@ test('המנהל שומר, מעדכן ומוחק, והכול נשאר אחרי �
   await post('quizzes', { password: 'x', op: 'drop', id: a.id }); assert.equal(new Library(dir).list.length, 0); s.closeAllConnections(); s.close();
 });
 test('ניקוד כפול, ותמונות פסולות נדחות', () => {
-  const room = new Room({ quiz, pin: '1', approve: false, schedule: () => () => {} }), p = room.join({ fruit: 0, trait: 0 }); room.host('next'); room.answer(p.id, 1); assert.equal(p.score, 2000);
+  const room = new Room({ quiz, pin: '1', approve: false, schedule: () => () => {} }), p = room.join({ fruit: 0, trait: 0 }); room.host('next'); room.host('next'); room.answer(p.id, 1); assert.equal(p.score, 2000);
   for (const image of ['https://x.com/a.png', 'data:image/svg+xml;base64,AAAA', 'data:image/png;base64,AA"onerror=', 'data:image/png;base64,' + 'A'.repeat(200000)]) assert.throws(() => validateQuiz({ title: 'x', questions: [{ ...quiz.questions[0], image }] }), /תמונה/);
 });
 test('קובץ חידונים פגום עוצר עם הודעה ברורה ולא נדרס', () => { for (const bad of ['{}', 'null', '[{"id"']) { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mi-')); fs.writeFileSync(path.join(dir, 'quizzes.json'), bad); assert.throws(() => new Library(dir), /quizzes\.json פגום/); assert.equal(fs.readFileSync(path.join(dir, 'quizzes.json'), 'utf8'), bad); } });

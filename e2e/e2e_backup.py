@@ -37,7 +37,7 @@ async def main():
       await H.click('[data-do=paste]');await H.fill('#js',json.dumps(quiz));await H.click('form .go');await H.wait_for_selector(f'.quiz:has-text("{quiz["title"]}")')
     async def download(H):
       async with H.expect_download() as d:await H.click('[data-do=backup]')
-      d=await d.value;name=d.suggested_filename;assert name.startswith('מי יודע - גיבוי ') and name.endswith('.json') and len(name.split()[-1])==15,name
+      d=await d.value;name=d.suggested_filename;assert name.startswith('Quizzo - גיבוי ') and name.endswith('.json') and len(name.split()[-1])==15,name
       f='/tmp/bk_backup.json';await d.save_as(f)
       with open(f,encoding='utf8') as h:j=json.load(h)
       assert j['app']=='mi-yodea' and j['v']==1;return f,j

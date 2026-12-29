@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..'), out = path.join(__dirname, 'www');
 fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true }); fs.renameSync(path.join(out, 'index.html'), path.join(out, 'server.html'));
-const SITE = 'https://guybitan100.github.io/mi-yodea/'; // הכתובת שמופיעה ב-QR כשהאפליקציה מארחת
+const SITE = 'https://guybitan100.github.io/quizzo/'; // הכתובת שמופיעה ב-QR כשהאפליקציה מארחת
 execFileSync('node', [path.join(root, 'build-demo.js'), path.join(out, 'index.html'), SITE]);
 /* הגופנים נארזים בתוך האפליקציה */
 fs.mkdirSync(path.join(out, 'fonts')); let css = '';

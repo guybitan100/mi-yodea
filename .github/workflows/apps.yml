@@ -35,7 +35,7 @@ jobs:
           cd android
           for i in 1 2 3; do ./gradlew assembleDebug --no-daemon $([ $i = 1 ] || echo --refresh-dependencies) && exit 0; sleep 20; done
           exit 1
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ../mi-yodea.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ../quizzo.apk
       - name: הרשאות לאמולטור
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: התקנה והפעלה באמולטור
@@ -50,7 +50,7 @@ jobs:
         with:
           name: android
           path: |
-            mi-yodea.apk
+            quizzo.apk
             android.png
           if-no-files-found: error
   ios:
@@ -87,7 +87,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view android-test >/dev/null 2>&1 || gh release create android-test --prerelease --title "גרסת ניסיון לאנדרואיד" --notes "קובץ התקנה לניסיון, לא מחנות האפליקציות. אם עדכון לא מותקן, מסירים קודם את הגרסה הקודמת."
-          gh release upload android-test apk/mi-yodea.apk --clobber
+          gh release upload android-test apk/quizzo.apk --clobber
       - uses: actions/download-artifact@v8
         with:
           name: ios

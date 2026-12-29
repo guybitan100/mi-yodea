@@ -1,9 +1,9 @@
 # המשחק על שרת ביתי. מפעילים דרך start.sh, שיוצר את קובץ ההגדרות .env
-name: mi-yodea
+name: mi-yodea # השם הישן נשאר בכוונה: הוא שם האחסון ב-Docker, ושינוי שלו היה מסתיר חידונים שכבר נשמרו
 services:
   game:
     build: ..
-    image: mi-yodea:home
+    image: quizzo:home
     restart: unless-stopped
     ports: ["${PORT:-3000}:3000"]
     environment:

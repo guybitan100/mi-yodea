@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const { Room, validateQuiz, TRAITS, leadMs } = require('../public/engine.js');
+const { Room, validateQuiz, TRAITS, leadMs, introMs } = require('../public/engine.js');
 const Q = { title: 'בדיקה', questions: [
   { type: 'choice', text: 'א', options: ['1', '2', '3', '4'], correct: 2, seconds: 20, explain: 'סוד-ההסבר' },
   { type: 'order', text: 'ב', options: ['ראשון', 'שני', 'שלישי'], seconds: 20 },
@@ -9,7 +9,7 @@ function setup(opts = {}, n = 2) {
   const room = new Room({ quiz: Q, pin: '1', approve: false, now: () => t, schedule: (fn, ms) => { const me = timer = { fn, at: t + ms }; return () => { if (timer === me) timer = null; }; }, ...opts });
   const tick = ms => { const end = t + ms; while (timer && timer.at <= end) { const x = timer; timer = null; t = x.at; x.fn(); } t = end; };
   const p = Array.from({ length: n }, (_, i) => room.join({ fruit: 0, trait: i }).id);
-  const open = () => { room.host('next'); assert.equal(room.phase, 'active'); tick(room.lead); }; // אחרי זמן הקריאה השעון מתחיל
+  const open = () => { room.host('next'); assert.equal(room.phase, 'ready'); tick(room.span); assert.equal(room.phase, 'active'); }; // אחרי זמן הקריאה התשובות מופיעות והשעון מתחיל
   return { room, tick, p, open };
 }
 test('התשובה הנכונה וההסבר לא נשלחים לפני החשיפה', () => {
@@ -37,7 +37,7 @@ test('כשכולם ענו השעון נעצר והתשובה נחשפת מיד',
   room.answer(p[0], 1); room.answer(p[0], 2); room.answer(p[1], 1); assert.equal(room.phase, 'active'); // עד שהאחרון עונה אפשר לשנות
   room.answer(p[2], 2); assert.equal(room.phase, 'reveal'); assert.equal(room.players.get(p[0]).score, 1000);
   tick(5000); assert.equal(room.phase, 'reveal'); assert.equal(room.report.length, 1); // הטיימר הישן לא חושף שוב
-  const w = setup({ mode: 'bluff', quiz: many(1) }); w.room.host('next'); assert.equal(w.room.phase, 'write'); w.room.write(w.p[0], 'אחת'); assert.equal(w.room.phase, 'write'); w.room.write(w.p[1], 'שתיים'); assert.equal(w.room.phase, 'active');
+  const w = setup({ mode: 'bluff', quiz: many(1) }); toWrite(w); w.room.write(w.p[0], 'אחת'); assert.equal(w.room.phase, 'write'); w.room.write(w.p[1], 'שתיים'); assert.equal(w.room.phase, 'active');
   const k = setup(); k.open(); k.room.answer(k.p[0], 2); k.room.host('kick', { id: k.p[1] }); assert.equal(k.room.phase, 'reveal');
 });
 test('3 שניות נשארות כשמי שלא ענה התנתק, בבחירה כמה בטוחים ובסימון על תמונה', () => {
@@ -76,17 +76,20 @@ test('אישור, הסרה, נעילה וכינוי כפול', () => {
   room.host('approve', { id: a.id }); room.host('kick', { id: a.id }); assert.deepEqual(room.view('player', a.id), { role: 'player', phase: 'out' });
   room.host('lock', { on: true }); assert.throws(() => room.join({ fruit: 2, trait: 2 }), /נעול/);
 });
-test('לחיצה כפולה לא מדלגת על שאלה ולא סוגרת שאלה שרק נפתחה', () => { const { room, tick } = setup(), press = () => room.host('next', { from: room.view('host').step }), s = room.view('host').step; room.host('next', { from: s }); room.host('next', { from: s }); press(); tick(300); press(); assert.equal(room.phase, 'active'); tick(500); press(); assert.equal(room.phase, 'reveal'); });
-test('השעון מתחיל לרדת אחרי זמן קריאה לפי אורך השאלה, ותשובה לפני כן מקבלת ניקוד מלא', () => {
-  const play = wait => { const { room, tick, p } = setup({ quiz: many(1), pace: 'fast' }); room.host('next'); tick(wait); room.answer(p[0], 2); return [room.players.get(p[0]).took, (room.host('next'), room.players.get(p[0]).score)]; };
-  assert.deepEqual(play(0), [0, 1000]); assert.deepEqual(play(2000), [0, 1000]); assert.deepEqual(play(12000), [10000, 750]);
+test('לחיצה כפולה לא מדלגת על שאלה ולא סוגרת שאלה שרק נפתחה', () => { const { room, tick } = setup(), press = () => room.host('next', { from: room.view('host').step }), s = room.view('host').step; room.host('next', { from: s }); room.host('next', { from: s }); press(); tick(300); press(); assert.equal(room.phase, 'ready'); tick(500); press(); assert.equal(room.phase, 'active'); press(); tick(300); press(); assert.equal(room.phase, 'active'); tick(500); press(); assert.equal(room.phase, 'reveal'); });
+test('השאלה מופיעה לבד לפי האורך שלה, ואז התשובות והשעון מתחילים יחד', () => {
+  const play = wait => { const { room, tick, p } = setup({ quiz: many(1), pace: 'fast' }); room.host('next'); assert.throws(() => room.answer(p[0], 2)); tick(room.span + wait); room.answer(p[0], 2); return [room.players.get(p[0]).took, (room.host('next'), room.players.get(p[0]).score)]; };
+  assert.deepEqual(play(0), [0, 1000]); assert.deepEqual(play(10000), [10000, 750]);
   const { room, tick } = setup(); room.host('next'); tick(22600); assert.equal(room.phase, 'active'); tick(200); assert.equal(room.phase, 'reveal'); // 2 + 20 שניות, ועוד 0.7 לתשובות שבדרך
   assert.equal(leadMs('א'), 2000); assert.equal(leadMs('א'.repeat(50), ['ב'.repeat(25)]), 4000); assert.equal(leadMs('א'.repeat(900)), 6000);
-  const w = just({ type: 'typed', text: 'א', options: Array(3).fill().map((_, i) => 'ב'.repeat(30) + i) }); w.room.host('next'); assert.equal(w.room.lead, 2000); // אורך ההשהיה לא מגלה תשובה מוקלדת
+  assert.equal(introMs('א'), 2000); assert.equal(introMs('א'.repeat(900)), 4000);
+  const w = just({ type: 'typed', text: 'א', options: Array(3).fill().map((_, i) => 'ב'.repeat(30) + i) }); w.room.host('next'); assert.equal(w.room.span, 2000); // אורך ההשהיה לא מגלה תשובה מוקלדת
 });
-test('השאלה והתשובות נפתחות מיד, עם כל הזמן, בלי מסך פתיחה', () => {
-  const { room, p } = setup(); room.host('next'); for (const v of [room.view('player', p[0]), room.view('host')]) { assert.equal(v.phase, 'active'); assert.equal(v.q.options.length, 4); assert.equal(v.endsAt - v.now, 22000); }
-  room.host('next'); room.host('next'); assert.equal(room.phase, 'active'); assert.equal(room.index, 1);
+test('עד שהתשובות מופיעות הן לא נשלחות לאף מסך, ואז יש את כל הזמן', () => {
+  const { room, tick, p } = setup(), views = () => [room.view('player', p[0]), room.view('host')]; room.host('next');
+  for (const v of views()) { assert.equal(v.phase, 'ready'); assert.equal(v.q.text, 'א'); assert.equal(v.q.options, undefined); assert.equal(v.endsAt - v.now, 2000); assert.equal(v.span, 2000); assert.ok(!JSON.stringify(v).includes('סוד-ההסבר')); }
+  tick(2000); for (const v of views()) { assert.equal(v.phase, 'active'); assert.equal(v.q.options.length, 4); assert.equal(v.endsAt - v.now, 20000); }
+  room.host('next'); room.host('next'); assert.equal(room.phase, 'ready'); assert.equal(room.index, 1); room.host('next'); assert.equal(room.phase, 'active'); // המארח יכול לדלג על ההמתנה
 });
 test('קלט פסול נדחה', () => {
   const { room, p, open } = setup(); open();
@@ -210,7 +213,7 @@ test('דמות: סוג, צבע ותוספת נשמרים, וערך לא תקין
   assert.throws(() => room.join({ fruit: 8, trait: 0 }), /תפוס/); // אותו כינוי, גם אם הצבע אחר
 });
 const PIC = 'data:image/png;base64,iVBORw0KGgo=', just = (q, o, n) => setup({ quiz: { title: 'x', questions: [q] }, ...o }, n);
-const toWrite = a => { a.room.host('next'); a.tick(a.room.lead); assert.equal(a.room.phase, 'write'); };
+const toWrite = a => { a.room.host('next'); a.tick(a.room.span); assert.equal(a.room.phase, 'write'); };
 test('ממציאים תשובה: מזהים את האמת ומבלבלים אחרים', () => {
   const a = just({ type: 'typed', text: 'בירת פרו?', options: ['לימה'] }, { mode: 'bluff', teams: 2 }, 3), [x, y, z] = a.p, r = a.room; assert.equal(r.settings.teams, 0); toWrite(a);
   assert.throws(() => r.write(x, 'לימה'), /האמיתית/); assert.throws(() => r.write(x, '  '), /40/); assert.throws(() => r.answer(x, 0), /נגמר/);
@@ -262,31 +265,31 @@ const T = (name, n) => ({ title: name, questions: Array.from({ length: n }, (_, 
 test('מעבר נושא באמצע שאלה: הניקוד והדוח נשמרים, והשאלה הפתוחה מתבטלת', () => {
   const { room, tick, p, open } = setup({ quiz: T('א', 5) }); open(); p.forEach(id => room.answer(id, 0)); tick(21000); assert.equal(room.phase, 'reveal');
   open(); room.answer(p[0], 0); room.host('swap', { quiz: T('ב', 3) });
-  assert.equal(room.phase, 'active'); assert.equal(room.q.text, 'ב0'); assert.equal(room.players.get(p[0]).score, 1000); assert.equal(room.players.get(p[0]).answer, null);
+  assert.equal(room.phase, 'ready'); assert.equal(room.q.text, 'ב0'); assert.equal(room.players.get(p[0]).score, 1000); assert.equal(room.players.get(p[0]).answer, null);
   const v = room.view('player', p[0]); assert.deepEqual([v.title, v.number, v.total], ['ב', 2, 4]);
-  for (let i = 0; i < 3; i++) { p.forEach(id => room.answer(id, 0)); tick(21000); room.host('next'); }
+  for (let i = 0; i < 3; i++) { tick(room.span); p.forEach(id => room.answer(id, 0)); tick(21000); room.host('next'); }
   assert.equal(room.phase, 'ended'); const h = room.view('host'); assert.deepEqual(h.report.map(r => r.text), ['א0', 'ב0', 'ב1', 'ב2']); assert.ok(h.results.every(r => r.score === 4000 && r.marks.length === 4));
   room.host('again'); assert.equal(room.queue.length, 3); open(); assert.equal(room.q.text, 'ב0'); // משחק נוסף: רק הנושא האחרון
 });
 test('מעבר נושא בלובי, בסיום ובכל שלב, כולל שעון עצור', () => {
   const a = setup({ quiz: T('א', 2) }); a.room.host('swap', { quiz: T('ב', 1) }); assert.equal(a.room.phase, 'lobby'); a.open(); assert.equal(a.room.q.text, 'ב0');
-  a.room.host('pause'); a.room.host('swap', { quiz: T('ג', 1) }); assert.equal(a.room.paused, null); assert.equal(a.room.phase, 'active'); assert.equal(a.room.q.text, 'ג0');
+  a.room.host('pause'); a.room.host('swap', { quiz: T('ג', 1) }); assert.equal(a.room.paused, null); assert.equal(a.room.phase, 'ready'); assert.equal(a.room.q.text, 'ג0');
   a.room.host('end'); a.room.host('swap', { quiz: T('ד', 2) }); assert.equal(a.room.phase, 'lobby'); assert.equal(a.room.report.length, 0); assert.equal(a.room.quiz.questions.length, 2);
   assert.throws(() => a.room.host('swap', { quiz: { title: 'x', questions: [] } })); assert.equal(a.room.quiz.title, 'ד');
   /* כל מצב משחק × כל שלב: נוחתים על השאלה הראשונה של הנושא החדש, אף ניקוד לא יורד, ותיבה שלא נבחרה נפתחת */
   for (const mode of ['classic', 'survive', 'together', 'treasure', 'sure', 'bluff']) for (const shuffle of [false, true]) for (const at of ['write', 'active', 'reveal', 'board', 'second']) {
     const { room, tick, p } = setup({ quiz: T('א', 1), mode, shuffle, board: true }), right = () => room.shown.indexOf(0), name = [mode, shuffle, at].join();
-    room.host('next'); for (let i = 0; i < 6 && room.phase !== at; i++) { if (room.phase === 'active' && !room.picks) room.answer(p[0], right()); room.host('next'); }
+    room.host('next'); for (let i = 0; i < 9 && room.phase !== at; i++) { if (room.phase === 'active' && !room.picks) room.answer(p[0], right()); room.host('next'); }
     if (room.phase !== at) continue; // אין שלב כזה במצב הזה
     const was = p.map(id => room.players.get(id).score); room.host('swap', { quiz: T('ב', 3) });
-    assert.ok(['write', 'active'].includes(room.phase), name); assert.match(room.q.text, /^ב/, name); assert.ok(p.every((id, i) => room.players.get(id).score >= was[i] && room.players.get(id).chest === null), name); if (mode === 'treasure' && at === 'reveal') assert.ok(room.players.get(p[0]).score > was[0], name);
+    assert.equal(room.phase, 'ready', name); assert.match(room.q.text, /^ב/, name); assert.ok(p.every((id, i) => room.players.get(id).score >= was[i] && room.players.get(id).chest === null), name); if (mode === 'treasure' && at === 'reveal') assert.ok(room.players.get(p[0]).score > was[0], name);
     for (let i = 0; i < 60 && room.phase !== 'ended'; i++) { tick(1000); room.host('next'); } assert.equal(room.phase, 'ended', name); assert.equal(room.report.filter(r => !r.second && r.text[0] === 'ב').length, 3, name);
   }
 });
 test('מעבר נושא אחרי סיבוב שני: שאלה שכבר חזרה לא חוזרת, והיעד סופר רק מה שנשאל', () => {
   const { room, tick, p, open } = setup({ quiz: T('א', 1), mode: 'together' }); open(); p.forEach(id => room.answer(id, 1)); tick(21000);
   room.host('next'); assert.equal(room.phase, 'second'); open(); p.forEach(id => room.answer(id, 1)); tick(21000);
-  room.host('swap', { quiz: T('ב', 1) }); assert.equal(room.quest().all, 2); assert.equal(room.isSecond, false); p.forEach(id => room.answer(id, 1)); tick(21000);
+  room.host('swap', { quiz: T('ב', 1) }); assert.equal(room.quest().all, 2); assert.equal(room.isSecond, false); tick(room.span); p.forEach(id => room.answer(id, 1)); tick(21000);
   room.host('next'); assert.equal(room.phase, 'second'); assert.deepEqual(room.view('host').again, ['ב0']);
 });
 test('חדר אחרי מעברי נושא נשמר ונטען, גם מעל המגבלה לחידון אחד', () => {
@@ -300,21 +303,21 @@ test('דוב מתוק ודוב חמוד משחקים יחד, ושני דובים
 });
 test('המארח לא ממשיך: אחרי דקה עוברים לבד, ואפשר לכבות, לעצור ולחדש', () => {
   const { room, tick, open } = setup({ quiz: T('א', 3), second: false }); open(); tick(21000); assert.equal(room.phase, 'reveal'); const left = room.view('host').autoAt - room.now(); assert.ok(left > 0 && left <= 60000);
-  tick(left - 1); assert.equal(room.phase, 'reveal'); tick(1); assert.equal(room.phase, 'active'); assert.equal(room.index, 1); assert.equal(room.autoAt, 0);
+  tick(left - 1); assert.equal(room.phase, 'reveal'); tick(1); assert.equal(room.phase, 'ready'); assert.equal(room.index, 1); assert.equal(room.autoAt, 0);
   tick(23000); room.host('hold', { on: true }); tick(300000); assert.equal(room.phase, 'reveal'); room.host('hold', { on: false }); tick(60000); assert.equal(room.index, 2);
   tick(23000); for (const p of room.players.values()) p.connected = false; tick(200000); assert.equal(room.phase, 'reveal'); for (const p of room.players.values()) p.connected = true; tick(60000); assert.equal(room.phase, 'ended');
   const off = setup({ quiz: T('א', 2), auto: false }); off.open(); off.tick(600000); assert.equal(off.room.phase, 'reveal');
 });
 test('המשך אוטומטי עובר גם בטבלה ובסיבוב השני, ולא מדלג פעמיים אחרי לחיצה', () => {
-  const { room, tick, p, open } = setup({ quiz: T('א', 1), board: true }); open(); p.forEach(id => room.answer(id, 1)); tick(21000); tick(30000); assert.equal(room.phase, 'reveal'); room.host('next'); assert.equal(room.phase, 'board'); tick(20000); assert.equal(room.phase, 'board'); tick(40000); assert.equal(room.phase, 'second'); tick(60000); assert.equal(room.phase, 'active');
+  const { room, tick, p, open } = setup({ quiz: T('א', 1), board: true }); open(); p.forEach(id => room.answer(id, 1)); tick(21000); tick(30000); assert.equal(room.phase, 'reveal'); room.host('next'); assert.equal(room.phase, 'board'); tick(20000); assert.equal(room.phase, 'board'); tick(40000); assert.equal(room.phase, 'second'); tick(60000); assert.equal(room.phase, 'ready'); tick(2000); assert.equal(room.phase, 'active');
   const r = Room.load(JSON.parse(JSON.stringify((() => { tick(24500); return room.dump(); })())), { schedule: () => () => {} }); assert.equal(r.phase, 'reveal'); assert.ok(r.autoAt > 0);
 });
 test('בחירת נושא פתוחה: שום שלב לא מתקדם, ביטול ממשיך מאותה נקודה, ובקשה כפולה לא הופכת', () => {
   const { room, tick, open } = setup({ quiz: T('א', 4) }), hold = on => { room.host('hold', { on }); room.host('hold', { on }); };
-  room.host('next'); tick(1500); hold(true); assert.equal(room.view('host').holding, true); tick(600000); assert.equal(room.phase, 'active'); hold(false); assert.equal(room.endsAt - room.now(), 20500);
-  tick(5000); hold(true); tick(600000); assert.equal(room.phase, 'active'); hold(false); assert.equal(room.paused, null); assert.equal(room.endsAt - room.now(), 15500); tick(17000); assert.equal(room.phase, 'reveal');
-  hold(true); tick(600000); assert.equal(room.phase, 'reveal'); hold(false); tick(60000); assert.equal(room.phase, 'active');
+  room.host('next'); tick(1500); hold(true); assert.equal(room.view('host').holding, true); tick(600000); assert.equal(room.phase, 'ready'); hold(false); assert.equal(room.endsAt - room.now(), 500); tick(500); assert.equal(room.phase, 'active');
+  tick(5000); hold(true); tick(600000); assert.equal(room.phase, 'active'); hold(false); assert.equal(room.paused, null); assert.equal(room.endsAt - room.now(), 15000); tick(17000); assert.equal(room.phase, 'reveal');
+  hold(true); tick(600000); assert.equal(room.phase, 'reveal'); hold(false); tick(62000); assert.equal(room.phase, 'active');
   room.host('pause'); hold(true); hold(false); assert.notEqual(room.paused, null); room.host('pause'); // עצירה של המארח עצמו נשארת
-  hold(true); room.host('swap', { quiz: T('ב', 1) }); assert.equal(room.holding, false); assert.equal(room.phase, 'active');
-  const o = setup({ quiz: T('א', 2), pace: 'open' }); o.open(); o.room.host('hold', { on: true }); o.room.host('next'); o.tick(600000); assert.equal(o.room.phase, 'reveal'); o.room.host('hold', { on: false }); o.tick(60000); assert.equal(o.room.phase, 'active');
+  hold(true); room.host('swap', { quiz: T('ב', 1) }); assert.equal(room.holding, false); assert.equal(room.phase, 'ready');
+  const o = setup({ quiz: T('א', 2), pace: 'open' }); o.open(); o.room.host('hold', { on: true }); o.room.host('next'); o.tick(600000); assert.equal(o.room.phase, 'reveal'); o.room.host('hold', { on: false }); o.tick(62000); assert.equal(o.room.phase, 'active');
 });

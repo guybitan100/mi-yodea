@@ -51,7 +51,7 @@ async def main():
       c=await ctx();x=await page(c);old=await host(x);await asyncio.sleep(1);await x.close();H=await page();pin=await host(H);k=await page(c);await join(k,pin);await k.reload();await asyncio.sleep(3);t=await body(k);assert 'אתם בפנים' in t,f'אחרי רענון השחקן רואה: {t} (חדר ישן {old}, חדר נוכחי {pin})'
     async def duplicate_host():
       c=await ctx();H=await page(c);pin=await host(H);k=await page();await join(k,pin,0);await asyncio.sleep(.6);D=await page(c);await D.goto(U);await asyncio.sleep(3);t=await body(D);k2=await page();await join(k2,pin,1);await asyncio.sleep(1)
-      n=await H.evaluate("document.body.innerText.includes('תמר')"),await D.evaluate("document.body.innerText.includes('תמר')");await H.click('[data-do=next]');await asyncio.sleep(1);s=(await k.query_selector('.three,.tile') is not None,await k2.query_selector('.three,.tile') is not None)
+      n=await H.evaluate("document.body.innerText.includes('תמר')"),await D.evaluate("document.body.innerText.includes('תמר')");await H.click('[data-do=next]');await asyncio.sleep(1);s=(await k.query_selector('.intro,.tile') is not None,await k2.query_selector('.intro,.tile') is not None)
       assert n[0] and all(s),f'הלשונית השנייה: {t} | השחקן השני נראה אצל (מקורי, כפול)={n} | קיבלו שאלה כשהמקורי לחץ התחלה (שחקן 1, שחקן 2)={s}'
     async def nick_during_host_reload():
       H=await page();pin=await host(H);k=await page();await nick(k,pin);await H.reload();await H.wait_for_selector('.gate .big');await asyncio.sleep(2)

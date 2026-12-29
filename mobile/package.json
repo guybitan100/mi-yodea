@@ -1,8 +1,8 @@
 {
-  "name": "mi-yodea-mobile",
+  "name": "quizzo-mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "האפליקציות של מי יודע? לאייפון ולאנדרואיד",
+  "description": "האפליקציות של Quizzo לאייפון ולאנדרואיד",
   "engines": { "node": ">=22" },
   "scripts": {
     "www": "node build-www.js",
