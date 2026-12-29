@@ -61,6 +61,10 @@ async def main():
     await H.click('[data-do=paste]'); await H.fill('textarea',json.dumps(QUIZ,ensure_ascii=False)); await H.click('form .go'); await H.wait_for_selector('.quiz:has-text("עזרות")')
     await H.click('.quiz:has-text("עזרות") button >> nth=0'); await H.click('[data-do=where][data-v=room]'); await H.click('[data-do=mode][data-v=bluff]'); assert not await H.query_selector('#o-helps'); await H.click('[data-do=mode][data-v=classic]'); await H.check('#o-helps'); await H.uncheck('#o-approve'); await H.uncheck('#o-aloud'); await H.uncheck('#o-second')
     await H.click('[data-do=pace][data-v=calm]'); await H.click('[data-do=open]'); pin=await H.inner_text('.gate .big'); ks=[]
+    # קוד החדר בשורה אחת ובתוך האזור האדום, גם כשהגופן מהרשת לא נטען
+    for w,h in ((360,640),(761,600),(800,600),(1024,768),(1280,720),(1366,768),(1920,1080)):
+      await H.set_viewport_size({'width':w,'height':h}); m=await H.evaluate('''()=>{const g=document.querySelector('.gate'),e=g.querySelector('.big'),r=document.createRange();r.selectNodeContents(e);const t=r.getBoundingClientRect(),b=g.getBoundingClientRect();return [new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size,g.scrollWidth<=g.clientWidth,t.left>=b.left&&t.right<=b.right]}'''); assert m==[1,True,True],('קוד החדר נשבר או גולש',w,m)
+    await H.set_viewport_size({'width':1280,'height':720})
     for i in range(3):
       k=await pg(360,640); await k.goto(f'{B}/#{pin}'); await k.click(f'.pick button >> nth={i}'); await k.click('text=זה אני'); await k.wait_for_selector('text=אתם בפנים'); ks.append(k)
     A,C,D=ks; assert 'חצי-חצי וניקוד כפול' in await A.inner_text('.phone')
