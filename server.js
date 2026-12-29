@@ -178,7 +178,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 3000, own = process.env.HOST_PASSWORD, password = own || String(crypto.randomInt(100000, 1000000));
   const dir = process.env.DATA_DIR || path.join(__dirname, 'data'), library = new Library(dir);
   const bank = new Bank({ dir }); // כתיבת שאלות עם AI (ai.js) כבויה כרגע. שאלות חדשות מגיעות עם כל גרסה
-  createServer({ bank, library, password, practice: process.env.PRACTICE !== '0', publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => {
+  createServer({ bank, library, password, practice: process.env.PRACTICE === '1', publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''), trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => {
     console.log(`\nQuizzo פועל\n  מארח:     http://localhost:${port}/#host\n  משתתפים:  ${process.env.PUBLIC_URL || `http://${lanAddress()}:${port}`}\n  סיסמת מארח: ${own ? '(מ-HOST_PASSWORD)' : password}\n  מאגר: ${bank.live.length} שאלות\n`);
   });
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(0));

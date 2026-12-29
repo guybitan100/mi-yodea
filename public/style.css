@@ -20,7 +20,7 @@ label{font-weight:600}
 .grow{flex:1}
 .muted{opacity:.75}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
-#toast.on{opacity:1}
+#toast.on{opacity:1}body:has(.dock) #toast{bottom:112px}@media(max-width:480px){body:has(.dock) #toast{bottom:150px}}
 
 /* כניסה */
 .home{flex:1;display:grid;grid-template-rows:1fr auto;overflow:hidden;min-height:100dvh}
@@ -188,7 +188,7 @@ button.go{box-shadow:0 5px 0 #0003}button.go:not(:disabled):active{box-shadow:0 
 .enter .podium>div{animation:none}.enter .podium span{animation:rise .5s cubic-bezier(.2,.8,.3,1.1) backwards}.enter .podium .who{animation:pop .5s cubic-bezier(.2,.9,.3,1.3) backwards}
 .enter .p3 span{animation-delay:.2s}.enter .p3 .who{animation-delay:.5s}.enter .p2 span{animation-delay:.9s}.enter .p2 .who{animation-delay:1.2s}.enter .p1 span{animation-delay:1.7s}.enter .p1 .who{animation-delay:2.1s}
 .enter .rank>div{animation:up .35s backwards}.enter .rank>div:nth-child(2){animation-delay:.08s}.enter .rank>div:nth-child(3){animation-delay:.16s}.enter .rank>div:nth-child(4){animation-delay:.24s}.enter .rank>div:nth-child(5){animation-delay:.32s}
-.gate{position:relative}.gate .url{font-size:clamp(17px,1.8vw,24px)}
+.gate{position:relative}.gate .url{font-size:clamp(17px,1.8vw,24px);margin-inline:-26px}
 .quizzes{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}.quizzes h2,.quizzes>.row{grid-column:1/-1}
 .quiz>button:first-child{display:flex;align-items:center;gap:12px;box-shadow:none}.quiz .fruit{width:56px;height:56px}
 .dock{position:sticky;bottom:0;margin-inline:-16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;display:flex;gap:14px;align-items:center;z-index:4;border-radius:20px 20px 0 0}

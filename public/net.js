@@ -11,21 +11,23 @@ const Net = (() => {
 
   /* קו להיכרות, שמתחבר מחדש לבד */
   function line(id, token, on) {
-    let ws, beat, over = false, tries = 0, wait; const queue = [];
+    let ws, beat, over = false, tries = 0, wait, slow, up = false; const queue = [];
     const open = () => {
-      ws = new WebSocket(`${HOST}?key=peerjs&id=${id}&token=${token}&version=1.5.5`);
+      ws = new WebSocket(`${HOST}?key=peerjs&id=${id}&token=${token}&version=1.5.5`); const mine = ws;
+      clearTimeout(slow); slow = setTimeout(() => !up && ws === mine && ws.close(), 8000); // שירות שלא עונה לא תוקע את המסך: סוגרים, מנסים שוב, ואחרי שלושה ניסיונות מודיעים
       ws.onmessage = e => {
-        let m; try { m = JSON.parse(e.data); } catch { return; }
-        if (m.type === 'OPEN') { tries = 0; clearInterval(beat); beat = setInterval(() => ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); while (queue.length) ws.send(queue.shift()); on.open?.(); }
+        if (ws !== mine) return; let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.type === 'OPEN') { tries = 0; up = true; clearTimeout(slow); clearInterval(beat); beat = setInterval(() => ws.readyState === 1 && ws.send('{"type":"HEARTBEAT"}'), 5000); while (queue.length) ws.send(queue.shift()); on.open?.(); }
         else if (m.type === 'ID-TAKEN') { close(); on.taken?.(); } else on.msg(m);
       };
-      ws.onclose = () => { clearInterval(beat); if (over) return; on.down?.(++tries); if (!over) wait = setTimeout(open, Math.min(15000, 800 * 2 ** Math.min(tries, 5))); };
+      ws.onclose = () => { if (ws !== mine) return; up = false; // חיבור ישן שנסגר באיחור לא נוגע בחדש
+        clearTimeout(slow); clearInterval(beat); if (over) return; on.down?.(++tries); if (!over) wait = setTimeout(open, Math.min(15000, 800 * 2 ** Math.min(tries, 5))); };
     };
     /* טלפון שחזר מנעילת מסך לא מחכה לתור */
     const wake = () => { if (document.visibilityState === 'visible' && !over && ws.readyState > 1) { clearTimeout(wait); open(); } }; document.addEventListener('visibilitychange', wake);
-    const close = () => { over = true; document.removeEventListener('visibilitychange', wake); clearTimeout(wait); clearInterval(beat); ws.close(); };
+    const close = () => { over = true; document.removeEventListener('visibilitychange', wake); clearTimeout(wait); clearTimeout(slow); clearInterval(beat); ws.close(); };
     open();
-    return { send(type, dst, payload) { const s = JSON.stringify({ type, dst, payload }); ws.readyState === 1 ? ws.send(s) : queue.push(s); }, close };
+    return { send(type, dst, payload) { const s = JSON.stringify({ type, dst, payload }); ws.readyState === 1 ? ws.send(s) : queue.push(s); }, close, up: () => up };
   }
   /* הודעות JSON על ערוץ מסודר. הודעה ארוכה, כמו תמונה, נשלחת בחלקים */
   function pipe(ch, onMsg, limit) {
@@ -48,8 +50,9 @@ const Net = (() => {
     const peers = new Map();
     return new Promise((done, fail) => {
       let settled = false; const drop = src => { const x = peers.get(src); if (!x) return; peers.delete(src); clearTimeout(x.t); x.pc.close(); x.link?.onClose?.(); };
+      on.stop = () => { if (settled) return; settled = true; l.close(); fail(new Error('בוטל')); };
       const l = line(PREFIX + pin, token, {
-        open() { if (!settled) { settled = true; done({ close() { l.close(); for (const s of [...peers.keys()]) drop(s); } }); } },
+        open() { if (!settled) { settled = true; done({ up: l.up, close() { l.close(); for (const s of [...peers.keys()]) drop(s); } }); } },
         taken() { settled ? on.lost?.() : fail(Object.assign(new Error('taken'), { taken: true })); },
         down(n) { if (!settled && n > 2) { settled = true; l.close(); fail(new Error('אין חיבור לשירות ההיכרות. בדקו את האינטרנט ונסו שוב')); } },
         async msg(m) {

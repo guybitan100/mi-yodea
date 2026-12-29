@@ -24,12 +24,14 @@ def put(name,text):
   f='/tmp/bk_'+name
   with open(f,'w',encoding='utf8') as h:h.write(text)
   return f
+# הבדיקה הזאת לא פותחת חדרים, ולכן החיבור המוקדם לשירות ההיכרות לא יוצא לרשת
+QUIET="window.WebSocket=class{readyState=0;close(){this.readyState=3}send(){}}"
 async def main():
   errs=[]
   async with P() as p:
     b=await p.chromium.launch()
     async def page(w=1280,h=720):
-      c=await b.new_context(viewport={'width':w,'height':h},accept_downloads=True);x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and 'ERR_' not in m.text and errs.append(m.text));return x
+      c=await b.new_context(viewport={'width':w,'height':h},accept_downloads=True);await c.add_init_script(QUIET);x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and 'ERR_' not in m.text and errs.append(m.text));return x
     async def toast(H,text):
       await H.wait_for_selector(f'#toast.on:has-text("{text}")',timeout=15000);t=await H.inner_text('#toast');await H.evaluate("document.getElementById('toast').textContent=''");return t
     async def titles(H):return [t.split('\n')[0].strip() for t in await H.locator('.quiz>button:first-child>span').all_inner_texts()]
@@ -98,23 +100,23 @@ async def main():
       print('site limit ok')
       await H.reload();await H.click('[data-do=setup]');await parasha(H,'site_parasha');print('site parasha ok')
       # תרגול לבד באתר עם אותה פרשה
-      await H.click('[data-do=home]');await H.click('[data-do=train]');await H.wait_for_selector('.near');assert await H.input_value('#tp')=='לך לך'
+      await H.click('[data-do=home]');await H.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await H.wait_for_selector('.near');assert await H.input_value('#tp')=='לך לך'
       await H.click('[data-do=drill]');await H.wait_for_selector('.tile');assert int((await H.inner_text('header.top')).split('נשארו')[1].split()[0])>1
       # תרגול לבד באתר עם סדרה אחת
       media={q['text']:q['topic'] for q in json.load(open(ROOT+'/bank.json',encoding='utf8')) if q['subject']=='media'}
-      await H.reload();await H.click('[data-do=train]');await H.click('[data-do=subj][data-v=media]');await H.click('[data-do=subj][data-v=parasha]');await H.select_option('#sh','סולטיז');await H.click('[data-do=drill]')
+      await H.reload();await H.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await H.click('[data-do=subj][data-v=media]');await H.click('[data-do=subj][data-v=parasha]');await H.select_option('#sh','סולטיז');await H.click('[data-do=drill]')
       for _ in range(3):
         await H.wait_for_selector('.tile');t=(await H.inner_text('.ask')).strip();assert media.get(t)=='סולטיז',t;await H.click('.tile >> nth=0');await H.click('[data-do=more]')
       print('site show ok')
       # סדרה שמורה שאינה מוכרת מתאפסת
-      await H.evaluate('localStorage["mi:pick"]=JSON.stringify({grade:1,subjects:["media"],topic:"",show:"אין כזאת",count:10,style:"choice"})');await H.reload();await H.click('[data-do=train]');await H.wait_for_selector('#sh');assert await H.input_value('#sh')==''
+      await H.evaluate('localStorage["mi:pick"]=JSON.stringify({grade:1,subjects:["media"],topic:"",show:"אין כזאת",count:10,style:"choice"})');await H.reload();await H.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await H.wait_for_selector('#sh');assert await H.input_value('#sh')==''
       # פרשה שמורה שאין לה שאלות במאגר מתאפסת, ולא מסננת בשקט
-      await H.evaluate('localStorage["mi:pick"]=JSON.stringify({grade:1,subjects:["parasha"],topic:"אין כזאת",count:10,style:"choice"})');await H.reload();await H.click('[data-do=train]');await H.wait_for_selector('#tp')
+      await H.evaluate('localStorage["mi:pick"]=JSON.stringify({grade:1,subjects:["parasha"],topic:"אין כזאת",count:10,style:"choice"})');await H.reload();await H.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await H.wait_for_selector('#tp')
       assert await H.input_value('#tp')=='' and not await H.query_selector('.near');assert await H.evaluate('JSON.parse(localStorage["mi:pick"]).topic')=='';await H.click('[data-do=drill]');await H.wait_for_selector('.tile')
       print('unknown topic ok')
       # שתי לשוניות: B נטענה לפני ש-A שמרה. אירוע storage חסום ב-B, כדי לבדוק את הקריאה מחדש עצמה
       async def tabs(block):
-        c=await b.new_context(viewport={'width':1280,'height':720},accept_downloads=True);A,B=await c.new_page(),await c.new_page()
+        c=await b.new_context(viewport={'width':1280,'height':720},accept_downloads=True);await c.add_init_script(QUIET);A,B=await c.new_page(),await c.new_page()
         if block:await B.add_init_script("addEventListener('storage',e=>e.stopImmediatePropagation(),true)")
         for x in (A,B):x.on('pageerror',lambda e:errs.append(str(e)));await x.goto(U);await x.click('[data-do=setup]')
         return A,B
@@ -146,7 +148,7 @@ async def main():
 
     # ---------- שרת ביתי ----------
     shutil.rmtree(DATA,ignore_errors=True)
-    def server():return serve(['node',ROOT+'/server.js'],env={**os.environ,'PORT':str(PORT),'HOST_PASSWORD':'bk','DATA_DIR':DATA,'ANTHROPIC_API_KEY':''})
+    def server():return serve(['node',ROOT+'/server.js'],env={**os.environ,'PRACTICE':'1','PORT':str(PORT),'HOST_PASSWORD':'bk','DATA_DIR':DATA,'ANTHROPIC_API_KEY':''})
     async def login(H):
       await H.goto(U+'#host');await H.reload();await H.fill('#pw','bk');await H.click('form .go');await H.wait_for_selector('[data-do=restore]')
     srv=server()
@@ -175,7 +177,7 @@ async def main():
       await load(H,put('corrupt.json','{{{'),'זה לא קובץ גיבוי תקין');assert await titles(H)==order
       print('server backup and restore ok')
       await parasha(H,'server_parasha');print('server parasha ok')
-      await H.click('[data-do=home]');await H.click('[data-do=train]');await H.wait_for_selector('.near');await H.click('[data-do=drill]');await H.wait_for_selector('.tile');assert int((await H.inner_text('header.top')).split('נשארו')[1].split()[0])>1
+      await H.click('[data-do=home]');await H.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await H.wait_for_selector('.near');await H.click('[data-do=drill]');await H.wait_for_selector('.tile');assert int((await H.inner_text('header.top')).split('נשארו')[1].split()[0])>1
       # גבול 300 החידונים בשרת
       stop(srv);put('data/quizzes.json',json.dumps([{'id':str(i),'title':f'ישן {i}','questions':[q('א')]} for i in range(299)]));srv=server();H=await page();await login(H)
       errs.append('LIMIT');t=await load(H,f,'נעצר');

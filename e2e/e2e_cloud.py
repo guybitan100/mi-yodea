@@ -13,7 +13,7 @@ async def main():
    async with P() as p:
     b=await p.chromium.launch();errs=[]
     async def pg(w=1280,h=720):
-      c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));return x
+      c=await b.new_context(viewport={'width':w,'height':h});await c.add_init_script("window.WebSocket=class{readyState=0;close(){this.readyState=3}send(){}}");x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));return x
     toast=lambda x,t:x.wait_for_selector(f'#toast.on:has-text("{t}")',timeout=9000)
     async def titles(x):return [t.split('\n')[0].strip() for t in await x.locator('.quiz>button:first-child>span').all_inner_texts()]
     async def paste(x,q):await x.click('[data-do=paste]');await x.fill('#js',json.dumps(q));await x.click('form .go');await x.wait_for_selector(f'.quiz:has-text("{q["title"]}")')

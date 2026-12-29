@@ -65,13 +65,23 @@ const disk = {
 };
 /* רק לשונית אחת בדפדפן מארחת. אחרת אותו חדר היה רץ פעמיים והשחקנים היו מתפצלים */
 const hostLock = () => new Promise(ok => { if (!navigator.locks) return ok(() => {}); const c = new AbortController(), t = setTimeout(() => c.abort(), 2500); navigator.locks.request('mi-host', { signal: c.signal }, () => new Promise(free => { clearTimeout(t); ok(free); })).catch(() => ok(null)); });
+/* החיבור לשירות ההיכרות לוקח שנייה או שתיים. לכן הוא מתחיל כבר כשיש חידון מוכן במסך ההגדרות, והחדר נפתח מיד בלחיצה.
+   עד הלחיצה זה רק קוד שמור: אף אחד לא יכול להיכנס. יציאה מהמסך, או עשר דקות בלי לפתוח, משחררות אותו */
+const newPin = () => String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+let warm = null; const cool = () => { const w = warm; warm = null; if (w) { clearTimeout(w.t); w.hook.stop?.(); w.net.then(n => n.close(), () => {}); } };
+const heat = () => {
+  if (screen === 'link') return; if (!P2P || screen !== 'setup' || opts.where !== 'room' || !picked()) return cool(); if (warm || Date.now() < heat.rest) return;
+  const w = warm = { pin: newPin(), id: Net.code(16), on: {}, t: setTimeout(() => { heat.rest = Infinity; cool(); }, 600e3) };
+  w.hook = { peer: l => w.on.peer ? w.on.peer(l) : l.close(), lost: () => w.on.lost ? w.on.lost() : warm === w && cool() }; w.net = Net.host(w.pin, w.id, w.hook); w.net.catch(() => { if (warm === w) { cool(); heat.rest = Date.now() + 5000; } });
+}; heat.rest = 0;
 /* המארח באתר: החדר חי בדף הזה, וכל טלפון הוא קישור ישיר אליו */
 async function hostHere(quiz, settings, snap) {
   const free = await hostLock(); if (!free) throw new Error('כבר פתוח משחק בלשונית אחרת. המשיכו שם, או סגרו אותו קודם');
   try { return await hostRoom(quiz, settings, snap, free); } catch (e) { free(); throw e; }
 }
 async function hostRoom(quiz, settings, snap, free) {
-  const tokens = new Map(snap?.tokens), links = new Set(), id = snap?.id || Net.code(16); let pin = snap?.room.pin, room, net, key = null, over = false, saving, warned = false, kept = null;
+  const w = snap ? null : warm; if (w) { warm = null; clearTimeout(w.t); } let id = snap?.id || w?.id || Net.code(16);
+  const tokens = new Map(snap?.tokens), links = new Set(); let pin = snap?.room.pin, room, net, key = null, over = false, saving, warned = false, kept = null;
   const write = () => { saving = 0; if (over) return; const { quiz: now, ...state } = room.dump(); store.set('room', { at: Date.now() }); const first = kept === now ? Promise.resolve() : disk.set('quiz', now).then(() => { kept = now; }); return first.then(() => disk.set('room', { id, tokens: [...tokens], room: state })).catch(() => { if (!warned) toast('הדפדפן לא מאפשר לשמור את המשחק. אל תרעננו את הדף'); warned = true; }); };
   const save = () => { if (!saving) saving = setTimeout(write, 250); }, flush = () => { if (saving) { clearTimeout(saving); write(); } }; addEventListener('pagehide', flush);
   const tell = (l, only) => {
@@ -101,9 +111,12 @@ async function hostRoom(quiz, settings, snap, free) {
     };
     l.onClose = () => { links.delete(l); if (!over && l.pid && ![...links].some(x => x.pid === l.pid)) room.setConnected(l.pid, false); };
   };
+  const lost = () => toast('קוד החדר נתפס. מי שכבר בפנים ממשיך, ואי אפשר לצרף חדשים');
+  /* החיבור שהוכן מראש. אם הוא נפל בינתיים, או שהקוד תפוס, פותחים חדש */
+  if (w) { const n = await w.net.catch(e => { if (!e.taken) throw e; return null; }); if (n?.up()) { Object.assign(w.on, { peer, lost }); net = n; pin = w.pin; } else { n?.close(); id = Net.code(16); } }
   for (let i = 0; !net; i++) {
-    if (!snap) pin = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
-    try { net = await Net.host(pin, id, { peer, lost: () => toast('קוד החדר נתפס. מי שכבר בפנים ממשיך, ואי אפשר לצרף חדשים') }); } catch (e) { if (!e.taken || i > (snap ? 2 : 5)) throw e.taken ? new Error('החדר פתוח בחלון אחר') : e; if (snap) await new Promise(r => setTimeout(r, 1500)); }
+    if (!snap) pin = newPin();
+    try { net = await Net.host(pin, id, { peer, lost }); } catch (e) { if (!e.taken || i > (snap ? 2 : 5)) throw e.taken ? new Error('החדר פתוח בחלון אחר') : e; if (snap) await new Promise(r => setTimeout(r, 1500)); }
   }
   room = snap ? Engine.Room.load(snap.room, hooks) : new Engine.Room({ quiz, pin, ...settings, ...hooks });
   role.is = 'host'; await write(); // רענון מיד אחרי הפתיחה לא מאבד את החדר
@@ -389,9 +402,9 @@ let joining = false, mail = ''; // פתיחת חשבון או כניסה, והא
 const S = {
   account: () => { const m = cloud.me, back = `<button type="button" class="link" data-do="${draft ? 'back' : 'setup'}">חזרה</button>`; return m ? `<div class="home"><div class="in"><h1 class="sub">החשבון שלי</h1><p><bdi>${esc(m.email)}</bdi></p><p class="muted">בחשבון נשמרים האימייל והחידונים שבניתם. שמות המשתתפים, התשובות והניקוד לא נשמרים בו.</p><button class="go" data-do="signOut">יציאה מהחשבון</button><button data-do="deleteMe">מחיקת החשבון וכל החידונים</button>${back}</div></div>`
     : `<div class="home"><form class="in" data-form="account"><h1 class="sub">${joining ? 'חשבון חדש' : 'כניסה לחשבון'}</h1><p>החשבון למנהלים בלבד. המשתתפים נכנסים עם קוד, בלי הרשמה.</p><label for="em">אימייל</label><input id="em" type="email" dir="ltr" autocomplete="username" maxlength="200" value="${esc(mail)}" required><label for="ps">סיסמה${joining ? ', 8 תווים לפחות' : ''}</label><input id="ps" type="password" dir="ltr" autocomplete="${joining ? 'new-password' : 'current-password'}" ${joining ? 'minlength="8"' : ''} maxlength="72" required><button class="go">${joining ? 'פתיחת חשבון' : 'כניסה'}</button><button type="button" data-do="joining">${joining ? 'כבר יש לי חשבון' : 'אין לי חשבון עדיין'}</button>${joining ? '<p class="muted">שמרו את הסיסמה במקום בטוח. בשלב הזה אי אפשר לשחזר אותה לבד.</p>' : ''}${back}</form></div>`; },
-  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button><button type="button" class="link" data-do="train">תרגול לבד</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>Quizzo</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
-      <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button><button data-do="train">תרגול לבד</button></div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
-    : `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="train">תרגול לבד</button><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
+  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>Quizzo</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
+      <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button></div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
+    : `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
   address: () => `<div class="home rays"><form class="in" data-form="address"><h1 style="font-size:72px">לאיזה משחק מתחברים?</h1><label for="sv">הכתובת שמופיעה על המסך של המארח</label><input id="sv" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="192.168.1.20:3000" value="${esc(server)}" required><button class="go">המשך</button><a class="alt" href="index.html">משחק בלי שרת ביתי</a></form><div class="stall">${[5, 0, 7].map(f => fruit(f)).join('')}</div></div>`,
   nick: () => `<form class="phone" data-form="join"><h1 style="font-size:52px;text-align:center">מי אתם היום?</h1>
       <div class="avatar">${fruit(avatar(), 'wow')}<button type="button" class="small" data-do="dice">הפתיעו אותי</button></div>
@@ -399,6 +412,7 @@ const S = {
       <div class="pick">${(lookTab === 'f' ? FRUITS : lookTab === 'c' ? ['טבעי', 'אדום', 'כתום', 'צהוב', 'ירוק', 'תכלת', 'סגול', 'ורוד'] : extras).map((n, i) => `<button type="button" data-do="look" data-i="${i}" aria-pressed="${look[lookTab] === i}" aria-label="${n}">${fruit(avatar({ ...look, [lookTab]: i }))}</button>`).join('')}</div>
       ${meta.names === 'free' ? `<label for="nm">השם שלכם</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(nick.name)}" required>` : `<div class="chips">${TRAITS.map((t, i) => `<button type="button" data-do="trait" data-i="${i}" aria-pressed="${nick.trait === i}" ${meta.taken?.includes(FRUITS[look.f] + ' ' + t) ? 'disabled' : ''}>${t}</button>`).join('')}</div><p class="big" style="font-size:46px;text-align:center">${FRUITS[look.f]} ${TRAITS[nick.trait]}</p>`}
       <button class="go">זה אני, נכנסים</button></form>`,
+  /* תרגול לבד: אין אליו כפתור, לפי בקשה. המסך נשאר ונבדק, למקרה שנרצה להחזיר */
   train: () => `<div class="setup"><div class="row"><h1 class="grow">תרגול לבד</h1><button class="link" data-do="home">חזרה</button></div>
       <section class="opt"><h2>נושאים</h2><div class="chips" style="justify-content:start">${Object.entries(SUBJ).map(([k, n]) => `<button data-do="subj" data-v="${k}" aria-pressed="${pickq.subjects.includes(k)}">${n}</button>`).join('')}</div>${topicPick()}</section>
       ${levelPick()}
@@ -488,7 +502,7 @@ function host(v) {
   let body = '';
   if (v.phase === 'lobby') {
     const url = meta.join.replace(/^https?:\/\//, '');
-    body = `<div class="lobby"><section class="gate">${hub ? `${fruit(4, 'wow')}<p>בגרסה המלאה יש כאן קוד QR לסריקה. בהדגמה מצטרפים דרך "הטלפון שלי".</p>` : `<p>סורקים, או נכנסים ל:</p><p class="url">${esc(url)}</p>${qr.svg(meta.join + '/#' + v.pin)}<p>והקוד הוא</p>`}<p class="big">${v.pin}</p>${v.settings.mode === 'classic' ? '' : `<p class="modeline"><b>${MODE[v.settings.mode][0]}</b><span>${MODE[v.settings.mode][1]}</span></p>`}</section>
+    body = `<div class="lobby"><section class="gate">${hub ? `${fruit(4, 'wow')}<p>בגרסה המלאה יש כאן קוד QR לסריקה. בהדגמה מצטרפים דרך "הטלפון שלי".</p>` : `<p>סורקים, או נכנסים ל:</p><p class="url">${esc(url).replaceAll('/', '/<wbr>')}</p>${qr.svg(meta.join + '/#' + v.pin)}<p>והקוד הוא</p>`}<p class="big">${v.pin}</p>${v.settings.mode === 'classic' ? '' : `<p class="modeline"><b>${MODE[v.settings.mode][0]}</b><span>${MODE[v.settings.mode][1]}</span></p>`}</section>
       <section class="crowd"><div class="row"><h1 class="grow">${v.players.length ? inn.length + ' במשחק' : 'מחכים למשתתפים'}</h1>${wait.length > 1 ? `<button data-do="approveAll">לאשר את כולם (${wait.length})</button>` : ''}</div>
       ${v.players.length ? '' : `<div class="empty-room" aria-hidden="true">${[1, 4, 3].map(f => fruit(f, 'happy')).join('')}</div>`}<div class="kids">${[...wait, ...inn].map(p => `<div class="kid ${p.status} ${p.connected ? '' : 'off'}" data-key="${p.id}">${fruit(p.fruit, p.status === 'wait' ? 'think' : 'happy')}<span>${esc(p.name)}</span>${p.team != null ? `<button class="small team t${p.team}" data-do="team" data-id="${p.id}" aria-label="${esc(p.name)} בקבוצת ${TEAMS[p.team]}. העברה לקבוצה הבאה">${TEAMS[p.team]}</button>` : ''}<div class="row" style="justify-content:center;gap:4px">${p.status === 'wait' ? `<button class="small" data-do="approve" data-id="${p.id}">אישור</button>` : `<button class="small ${p.easy ? 'go' : 'link'}" data-do="easy" data-id="${p.id}" aria-pressed="${p.easy}" aria-label="עזרה ל${esc(p.name)}: פחות תשובות לבחירה, והמהירות לא נחשבת" title="פחות תשובות לבחירה, והמהירות לא נחשבת">${p.easy ? 'עם עזרה' : 'עזרה'}</button>`}<button class="small link" data-do="kick" data-id="${p.id}" aria-label="הסרת ${esc(p.name)}">הסרה</button></div></div>`).join('')}</div></section></div>`;
   } else if (v.phase === 'ready') body = `<div class="show asking">${unseen(clock(v))}${head(q)}${intro}</div>`;
@@ -604,12 +618,12 @@ function draw(fresh) {
   { const f = app.querySelector('.film [aria-pressed=true]'); if (f) { const p = f.parentElement; p.scrollLeft = f.offsetLeft - p.offsetLeft - p.clientWidth / 2 + f.offsetWidth / 2; p.scrollTop = f.offsetTop - p.offsetTop - p.clientHeight / 2; } }
   if (fresh && screen === 'game') scrollTo(0, 0);
   if (fresh) fitTitle();
-  tick();
+  heat(); tick();
 }
 /* בלי אינטרנט הגופן מתחלף ברחב יותר, ולכן מקטינים את הכותרת עד שהיא נכנסת */
 function fitTitle() { const h = app.querySelector('.home h1:not([style*="72px"])'); if (!h) return; h.style.fontSize = ''; const w = innerWidth - 24; if (h.scrollWidth > w) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * w / h.scrollWidth + 'px'; }
 addEventListener('resize', fitTitle); document.fonts?.ready.then(fitTitle);
-const go = s => { screen = s; if (s === 'edit' && draft) draft.of ??= inAs; draw(true); scrollTo(0, 0); if (s === 'setup') loadCloud(); if (['setup', 'train'].includes(s)) loadBank(); };
+const go = s => { if (s === 'setup') heat.rest = 0; screen = s; if (s === 'edit' && draft) draft.of ??= inAs; draw(true); scrollTo(0, 0); if (s === 'setup') loadCloud(); if (['setup', 'train'].includes(s)) loadBank(); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 /* מספרים שרצים עד הערך הסופי */
 function countUp() {
@@ -748,7 +762,8 @@ function showSide(s) { calmDown(); side = s; step = ''; hub.sub(s === 'host' ? '
 async function openRoom(bots) {
   const quiz = clone(picked()); delete quiz.id; played = quiz;
   if (P2P && bots !== true) {
-    go('link'); try { const c = await hostHere(quiz, opts); if (screen !== 'link') return c.close(); conn = c; meta = { join: SITE, names: opts.names }; c.start(); } catch (e) { if (screen === 'link') go('setup'); throw e; }
+    if (screen === 'link') return; screen = 'link'; setTimeout(() => screen === 'link' && go('link'), 150); // כשהחיבור מוכן עוברים ישר לחדר, בלי הבהוב של "מתחברים"
+    try { const c = await hostHere(quiz, opts); if (screen !== 'link') return c.close(); conn = c; meta = { join: SITE, names: opts.names }; c.start(); } catch (e) { if (screen === 'link') go('setup'); throw e; }
     return;
   }
   if (DEMO) { hub?.stop(); hub = local(quiz, opts); meta = { join: hub.join, names: opts.names }; return showSide('host'); }

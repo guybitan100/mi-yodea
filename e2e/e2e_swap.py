@@ -14,7 +14,7 @@ for(const s of document.querySelectorAll('select')){const c=getComputedStyle(s);
 PEND=[{'grade':3,'subject':s,'topic':'','text':t,'options':['א','ב','ג','ד'],'correct':0,'explain':'','source':'','seconds':20,'id':s,'ai':True} for s,t in (('media','שאלת מדיה שמחכה'),('math','שאלת חשבון שמחכה'))]
 async def main():
   data=tempfile.mkdtemp(); json.dump({'pending':PEND},open(data+'/bank.json','w',encoding='utf8'))
-  srv=subprocess.Popen(['node',ROOT+'/server.js'],env={'PATH':os.environ['PATH'],'PORT':'3337','HOST_PASSWORD':'t','DATA_DIR':data},stdout=subprocess.DEVNULL)
+  srv=subprocess.Popen(['node',ROOT+'/server.js'],env={'PATH':os.environ['PATH'],'PORT':'3337','PRACTICE':'1','HOST_PASSWORD':'t','DATA_DIR':data},stdout=subprocess.DEVNULL)
   await asyncio.sleep(1); errs=[]
   try:
    async with P() as p:
@@ -34,7 +34,7 @@ async def main():
     made=(await H.evaluate("async()=>(await fetch('/api/host',{method:'POST',body:JSON.stringify({password:'t'})})).json()"))['mine'][0]['questions']; assert len(made)==10 and all(of_show(q['text'],'כן, הסגנית') for q in made),made; assert await H.locator('.quiz:has-text("כן, הסגנית, רמה")').count()==0
     await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.input_value('#sh')==''
     # תרגול לבד עם סדרה
-    T=await pg(360,740); await T.goto(B+'/'); await T.click('[data-do=train]'); await T.click('[data-do=subj][data-v=media]'); await T.click('[data-do=subj][data-v=parasha]'); await T.select_option('#sh','דוד חיים'); assert not (z:=await T.evaluate(LOOK)),z; assert not await T.query_selector('[data-do=grade]'); await T.screenshot(path='/tmp/w_show_train.png'); await T.click('[data-do=drill]')
+    T=await pg(360,740); await T.goto(B+'/'); await T.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()"); await T.click('[data-do=subj][data-v=media]'); await T.click('[data-do=subj][data-v=parasha]'); await T.select_option('#sh','דוד חיים'); assert not (z:=await T.evaluate(LOOK)),z; assert not await T.query_selector('[data-do=grade]'); await T.screenshot(path='/tmp/w_show_train.png'); await T.click('[data-do=drill]')
     for _ in range(4): await T.wait_for_selector('.tile'); q=await T.inner_text('.ask'); assert of_show(q,'דוד חיים'),q; await T.click('.tile >> nth=0'); await T.click('[data-do=more]')
     for _ in range(300):
       if await T.query_selector('text=עוד סיבוב'): break

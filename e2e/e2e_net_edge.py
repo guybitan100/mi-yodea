@@ -20,6 +20,28 @@ async def main():
     async def nick(x,pin,i=0):await x.goto(U+'#'+pin);await x.click(f'.pick button >> nth={i}')
     async def join(x,pin,i=0,wait='אתם בפנים'):await nick(x,pin,i);await x.click('text=זה אני');await x.wait_for_selector('text='+wait)
     async def body(x):return ' '.join((await x.inner_text('body')).split())[:160]
+    async def warm_room(): # החיבור מוכן לפני הלחיצה: שירות היכרות איטי לא מעכב את פתיחת החדר
+      c=await ctx();await c.add_init_script("(()=>{const W=WebSocket;window.socks=[];window.WebSocket=class extends W{constructor(u){super(u);if(u.includes('peerjs'))socks.push(this)}set onmessage(f){super.onmessage=e=>setTimeout(()=>f(e),1500)}get onmessage(){return super.onmessage}}})()")
+      H=await page(c);
+      async def alive(n): # מחכה למספר החיבורים הפתוחים, כדי לא להיות תלוי בעומס על המחשב
+        try:await H.wait_for_function('n=>socks.filter(s=>s.readyState<2).length===n',arg=n,timeout=6000)
+        except Exception:raise AssertionError(f'ציפינו ל-{n} חיבורים',await H.evaluate('socks.map(s=>s.readyState)'))
+      await H.goto(U);await alive(0);await H.click('[data-do=setup] >> nth=0');await alive(0);await H.click('[data-do=paste]');await H.evaluate('t=>{document.querySelector("#js").value=t}',json.dumps(quiz()));await H.click('form .go');await H.wait_for_selector('text=איך משחקים?');await H.set_checked('#o-approve',False)
+      await H.wait_for_timeout(2200);await alive(1)
+      T="()=>new Promise(ok=>{const t=performance.now();let link=0;const o=new MutationObserver(()=>{link||=document.body.innerText.includes('מתחברים');if(document.querySelector('.gate .big')){o.disconnect();ok([performance.now()-t,link])}});o.observe(document.body,{childList:true,subtree:true});const b=document.querySelector('[data-do=open]');b.click();b.click()})"
+      ms,link=await H.evaluate(T);assert ms<700 and not link,(ms,link);assert await H.evaluate('socks.length')==1;pin=await H.inner_text('.gate .big');k=await page();await join(k,pin);await H.wait_for_selector('.kid, .person, [data-do=kick]')
+      await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?');await H.wait_for_timeout(1900);await alive(1) # משחק שני: קוד חדש
+      ms2,_=await H.evaluate(T);assert ms2<700,ms2;assert await H.inner_text('.gate .big')!=pin;await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?')
+      # לחיצה לפני שהחיבור מוכן, מסך אחד ויציאה: החיבור משתחרר
+      await H.click('[data-do=open]');await H.wait_for_selector('text=מתחברים');await H.wait_for_selector('.gate .big');await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?');await H.wait_for_timeout(1900)
+      await H.click('[data-do=where][data-v=couch]');await H.wait_for_timeout(1700);await alive(0);await H.click('[data-do=where][data-v=room]');await H.wait_for_timeout(1900);await alive(1)
+      # החיבור נפל בזמן ההמתנה: החדר בכל זאת נפתח, עם קוד שאפשר להיכנס איתו
+      await H.evaluate('socks.at(-1).close()');await H.wait_for_timeout(100);await H.click('[data-do=open]');await H.wait_for_selector('.gate .big');k2=await page();await join(k2,await H.inner_text('.gate .big'));await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?')
+      # שירות שלא עונה: מעבר בין מצבים לא משאיר חיבורים, ומי שלחץ מקבל הודעה ולא נתקע
+      await H.evaluate("(()=>{const W=WebSocket;window.back=()=>{window.WebSocket=W};window.WebSocket=class{constructor(){this.readyState=0;socks.push(this)}close(){this.readyState=3;setTimeout(()=>this.onclose?.())}send(){}}})()")
+      for _ in range(4):await H.click('[data-do=where][data-v=couch]');await H.click('[data-do=where][data-v=room]')
+      await alive(1);await H.click('[data-do=open]');await H.wait_for_selector('text=אין חיבור לשירות ההיכרות',timeout=40000);await H.evaluate('back()');await H.click('[data-do=open]');await H.wait_for_selector('.gate .big');await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?')
+      await H.wait_for_timeout(1900);await H.click('[data-do=home] >> nth=0');await H.wait_for_timeout(1700);await alive(0)
     async def approve_flow():
       H=await page();pin=await host(H,approve=True);k=await page();await join(k,pin,0,'מחכים לאישור');await k.reload();await k.wait_for_selector('text=מחכים לאישור')
       await H.click('[data-do=approve]');await k.wait_for_selector('text=אתם בפנים');await H.click('[data-do=kick] >> nth=0');await k.wait_for_selector('text=יצאתם מהמשחק')
@@ -78,7 +100,7 @@ async def main():
         H=await page();pin=await host(H)
         for _ in range(2):await H.reload();await H.wait_for_selector('.gate .big');assert await H.inner_text('.gate .big')==pin
         await H.context.close()
-    for f in [instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
+    for f in [warm_room,instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
       if ONLY and f.__name__ not in ONLY:continue
       try:await f();print('PASS',f.__name__,flush=True)
       except Exception as e:why=(str(e) or repr(e))[:420].replace('\n',' ');fails.append(f.__name__+': '+why);print('FAIL',f.__name__,why,flush=True)

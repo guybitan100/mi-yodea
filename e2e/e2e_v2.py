@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright as P
 ROOT=os.path.abspath(sys.argv[1]);DEMO='file://'+os.path.abspath(sys.argv[2])
 async def main():
   shutil.rmtree('/tmp/v2d',ignore_errors=True)
-  srv=subprocess.Popen(['node',ROOT+'/server.js'],env={'PATH':os.environ['PATH'],'PORT':'3222','HOST_PASSWORD':'t','DATA_DIR':'/tmp/v2d'},stdout=subprocess.DEVNULL);await asyncio.sleep(1);B='http://localhost:3222'
+  srv=subprocess.Popen(['node',ROOT+'/server.js'],env={'PATH':os.environ['PATH'],'PORT':'3222','PRACTICE':'1','HOST_PASSWORD':'t','DATA_DIR':'/tmp/v2d'},stdout=subprocess.DEVNULL);await asyncio.sleep(1);B='http://localhost:3222'
   try:
    async with P() as p:
     b=await p.chromium.launch();errs=[]
@@ -89,7 +89,7 @@ async def main():
       if 'math' in subs:assert 'number' in kinds['math'] and (st=='typed' or {'choice','tf'}<=kinds['math']),kinds
     # תרגול בשרת ובהדגמה
     for x,u in ((await pg(390,780),B),(await pg(390,780),DEMO)):
-      await x.goto(u);await x.screenshot(path='/tmp/v_home.png');await x.click('text=תרגול לבד');await x.click('[data-do=subj][data-v=english]');await x.click('[data-do=subj][data-v=parasha]');await x.screenshot(path='/tmp/v_train.png');await x.click('text=מתחילים');n=0
+      await x.goto(u);await x.screenshot(path='/tmp/v_home.png');assert not await x.query_selector('[data-do=train]');await x.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await x.click('[data-do=subj][data-v=english]');await x.click('[data-do=subj][data-v=parasha]');await x.screenshot(path='/tmp/v_train.png');await x.click('text=מתחילים');n=0
       while not await x.query_selector('text=עוד סיבוב'):
         await x.click(f'.tile >> nth={(n+n//4)%4}');n+=1;await x.wait_for_selector('[data-do=more]')
         if n==1:await x.screenshot(path='/tmp/v_drill.png')
