@@ -25,6 +25,7 @@ const sh = (cmd, args, limit = 300e3) => new Promise(done => {
 });
 // שרת שנשאר מריצה קודמת על פורט של e2e היה גורם לתסריט לבדוק בשקט קוד ישן
 const busy = port => new Promise(done => { const s = net.connect({ port, host: 'localhost' }), end = v => { s.destroy(); done(v); }; s.setTimeout(2000, () => end(true)); s.on('connect', () => end(true)); s.on('error', () => end(false)); });
+process.env.MI_CLOUD = '{"url":"","key":""}'; // הבדיקות לא פונות למסד האמיתי. e2e_cloud מגדיר מסד מדומה, ו"האתר החי" בודק את האמיתי
 const need = (ok, msg) => { if (!ok) throw new Error(msg); };
 const results = [];
 let shown = 0; // תמיד מדפיסים לפי סדר הרשימה, גם כשבדיקה מאוחרת מסתיימת קודם
@@ -42,7 +43,7 @@ const browser = (file, args, pass) => async () => { const r = await sh('python3'
   await step('גרסה ומדריך', async () => { const v = JSON.parse(read('package.json')).version, [a, b] = v.split('.'); need(read('docs/guide.html').includes(`גרסה ${a}.${b}`), `המדריך לא מציין גרסה ${a}.${b}`); need(fs.statSync(path.join(ROOT, 'docs/quizzo-guide.pdf')).size > 1e5, 'ה-PDF חסר'); return v; });
   await step('אין סודות במאגר', async () => { const bad = git('grep', '-nIE', 'sk-ant-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sb_secret_[A-Za-z0-9_-]{12,}|BEGIN [A-Z ]*PRIVATE KEY').trim(); need(!bad, 'נראה כמו מפתח:\n' + bad.split('\n').map(l => l.split(':').slice(0, 2).join(':')).join('\n')); need(!git('ls-files', 'home/.env', '.env', 'data').trim(), 'קובץ פרטי נמצא ב-git'); });
   await step('הרשאות החידונים בחשבונות', async () => { const r = await sh('sh', ['cloud/test.sh'], 120e3); if (r.code === 77 && !process.env.CI) return 'דולג: אין Postgres במחשב הזה. ב-GitHub זה נבדק'; need(r.code === 0 && r.out.includes('permissions ok'), r.code === 77 ? 'אין Postgres' : r.out); return 'מול Postgres אמיתי'; });
-  await step('בניית האתר', async () => { const r = await sh('node', ['build-demo.js', demo]); need(r.code === 0, r.out); const h = fs.readFileSync(demo, 'utf8'); need(!/<script src=/.test(h) && h.includes('DEMO_BANK'), 'הדף לא ארוז כמו שצריך'); return Math.round(h.length / 1024) + 'KB'; });
+  await step('בניית האתר', async () => { const { MI_CLOUD, ...real } = process.env, site = spawnSync('node', ['build-demo.js', path.join(tmp, 'site.html'), 'https://example.com/'], { cwd: ROOT, env: real, encoding: 'utf8' }); need(site.status === 0, site.stderr); const r = await sh('node', ['build-demo.js', demo]); need(r.code === 0, r.out); const h = fs.readFileSync(demo, 'utf8'); need(!/<script src=/.test(h) && h.includes('DEMO_BANK'), 'הדף לא ארוז כמו שצריך'); return Math.round(h.length / 1024) + 'KB'; });
   if (quick) results.push({ name: 'דפדפנים', ok: false, note: 'דולגו (--quick). אי אפשר לשחרר כך', s: 0 });
   else {
     // בסדר הדוח. לכל תסריט: הפורט שלו (חייב להיות זהה למה שכתוב בו), וזמן ריצה בשניות בערך, כי במקביל מתחילים מהארוכות

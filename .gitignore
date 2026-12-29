@@ -6,3 +6,4 @@ site
 *.log
 .guide.tmp.html
 qa/report.md
+__pycache__
