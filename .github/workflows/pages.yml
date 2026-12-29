@@ -28,6 +28,7 @@ jobs:
           node build-demo.js site/index.html "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           cp public/icon.svg public/icon.png public/app.webmanifest site/
           if [ -f docs/og.png ]; then cp docs/og.png site/; fi
+          cp docs/quizzo-explainer.mp4 site/video.mp4 # הסרטון שה-README פותח
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

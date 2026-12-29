@@ -7,6 +7,12 @@
 
 **[לשחק עכשיו, בלי התקנה](https://guybitan100.github.io/quizzo/)** · **[המדריך המלא, PDF](docs/quizzo-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/quizzo/releases/tag/android-test)
 
+## סרטון הסבר
+
+[![סרטון ההסבר של Quizzo. לחיצה פותחת אותו](docs/quizzo-explainer.gif)](https://guybitan100.github.io/quizzo/video.mp4)
+
+**[▶ לצפייה בסרטון המלא, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4)**
+
 ![מסך הבית](docs/og.png)
 
 **English:** Quizzo is a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`.
