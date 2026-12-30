@@ -9,9 +9,9 @@
 
 ## סרטון הסבר
 
-[![סרטון ההסבר של Quizzo. לחיצה פותחת אותו](docs/quizzo-explainer.gif)](https://guybitan100.github.io/quizzo/video.mp4)
+[![המדריך של Quizzo בווידאו. לחיצה פותחת אותו](docs/quizzo-guide.gif)](https://guybitan100.github.io/quizzo/guide.mp4)
 
-**[▶ המדריך המלא עם קריינות, 4 דקות](https://guybitan100.github.io/quizzo/guide.mp4)** · [תקציר בלי קריינות, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4)
+**[▶ לצפייה במדריך המלא, 4 דקות עם קריינות](https://guybitan100.github.io/quizzo/guide.mp4)** · [תקציר, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4)
 
 ![מסך הבית](docs/og.png)
 
