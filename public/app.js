@@ -504,6 +504,7 @@ const S = {
   gone: () => `<div class="phone"><div class="mid">${fruit(0)}<h1>החדר נסגר</h1><p>המשחק הסתיים ונמחק.</p><button data-do="home">למסך הראשי</button></div></div>`,
   guide: () => `<div class="setup"><div class="row"><h1 class="grow">המדריך</h1><button class="link" data-do="home">חזרה</button></div>
       <div class="reel" id="reel">${reel(0, `<span class="tri"></span><b>סרטון הסבר</b><small>4 דקות, עם קול וכתוביות</small>`, 'poster', 'הפעלת סרטון ההסבר, 4 דקות')}</div>
+      <p class="muted">בסרטון מופיעה הכתובת החדשה, <bdi>www.quizzo.co.il</bdi>. היא עוד לא פעילה, ובינתיים משחקים באתר הזה.</p>
       <section class="opt"><h2>שלב אחרי שלב</h2><ol class="walk">${STEPS.map(([t, name, text], i) => `<li><i>${i + 1}</i><p><b>${name}</b><span>${text}</span></p>${reel(t, stamp(t), 'jump', `לצפייה בשלב ${name}, דקה ${stamp(t)}`)}</li>`).join('')}</ol></section>
       <button class="go" data-do="setup">פתיחת משחק</button></div>`,
   privacy: () => `<div class="setup"><div class="row"><h1 class="grow">פרטיות</h1><button class="link" data-do="home">חזרה</button></div>

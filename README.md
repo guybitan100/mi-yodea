@@ -13,6 +13,8 @@
 
 **[▶ לצפייה במדריך המלא, 4 דקות עם קריינות](https://guybitan100.github.io/quizzo/guide.mp4)** · [תקציר, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4) · [English guide, 4 min](https://guybitan100.github.io/quizzo/guide-en.mp4)
 
+בסרטון מופיעה הכתובת החדשה, www.quizzo.co.il. היא עוד לא פעילה, ובינתיים [משחקים כאן](https://guybitan100.github.io/quizzo/).
+
 ![מסך הבית](docs/og.png)
 
 **English:** Quizzo is a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`. **[Watch the narrated English guide, 4 minutes](https://guybitan100.github.io/quizzo/guide-en.mp4)**. It shows our new address, www.quizzo.co.il, which is not active yet. Until it is, [play here](https://guybitan100.github.io/quizzo/).
