@@ -49,14 +49,21 @@ test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות �
   const { PARSHIOT } = require('../public/engine.js'), list = require('../bank.json'), n = f => list.filter(f).length;
   for (const t of PARSHIOT) { assert.ok(n(q => q.topic === t) >= 5, t); assert.ok(n(q => q.topic === t && q.grade < 4) >= 2 && n(q => q.topic === t && q.grade > 3) >= 2, t); }
   for (const s of ['english', 'science', 'media']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
+  for (let g = 1; g <= 6; g++) {
+    const odd = list.filter(q => q.subject === 'odd' && q.grade === g);
+    assert.equal(odd.length, 5, `מה שונה, רמה ${g}`);
+    assert.ok(odd.every(q => q.options.length === 4 && q.options[q.correct] && q.explain && !q.tf));
+    const { fromBank } = require('../public/engine.js');
+    assert.deepEqual(new Set(fromBank(list, { grade: g, subjects: ['odd'] }, 20).map(q => q.grade)), new Set([g]));
+  }
   assert.equal(new Set(list.filter(q => q.subject !== 'math').map(q => q.text)).size, n(q => q.subject !== 'math')); // אותה שאלה לא מופיעה בשני נושאים או רמות
 });
 test('לכל שאלה במאגר יש ניסוח טבעי לנכון או לא נכון, שמתאים לכל תשובה', () => {
-  const list = require('../bank.json'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
+  const list = require('../bank.json').filter(q => q.subject !== 'odd'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
   assert.equal(list.find(q => q.text === 'על אילו הרים נחה התיבה?').tf.replace('{}', 'הרי אררט'), 'האם בהרי אררט נחה התיבה של נח?');
 });
 test('נושא שהוסר: אין שאלות שלו במאגר, ושאלות ישנות שנשמרו בו לא מוצגות', () => {
   const b = new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'old-')) }), q = { grade: 2, subject: 'history', topic: '', text: 'ישנה', options: ['א', 'ב'], correct: 0 };
-  assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'math', 'media', 'parasha', 'science']);
+  assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'math', 'media', 'odd', 'parasha', 'science']);
   b.d.pending.push({ ...q, id: 'p' }); b.d.added.push({ ...q, id: 'a' }); assert.equal(b.view().pending.length, 0); assert.ok(!b.view().questions.some(x => x.text === 'ישנה'));
 });

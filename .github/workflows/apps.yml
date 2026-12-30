@@ -1,4 +1,4 @@
-name: אפליקציות
+name: Apps
 on:
   push:
     branches: [main]
@@ -30,15 +30,15 @@ jobs:
           java-version: 21
       - run: npm install --no-audit --no-fund
       - run: npm run android
-      - name: בנייה
+      - name: Build Android APK
         run: |
           cd android
           for i in 1 2 3; do ./gradlew assembleDebug --no-daemon $([ $i = 1 ] || echo --refresh-dependencies) && exit 0; sleep 20; done
           exit 1
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk ../quizzo.apk
-      - name: הרשאות לאמולטור
+      - name: Configure emulator permissions
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: התקנה והפעלה באמולטור
+      - name: Install and launch in emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -83,7 +83,7 @@ jobs:
         with:
           name: android
           path: apk
-      - name: עדכון קובץ ההתקנה לאנדרואיד
+      - name: Update Android installer
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,7 +95,7 @@ jobs:
         with:
           name: ios
           path: ios-shot
-      - name: צילומי המסך מהמכשירים, לענף screenshots
+      - name: Publish device screenshots
         if: needs.ios.result == 'success'
         working-directory: .
         run: |

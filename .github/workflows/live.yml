@@ -1,7 +1,7 @@
-name: האתר החי
+name: Live Site
 on:
   workflow_run:
-    workflows: [דף הדגמה]
+    workflows: [Demo Site]
     types: [completed]
   workflow_dispatch:
 permissions:
@@ -14,5 +14,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: pip install playwright && playwright install --with-deps chromium webkit firefox
-      - name: משחק אמיתי בין דפדפנים, מול שירות ההיכרות האמיתי
+      - name: Cross-browser game against live signaling service
         run: python3 e2e/live.py "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"

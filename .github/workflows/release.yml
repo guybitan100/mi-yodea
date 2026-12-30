@@ -1,4 +1,4 @@
-name: שחרור גרסה
+name: Release
 # git tag v2.1.0 && git push --tags. השחרור נוצר רק אם שער ה-QA עבר והתג תואם לגרסה ב-package.json
 on:
   push:

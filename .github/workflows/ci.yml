@@ -1,4 +1,4 @@
-name: בדיקות
+name: Tests
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
-      - name: bank.json תואם לקובצי המקור
+      - name: Verify bank.json matches its sources
         run: node bank/build.js && git diff --exit-code bank.json
   docker:
     needs: test
@@ -27,7 +27,7 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
-      - name: בנייה והפעלה
+      - name: Build and run container
         run: |
           docker build -t quizzo .
           docker run -d --name app -p 3000:3000 -e HOST_PASSWORD=test quizzo
@@ -40,7 +40,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: github.event_name == 'push'
-        name: פרסום ה-image
+        name: Publish container image
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           docker tag quizzo "$IMAGE:latest"
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: התקנה ביתית, עדכון, שמירת נתונים וגיבוי
+      - name: Home install, update, persistence and backup
         run: |
           ./home/start.sh
           URL=$(sed -n 's/^PUBLIC_URL=//p' home/.env); PASS=$(sed -n 's/^HOST_PASSWORD=//p' home/.env)
@@ -76,7 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # בשרתי Mac של GitHub אין Docker, ולכן כאן נבדקים הסקריפט עצמו, זיהוי הכתובת והשרת
-      - name: סקריפט ההתקנה והשרת על macOS
+      - name: macOS installer and server
         run: |
           mkdir fake && printf '#!/bin/sh\nexit 0\n' > fake/docker && chmod +x fake/docker
           PATH="$PWD/fake:$PATH" /bin/bash home/start.sh

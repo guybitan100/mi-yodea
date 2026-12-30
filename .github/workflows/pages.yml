@@ -1,4 +1,4 @@
-name: דף הדגמה
+name: Demo Site
 on:
   push:
     branches: [main]

@@ -38,6 +38,11 @@ async def main():
     # מאגר השאלות מגיע מהמסד. מה שלא תקין לא נכנס. כשהמסד לא זמין יש את העותק שבדף
     bank=lambda x:x.inner_text('details:has-text("השאלות בבחירה הזאת") summary')
     await A.click('[data-do=subject][data-v=math]');await A.click('[data-do=grade][data-i="1"]');await A.wait_for_selector('summary:has-text("(2)")');await A.click('details:has-text("השאלות בבחירה הזאת") summary');await A.wait_for_selector('.qrow:has-text("שאלה מהמסד 1")');assert 'פגומה' not in await A.inner_text('body')
+    # מסד ישן שעדיין לא כולל את הנושא החדש משאיר את חמש השאלות המצורפות לכל רמה.
+    await A.click('[data-do=setup]');await A.click('[data-do=subject][data-v=odd]')
+    for grade in range(1,7):
+      await A.click(f'[data-do=grade][data-i="{grade}"]')
+      assert await A.locator('.qrow').count()==5 and '5 שאלות' in await A.inner_text('[data-do=compose]')
     # תקלה בשירות: הודעה וניסיון נוסף, ולא רשימה ריקה שנראית כאילו הכול נמחק
     ctl(down=True);await A.reload();await A.click('[data-do=setup]');await A.wait_for_selector('.acct:has-text("לא זמין")');await A.click('[data-do=subject][data-v=math]');await A.click('[data-do=grade][data-i="1"]');assert '(30)' in await bank(A),await bank(A);await A.click('[data-do=setup]');assert not await A.query_selector('text=כאן יופיעו');ctl(down=False);await A.click('[data-do=reload]');await A.wait_for_selector('.quiz:has-text("ישן א")');print('outage')
     # התחברות שבוטלה באמצע עריכה: אחרי כניסה חוזרים לאותו חידון

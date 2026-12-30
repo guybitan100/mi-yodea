@@ -55,7 +55,7 @@ grant execute on function public.delete_account() to authenticated;
 -- מאגר השאלות המוכנות. ממלאים אותו מ-cloud/questions.csv. active=false מסתיר שאלה בלי למחוק
 create table if not exists public.questions (
   id text primary key default substr(md5(gen_random_uuid()::text), 1, 12),
-  subject text not null check (subject in ('parasha', 'math', 'english', 'science', 'media')),
+  subject text not null check (subject in ('parasha', 'math', 'english', 'science', 'media', 'odd')),
   grade smallint not null check (grade between 1 and 6),
   topic text not null default '',
   text text not null check (length(text) between 1 and 300),
@@ -68,6 +68,9 @@ create table if not exists public.questions (
   typed jsonb check (typed is null or jsonb_typeof(typed) = 'array'),
   active boolean not null default true
 );
+-- Also expands an existing installation without replacing the questions table or its data.
+alter table public.questions drop constraint if exists questions_subject_check;
+alter table public.questions add constraint questions_subject_check check (subject in ('parasha', 'math', 'english', 'science', 'media', 'odd'));
 alter table public.questions enable row level security;
 revoke all on table public.questions from public, anon, authenticated;
 grant select on table public.questions to anon, authenticated;
