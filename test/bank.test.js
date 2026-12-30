@@ -45,6 +45,11 @@ test('כתיבת תשובה: כל נוסח מתקבל, ואף תשובה שגו�
   const { matches } = require('../public/engine.js'), list = require('../bank.json').filter(q => q.typed); assert.ok(list.length > 60);
   for (const q of list) { for (const t of q.typed) assert.ok(matches(t, q.typed)); q.options.forEach((o, i) => { if (i !== q.correct) assert.ok(!matches(o, q.typed), q.text + ' ' + o); }); }
 });
+test('ייבוא שאלות מה שונה למסד משאיר tf כמחרוזת ריקה, לא NULL', () => {
+  const rows = require('node:fs').readFileSync(require('node:path').join(__dirname, '../cloud/questions.csv'), 'utf8').split('\n').filter(row => row.includes(',"odd",'));
+  assert.equal(rows.length, 30);
+  assert.ok(rows.every(row => /,"",$/.test(row)), 'tf חייב להיות מחרוזת ריקה ו-typed יכול להיות NULL');
+});
 test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות הגיל, ו-20 לפחות לכל רמה בשאר הנושאים', () => {
   const { PARSHIOT } = require('../public/engine.js'), list = require('../bank.json'), n = f => list.filter(f).length;
   for (const t of PARSHIOT) { assert.ok(n(q => q.topic === t) >= 5, t); assert.ok(n(q => q.topic === t && q.grade < 4) >= 2 && n(q => q.topic === t && q.grade > 3) >= 2, t); }
