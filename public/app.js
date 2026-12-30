@@ -1,4 +1,5 @@
 'use strict';
+if (location.hostname === 'www.quizzo.co.il' && location.protocol === 'http:') location.replace('https:' + location.href.slice(5));
 {
 const app = document.getElementById('app'), { FRUITS, TRAITS, TEAMS, THEMES, EMOTES, validateQuiz, scores, isLook, MAX_SECS, PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic } = Engine, { fruit, mark, colors, extras } = Sprites;
 const DEMO = !!window.DEMO_BANK, APP = !!window.APP; // APP: רץ בתוך האפליקציה לטלפון
@@ -198,7 +199,7 @@ if (opts.v !== 31) { Object.assign(opts, { v: 31, pace: 'fast', time: 0 }); dele
 const STYLE = [['choice', 'בחירה מ-4'], ['tf', 'נכון או לא נכון'], ['typed', 'כתיבת תשובה'], ['mix', 'מעורב']];
 /* שאלה מהמאגר בסגנון שהמנהל בחר. שאלה שלא מתאימה לסגנון נשארת שאלת בחירה */
 const styled = (q, style, i, yes = rnd(2) === 0) => {
-  if (q.subject === 'odd') return q; // היוצא מן הכלל חייב להישאר מוצג לצד שלוש האפשרויות האחרות
+  if (q.subject === 'odd' || q.topic === 'מה שונה מספרית') return q; // היוצא מן הכלל חייב להישאר מוצג לצד שלוש האפשרויות האחרות
   if (style === 'mix') style = ['choice', 'tf', 'typed'][i % 3];
   if (style === 'typed' && q.subject === 'media') style = 'choice'; // במדיה לא כותבים תשובות: שמות של דמויות קשה לאיית
   const answer = q.options[q.correct], bare = answer.replace(/[\u2066-\u2069]/g, '').trim();
@@ -281,10 +282,10 @@ let bankLoad = null;
 const loadBank = () => bankLoad ??= cloud && cloud.questions().then(rows => {
   const good = rows.flatMap(({ typed, ...r }) => { const q = { ...r, type: 'choice', ...(typed && { typed }) }; try { if (!SUBJ[q.subject] || !Number.isInteger(q.grade)) return []; validateQuiz({ title: 'x', questions: [q] }); return [q]; } catch { return []; } });
   if (!good.length) return;
-  // גם בייבוא חלקי למסד יש תמיד חמש שאלות לכל רמה; שורות שכבר יובאו נשארות מהמסד.
-  const imported = new Set(good.filter(q => q.subject === 'odd').map(q => q.grade + '|' + q.text));
-  const odd = bank.questions.filter(q => q.subject === 'odd' && !imported.has(q.grade + '|' + q.text));
-  bank.questions = [...good, ...odd]; checkTopic(); if (['bank', 'topics', 'train'].includes(screen)) draw();
+  // שאלות "מה שונה" החזותיות והמספריות מתעדכנות עם האתר גם כשהמסד עדיין ישן.
+  const bundled = q => q.subject === 'odd' || q.topic === 'מה שונה מספרית';
+  bank.questions = [...good.filter(q => !bundled(q)), ...bank.questions.filter(bundled)];
+  checkTopic(); if (['bank', 'topics', 'train'].includes(screen)) draw();
 }).catch(() => { bankLoad = null; });
 const loadCloud = async () => {
   if (!cloud?.me) return; if (cloudState !== 'ok') cloudState = 'busy';
@@ -425,12 +426,13 @@ const film = () => HOME() + 'guide.mp4', stamp = t => `${Math.floor(t / 60)}:${S
 const reel = (t, inside, cls, name) => P2P ? `<button type="button" class="${cls}" data-do="film" data-t="${t}" aria-label="${name}">${inside}</button>` : `<a class="${cls}" href="${esc(film())}#t=${t}" target="_blank" rel="noopener" aria-label="${name}">${inside}</a>`;
 const big = o => o.length > 26 || /\S{11}/.test(o) ? ' long' : ''; // תשובה נכונה ארוכה, או מילה ארוכה, נחשפת בגופן קטן יותר, כדי שהמסך לא יגלוש
 const foot = () => `<p class="foot"><span>© ${Math.max(2026, new Date().getFullYear())} גיא ביתן. כל הזכויות שמורות.</span>${cloud && P2P ? ' <button type="button" class="link" data-do="privacy">פרטיות</button>' : ''}</p>`;
+const brand = '<h1 class="sr">Quizzo</h1><img class="brand-logo" src="logo.jpeg" alt="Quizzo — קוויזו">';
 const S = {
   account: () => { const m = cloud.me, back = `<button type="button" class="link" data-do="${draft ? 'back' : 'setup'}">חזרה</button>`; return m ? `<div class="home"><div class="in"><h1 class="sub">החשבון שלי</h1><p><bdi>${esc(m.email)}</bdi></p><p class="muted">בחשבון נשמרים האימייל והחידונים שבניתם. שמות המשתתפים, התשובות והניקוד לא נשמרים בו.</p><button class="go" data-do="signOut">יציאה מהחשבון</button><button data-do="deleteMe">מחיקת החשבון וכל החידונים</button>${back}</div></div>`
     : `<div class="home"><form class="in" data-form="account"><h1 class="sub">${joining ? 'חשבון חדש' : 'כניסה לחשבון'}</h1><p>החשבון למנהלים בלבד. המשתתפים נכנסים עם קוד, בלי הרשמה.</p><label for="em">אימייל</label><input id="em" type="email" dir="ltr" autocomplete="username" maxlength="200" value="${esc(mail)}" required><label for="ps">סיסמה${joining ? ', 8 תווים לפחות' : ''}</label><input id="ps" type="password" dir="ltr" autocomplete="${joining ? 'new-password' : 'current-password'}" ${joining ? 'minlength="8"' : ''} maxlength="72" required><button class="go">${joining ? 'פתיחת חשבון' : 'כניסה'}</button><button type="button" data-do="joining">${joining ? 'כבר יש לי חשבון' : 'אין לי חשבון עדיין'}</button>${joining ? '<p class="muted">שמרו את הסיסמה במקום בטוח. בשלב הזה אי אפשר לשחזר אותה לבד.</p>' : ''}${back}</form></div>`; },
-  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}${how()}${foot()}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in"><h1>Quizzo</h1><p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
+  home: () => P2P ? `<div class="home rays"><form class="in" data-form="pin">${brand}<label for="pin">יש לכם קוד? כתבו אותו כאן</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><button type="button" data-do="setup">פתיחת משחק</button>${APP ? '<a class="alt" href="server.html">יש לנו שרת ביתי</a>' : ''}${how()}${foot()}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>` : DEMO ? `<div class="home rays"><div class="in">${brand}<p>חידון חי לבית ולמשפחה. בהדגמה משחקים איתכם שישה משתתפים ממוחשבים.</p>
       <button class="go" data-do="setup">פתיחת משחק</button><button data-do="create">בניית חידון משלכם</button>${how()}${foot()}</div><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`
-    : `<div class="home rays"><form class="in" data-form="pin"><h1>Quizzo</h1><label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}${how()}${foot()}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
+    : `<div class="home rays"><form class="in" data-form="pin">${brand}<label for="pin">הקוד שעל המסך</label><input id="pin" class="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="קוד בן 6 ספרות" value="${esc(joinPin)}" required><button class="go">הצטרפות</button><div class="row" style="justify-content:center"><button type="button" class="link" data-do="setup">אני המארח</button></div>${APP ? `<a class="alt" href="index.html">משחק בלי שרת ביתי</a><button type="button" class="link" data-do="address">שרת: <bdi>${esc(server.replace(/^https?:\/\//, ''))}</bdi></button>` : ''}${how()}${foot()}</form><div class="stall">${[0, 1, 4, 3, 2].map((f, i) => fruit(f, i === 2 ? 'wow' : 'happy')).join('')}</div></div>`,
   address: () => `<div class="home rays"><form class="in" data-form="address"><h1 style="font-size:72px">לאיזה משחק מתחברים?</h1><label for="sv">הכתובת שמופיעה על המסך של המארח</label><input id="sv" dir="ltr" inputmode="url" autocapitalize="none" autocomplete="off" placeholder="192.168.1.20:3000" value="${esc(server)}" required><button class="go">המשך</button><a class="alt" href="index.html">משחק בלי שרת ביתי</a></form><div class="stall">${[5, 0, 7].map(f => fruit(f)).join('')}</div></div>`,
   nick: () => `<form class="phone" data-form="join"><h1 style="font-size:52px;text-align:center">מי אתם היום?</h1>
       <div class="avatar">${fruit(avatar(), 'wow')}<button type="button" class="small" data-do="dice">הפתיעו אותי</button></div>
@@ -510,7 +512,7 @@ const S = {
   gone: () => `<div class="phone"><div class="mid">${fruit(0)}<h1>החדר נסגר</h1><p>המשחק הסתיים ונמחק.</p><button data-do="home">למסך הראשי</button></div></div>`,
   guide: () => `<div class="setup"><div class="row"><h1 class="grow">המדריך</h1><button class="link" data-do="home">חזרה</button></div>
       <div class="reel" id="reel">${reel(0, `<span class="tri"></span><b>סרטון הסבר</b><small>4 דקות, עם קול וכתוביות</small>`, 'poster', 'הפעלת סרטון ההסבר, 4 דקות')}</div>
-      <p class="muted">בסרטון מופיעה הכתובת החדשה, <bdi>www.quizzo.co.il</bdi>. היא עוד לא פעילה, ובינתיים משחקים באתר הזה.</p>
+      <p class="muted">כתובת המשחק: <a href="https://www.quizzo.co.il/"><bdi>www.quizzo.co.il</bdi></a>.</p>
       <section class="opt"><h2>שלב אחרי שלב</h2><ol class="walk">${STEPS.map(([t, name, text], i) => `<li><i>${i + 1}</i><p><b>${name}</b><span>${text}</span></p>${reel(t, stamp(t), 'jump', `לצפייה בשלב ${name}, דקה ${stamp(t)}`)}</li>`).join('')}</ol></section>
       <button class="go" data-do="setup">פתיחת משחק</button></div>`,
   privacy: () => `<div class="setup"><div class="row"><h1 class="grow">פרטיות</h1><button class="link" data-do="home">חזרה</button></div>
@@ -723,7 +725,7 @@ const WHERE = { room: ['כל אחד בטלפון שלו', 'מסך גדול, קו
 if (!WHERE[opts.where]) opts.where = 'room'; if (!Array.isArray(opts.couch) || opts.couch.length !== 4 || opts.couch.some(x => typeof x !== 'string')) opts.couch = [...TEAMS];
 const HARD = { easy: ['קל', 'רמות א\' עד ג\'', 1, 3], mix: ['מעורב', 'מרמה א\' בשאלה הזולה עד רמה ו\' ביקרה', 1, 6], hard: ['קשה', 'רמות ד\' עד ו\'', 4, 6] };
 opts.cats = Array.isArray(opts.cats) ? Object.keys(SUBJ).filter(k => opts.cats.includes(k)) : Object.keys(SUBJ); if (!HARD[opts.hard]) opts.hard = 'mix'; if (![3, 4, 5].includes(opts.rows)) opts.rows = 4;
-const HOME = () => (SITE || 'https://guybitan100.github.io/quizzo') + '/', b64 = u => { let t = ''; for (const c of u) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const HOME = () => (SITE || 'https://www.quizzo.co.il') + '/', b64 = u => { let t = ''; for (const c of u) t += String.fromCharCode(c); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const through = async (bytes, tr, max) => { const r = new Blob([bytes]).stream().pipeThrough(tr).getReader(), out = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { r.cancel(); throw new Error('גדול מדי'); } out.push(value); } return new Uint8Array(await new Blob(out).arrayBuffer()); };
 const pack = async (quiz, scores) => {
   const slim = quiz.questions.map(q => Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== '' && v !== undefined && !(k === 'options' && q.type === 'tf')))), raw = new TextEncoder().encode(JSON.stringify({ t: quiz.title, c: quiz.timed ? 1 : 0, q: slim, s: scores.slice(0, 12) }));

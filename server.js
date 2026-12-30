@@ -5,7 +5,7 @@ const { Room, GameError } = require('./public/engine.js');
 const { Bank } = require('./bank.js'), { Library } = require('./library.js');
 
 const PUB = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 const FILES = new Set(fs.readdirSync(PUB));
 const VERSION = require('./package.json').version, HOUR = 3600e3, APP_ORIGINS = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost']);
 

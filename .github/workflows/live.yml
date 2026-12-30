@@ -15,4 +15,4 @@ jobs:
       - uses: actions/checkout@v7
       - run: pip install playwright && playwright install --with-deps chromium webkit firefox
       - name: Cross-browser game against live signaling service
-        run: python3 e2e/live.py "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+        run: python3 e2e/live.py "https://www.quizzo.co.il/"

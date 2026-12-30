@@ -58,13 +58,17 @@ test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות �
     const odd = list.filter(q => q.subject === 'odd' && q.grade === g);
     assert.equal(odd.length, 5, `מה שונה, רמה ${g}`);
     assert.ok(odd.every(q => q.options.length === 4 && q.options[q.correct] && q.explain && !q.tf));
+    assert.ok(odd.every(q => q.options.every(o => /[\p{Extended_Pictographic}△◯□◇▭▱■⬡⊥]/u.test(o))), `חסר ציור באפשרויות של רמה ${g}`);
     const { fromBank } = require('../public/engine.js');
     assert.deepEqual(new Set(fromBank(list, { grade: g, subjects: ['odd'] }, 20).map(q => q.grade)), new Set([g]));
   }
+  const numericOdd = list.filter(q => q.topic === 'מה שונה מספרית');
+  assert.equal(numericOdd.length, 14);
+  assert.ok(numericOdd.every(q => q.subject === 'math' && q.options.length === 4 && !q.tf));
   assert.equal(new Set(list.filter(q => q.subject !== 'math').map(q => q.text)).size, n(q => q.subject !== 'math')); // אותה שאלה לא מופיעה בשני נושאים או רמות
 });
 test('לכל שאלה במאגר יש ניסוח טבעי לנכון או לא נכון, שמתאים לכל תשובה', () => {
-  const list = require('../bank.json').filter(q => q.subject !== 'odd'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
+  const list = require('../bank.json').filter(q => q.subject !== 'odd' && q.topic !== 'מה שונה מספרית'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
   assert.equal(list.find(q => q.text === 'על אילו הרים נחה התיבה?').tf.replace('{}', 'הרי אררט'), 'האם בהרי אררט נחה התיבה של נח?');
 });
 test('נושא שהוסר: אין שאלות שלו במאגר, ושאלות ישנות שנשמרו בו לא מוצגות', () => {

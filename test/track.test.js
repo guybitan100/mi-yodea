@@ -9,7 +9,7 @@ test('מדידה: זיהוי מכשיר ודפדפן בלי לשמור את המ
   assert.equal(a('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537 Chrome/140 Safari/537 Edg/140'), 'windows edge desktop');
 });
 test('מדידה: מאיפה הגיעו, בלי הכתובת המלאה', () => {
-  const U = 'https://guybitan100.github.io/quizzo/'; assert.equal(Track.from('https://www.google.com/search?q=secret', U, ''), 'google.com'); assert.equal(Track.from(U, U, ''), ''); assert.equal(Track.from('', U, ''), ''); assert.equal(Track.from('לא כתובת', U, ''), '');
+  const U = 'https://www.quizzo.co.il/'; assert.equal(Track.from('https://www.google.com/search?q=secret', U, ''), 'google.com'); assert.equal(Track.from(U, U, ''), ''); assert.equal(Track.from('https://quizzo.co.il/', U, ''), ''); assert.equal(Track.from('', U, ''), ''); assert.equal(Track.from('לא כתובת', U, ''), '');
   assert.equal(Track.from('', U, '#123456'), 'qr'); assert.equal(Track.from('', U, '#' + 'x'.repeat(200)), 'challenge'); assert.equal(Track.from('', U + '?utm_source=what<s>app', ''), 'whatsapp'); assert.equal(Track.from('', U, '', true), 'app');
   Track.none.step('x'); Track.none.begin({}); Track.none.off = true; assert.equal(Track.none.off, false);
 });

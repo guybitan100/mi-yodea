@@ -208,6 +208,7 @@ button.go{box-shadow:0 5px 0 #0003}button.go:not(:disabled):active{box-shadow:0 
 /* מסך הבית: הכותרת בשורה אחת, והכול נכנס בגובה המסך */
 .home .in{width:min(760px,100% - 32px);justify-items:center;padding:20px 0}
 .home .in>*{width:min(460px,100%)}
+.home .in>.brand-logo{display:block;width:auto;max-width:min(460px,100%);height:auto;max-height:min(28vh,240px);border-radius:18px;box-shadow:0 10px 30px #6e2d262e}
 .home h1{width:auto;font-size:min(30vw,34vh,240px);white-space:nowrap}
 .home h1[style*="72px"]{white-space:normal}
 .stall .fruit{width:min(19vw,26vh,230px)}

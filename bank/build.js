@@ -11,13 +11,13 @@ function add(grade, subject, topic, text, right, wrong, explain = '', source = '
   const options = shuffle([right, ...wrong].map(String));
   bank.push({ grade, subject, topic, type: 'choice', text, options, correct: options.indexOf(String(right)), seconds: subject === 'math' ? [30, 30, 30, 40, 45, 60][grade - 1] : grade < 3 ? 30 : 25, explain, source });
 }
-const read = list => { for (const s of list) for (const line of fs.readFileSync(path.join(__dirname, s + '.txt'), 'utf8').split('\n')) {
+const read = list => { for (const item of list) { const [file, subject] = Array.isArray(item) ? item : [item, item]; for (const line of fs.readFileSync(path.join(__dirname, file + '.txt'), 'utf8').split('\n')) {
   if (!line.trim() || line[0] === '#') continue;
   const f = line.split('|'); if (f.length !== 7 && f.length !== 8) throw new Error('שורה לא תקינה: ' + line);
   seed = seedOf(f[2]);
-  add(+f[0], s, f[1], f[2], f[3], f[4].split(';'), f[5], f[6]);
+  add(+f[0], subject, f[1], f[2], f[3], f[4].split(';'), f[5], f[6]);
   if (f[7]) { if (!f[7].includes('{}')) throw new Error('ניסוח בלי {}: ' + line); phrased.set(f[2], f[7]); }
-} };
+} } };
 read(['parasha', 'english']);
 /* שלוש תשובות שגויות וקרובות, שונות זו מזו ולא שליליות */
 const near = (n, tricks = [], step = 1) => { const s = new Set(tricks.filter(x => x !== n && x > 0 && Number.isInteger(x))); while (s.size < 3) { const x = n + step * pick([-3, -2, -1, 1, 2, 3]); if (x !== n && x > 0) s.add(x); } return [...s].slice(0, 3); };
@@ -51,7 +51,7 @@ const M = {
 seed = 2767980456; // קבוע, כדי ששאלות החשבון הקיימות לא ישתנו
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
-read(['science', 'media', 'odd']);
+read(['science', 'media', 'odd', ['odd_math', 'math']]);
 for (const [grade, show, text, right, wrong, tf] of require('./shows.js').shows(fs.readFileSync(path.join(__dirname, 'shows.txt'), 'utf8'), (text, list, n) => { seed = seedOf(text); if (list.length < n) throw new Error('חסרות תשובות שגויות: ' + text); return shuffle(list).slice(0, n); })) {
   seed = seedOf(text); if (wrong.includes(right)) throw new Error('התשובה הנכונה גם שגויה: ' + text); add(grade, 'media', show, text, right, wrong); phrased.set(text, tf);
 }
@@ -75,7 +75,7 @@ for (const line of fs.readFileSync(path.join(__dirname, 'tf.txt'), 'utf8').split
   if (!bank.some(q => q.text === f[0])) throw new Error('tf.txt: אין במאגר שאלה כזאת: ' + f[0]); phrased.set(...f);
 }
 for (const q of bank) {
-  if (q.subject === 'odd') continue; // שאלות "מה שונה" מציגות את כל ארבע האפשרויות יחד
+  if (q.subject === 'odd' || q.topic === 'מה שונה מספרית') continue; // שאלות "מה שונה" מציגות את כל ארבע האפשרויות יחד
   const rule = q.subject === 'math' || q.subject === 'english' ? RULES.find(([r]) => r.test(q.text)) : null, tf = phrased.get(q.text) || rule && q.text.replace(...rule);
   if (!tf) { console.warn('אין ניסוח נכון או לא נכון: ' + q.text); continue; }
   for (const o of q.options) if (tf.replaceAll('{}', o).length > 160) throw new Error('ניסוח ארוך מדי: ' + tf); q.tf = tf;

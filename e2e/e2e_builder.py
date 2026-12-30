@@ -30,7 +30,9 @@ async def main():
     k=await pg(390,800);await k.goto(f'{B}/#{pin}');await k.click('text=זה אני');await H.click('text=אישור >> nth=0');await H.click('text=מתחילים');await k.wait_for_selector('.tile');await asyncio.sleep(.5)
     await H.screenshot(path='/tmp/m2.png');await k.screenshot(path='/tmp/m3.png');print('img',await k.evaluate("document.querySelector('.pic').naturalWidth"));await k.click('.tile >> nth=2');await k.wait_for_selector('text=2000 נקודות',timeout=9000)
     # "מה שונה?": בחירה מהמסך הראשי, חמש שאלות שונות בכל רמה, גם ברוחב טלפון.
-    O=await pg(390,800);await O.goto(DEMO);await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=odd]')
+    O=await pg(390,800);await O.goto(DEMO)
+    assert await O.locator('.brand-logo').is_visible() and await O.evaluate('document.querySelector(".brand-logo").naturalWidth')==1024
+    await O.screenshot(path='/tmp/brand_phone.png');await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=odd]')
     assert await O.inner_text('.setup h1')=='מה שונה?' and await O.locator('#ct option').all_inner_texts()==['5']
     odd=json.load(open(ROOT+'/bank.json',encoding='utf8'))
     for grade in range(1,7):

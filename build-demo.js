@@ -14,5 +14,6 @@ h = h.replace('<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel
 <link rel="manifest" href="app.webmanifest">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="${url}">
 <meta property="og:title" content="Quizzo, חידון חי לבית, למשפחה ולחברה"><meta property="og:description" content="נכנסים עם קוד, בלי הרשמה. בונים חידון משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים ומדיה.">
-<meta property="og:image" content="${url}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''));
+<meta property="og:image" content="${url}logo.jpeg"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="768"><meta name="twitter:card" content="summary_large_image">` : ''));
+h = h.replaceAll('src="logo.jpeg"', `src="data:image/jpeg;base64,${fs.readFileSync(__dirname + '/public/logo.jpeg').toString('base64')}"`);
 fs.writeFileSync(process.argv[2], h);

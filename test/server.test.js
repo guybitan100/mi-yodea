@@ -26,6 +26,7 @@ test('סיסמה, קודים שגויים וקבצים', async () => {
   const a = await up({ missLimit: 5 }); assert.equal((await a.post('host', { password: 'x' })).status, 401); assert.equal((await a.post('rooms', { quiz })).status, 401);
   const st = []; for (let i = 0; i < 7; i++) st.push((await fetch(a.base + '/api/rooms/99999' + i)).status); assert.deepEqual(st, [404, 404, 404, 404, 404, 429, 429]);
   for (const p of ['/../server.js', '/%2e%2e/server.js', '/bank.json', '/server.js']) assert.equal((await fetch(a.base + p)).status, 404);
+  const logo = await fetch(a.base + '/logo.jpeg'); assert.equal(logo.status, 200); assert.equal(logo.headers.get('content-type'), 'image/jpeg'); assert.ok((await logo.arrayBuffer()).byteLength > 100000);
   await a.down();
 });
 test('האפליקציות מורשות לפנות לשרת, ואתרים אחרים לא', async () => {

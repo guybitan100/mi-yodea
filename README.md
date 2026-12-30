@@ -3,21 +3,21 @@
 [![בדיקות](https://github.com/guybitan100/quizzo/actions/workflows/ci.yml/badge.svg)](https://github.com/guybitan100/quizzo/actions/workflows/ci.yml)
 [![אפליקציות](https://github.com/guybitan100/quizzo/actions/workflows/apps.yml/badge.svg)](https://github.com/guybitan100/quizzo/actions/workflows/apps.yml)
 
-**Quizzo** הוא משחק חידון חי בעברית לבית, למשפחה ולחברה. בונים שאלות משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים ומדיה. המנהל פותח חדר על מסך גדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה.
+**Quizzo** הוא משחק חידון חי בעברית לבית, למשפחה ולחברה. בונים שאלות משלכם, או בוחרים תורה, חשבון, אנגלית, מדעים, מדיה ו"מה שונה?". המנהל פותח חדר על מסך גדול, והמשתתפים נכנסים מהטלפון עם קוד או QR. בלי הרשמה.
 
-**[לשחק עכשיו, בלי התקנה](https://guybitan100.github.io/quizzo/)** · **[המדריך המלא, PDF](docs/quizzo-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/quizzo/releases/tag/android-test)
+**[לשחק עכשיו, בלי התקנה](https://www.quizzo.co.il/)** · **[המדריך המלא, PDF](docs/quizzo-guide.pdf)** · [אפליקציית ניסיון לאנדרואיד](https://github.com/guybitan100/quizzo/releases/tag/android-test)
 
 ## סרטון הסבר
 
-[![המדריך של Quizzo בווידאו. לחיצה פותחת אותו](docs/quizzo-guide.gif)](https://guybitan100.github.io/quizzo/guide.mp4)
+[![המדריך של Quizzo בווידאו. לחיצה פותחת אותו](docs/quizzo-guide.gif)](https://www.quizzo.co.il/guide.mp4)
 
-**[▶ לצפייה במדריך המלא, 4 דקות עם קריינות](https://guybitan100.github.io/quizzo/guide.mp4)** · [תקציר, 71 שניות](https://guybitan100.github.io/quizzo/video.mp4) · [English guide, 4 min](https://guybitan100.github.io/quizzo/guide-en.mp4)
+**[▶ לצפייה במדריך המלא, 4 דקות עם קריינות](https://www.quizzo.co.il/guide.mp4)** · [תקציר, 71 שניות](https://www.quizzo.co.il/video.mp4) · [English guide, 4 min](https://www.quizzo.co.il/guide-en.mp4)
 
-בסרטון מופיעה הכתובת החדשה, www.quizzo.co.il. היא עוד לא פעילה, ובינתיים [משחקים כאן](https://guybitan100.github.io/quizzo/).
+כתובת המשחק: **[www.quizzo.co.il](https://www.quizzo.co.il/)**. גם `http://www.quizzo.co.il/` מפנה לאתר המאובטח.
 
-![מסך הבית](docs/og.png)
+![הלוגו של Quizzo](public/logo.jpeg)
 
-**English:** Quizzo is a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play in the browser with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`. **[Watch the narrated English guide, 4 minutes](https://guybitan100.github.io/quizzo/guide-en.mp4)**. It shows our new address, www.quizzo.co.il, which is not active yet. Until it is, [play here](https://guybitan100.github.io/quizzo/).
+**English:** Quizzo is a live, Kahoot-style quiz game in Hebrew for homes, families and companies. Play at **[www.quizzo.co.il](https://www.quizzo.co.il/)** with no install: the host's tab runs the game over WebRTC. For a home server, zero npm dependencies: run `./home/start.sh` with Docker, or `node server.js`. **[Watch the narrated English guide, 4 minutes](https://www.quizzo.co.il/guide-en.mp4)**.
 
 ## שרת ביתי
 
@@ -45,7 +45,7 @@ cd quizzo
 
 ## משחקים מיד, בלי להתקין
 
-פותחים את **https://guybitan100.github.io/quizzo/**, לוחצים "פתיחת משחק", ושאר המשפחה סורקת את הקוד. המשתתפים לא נרשמים, ואין שרת להתקין.
+פותחים את **https://www.quizzo.co.il/**, לוחצים "פתיחת משחק", ושאר המשפחה סורקת את הקוד. המשתתפים לא נרשמים, ואין שרת להתקין.
 
 הדפדפן של המנהל מריץ את המשחק, והטלפונים מתחברים אליו ישירות ב-WebRTC מוצפן. עד 40 משתתפים. הדף של המנהל צריך להישאר פתוח. אם הוא נסגר או מתרענן, פותחים אותו שוב והמשחק ממשיך.
 
@@ -75,7 +75,7 @@ cd quizzo
 - **חשבון מנהל:** החידונים שבניתם נשמרים במסד נתונים, ומחכים לכם בכל מכשיר. בלי חשבון אפשר לשחק כרגיל, והחידונים נשמרים רק בדפדפן.
 - **קודם השאלה, ואז התשובות:** השאלה מופיעה ונשארת במקום, ואחרי 2 עד 4 שניות התשובות נכנסות מתחתיה והשעון מתחיל.
 - **בונים לבד:** המנהל בוחר סגנון לכל שאלה: בחירה, נכון או לא נכון, כמה תשובות נכונות, סידור, כתיבת תשובה, ניחוש מספר, סימון על תמונה, סקר או שאלה פתוחה עם הצבעה. יש תבניות למשפחה, ליום הולדת ולחברה.
-- **או נושא מוכן:** 1590 שאלות בתורה, חשבון, אנגלית, מדעים, מדיה ו"מה שונה?", בשש רמות ובסגנון שבוחרים. ב"מה שונה?" יש 5 שאלות לכל רמה, תמיד בבחירה מארבע אפשרויות. לכל פרשה יש 5 שאלות. כשבוחרים פרשה מתחילים מהרמה הקרובה ביותר לרמה שבחרתם.
+- **או נושא מוכן:** 1604 שאלות בתורה, חשבון, אנגלית, מדעים, מדיה ו"מה שונה?", בשש רמות ובסגנון שבוחרים. ב"מה שונה?" יש 5 שאלות חזותיות לכל רמה, תמיד בבחירה מארבע אפשרויות; שאלות "מה שונה מספרית" נמצאות בחשבון. לכל פרשה יש 5 שאלות. כשבוחרים פרשה מתחילים מהרמה הקרובה ביותר לרמה שבחרתם.
 - **כמה שרוצים:** 10 עד 100 שאלות מכל נושא קיים, או 5 שאלות "מה שונה?" לכל רמה. בתורה גם מספר שלם או מפרשה, ובמדיה גם מסדרה או מיוצר אחד: שקשוקה, כראמל, לבד בבית, קופה ראשית ועוד. לא לכולם יש 100, והמסך אומר כמה יש. כשאין מספיק ברמה שנבחרה, מוסיפים מהרמות הקרובות. במדיה אין רמות.
 - **נושא אחר בכל רגע:** המנהל עובר לנושא חדש באמצע משחק, עם אותם משתתפים ועם הניקוד שלהם.
 - **המשחק לא נתקע:** אם המנהל לא לוחץ "הבא" תוך דקה, ממשיכים לבד. אפשר לכבות.
@@ -162,7 +162,7 @@ cd quizzo
 רמה|פרשה|שאלה|תשובה נכונה|שגויה;שגויה;שגויה|הסבר|מקור
 ```
 
-הנושאים הם `parasha`, `english`, `science`, `media` ו-`odd`. הרמה היא מספר מ-1 עד 6. באנגלית וב"מה שונה?" משאירים את שדה הפרשה ריק. שאלות על סדרות נכתבות כעובדות ב-`bank/shows.txt`, והמבנה מוסבר בראש הקובץ. כדי שאפשר יהיה לענות על שאלה גם בכתיבה, מוסיפים את הנוסחים המקובלים ל-`bank/typed.txt`. הניסוח לסגנון "נכון או לא נכון" נכתב בשדה שמיני באותה שורה, עם `{}` במקום התשובה, או ב-`bank/tf.txt`. שאלות "מה שונה?" הן תמיד שאלות בחירה. שאלות החשבון נוצרות ב-`bank/build.js`. ב-Docker מריצים אחר כך שוב `./home/start.sh`.
+הנושאים הם `parasha`, `english`, `science`, `media` ו-`odd`. הרמה היא מספר מ-1 עד 6. באנגלית וב"מה שונה?" משאירים את שדה הפרשה ריק. שאלות על סדרות נכתבות כעובדות ב-`bank/shows.txt`, והמבנה מוסבר בראש הקובץ. כדי שאפשר יהיה לענות על שאלה גם בכתיבה, מוסיפים את הנוסחים המקובלים ל-`bank/typed.txt`. הניסוח לסגנון "נכון או לא נכון" נכתב בשדה שמיני באותה שורה, עם `{}` במקום התשובה, או ב-`bank/tf.txt`. שאלות "מה שונה?" החזותיות ב-`bank/odd.txt`, והשאלות המספריות בחשבון ב-`bank/odd_math.txt`; שתיהן תמיד שאלות בחירה. שאר שאלות החשבון נוצרות ב-`bank/build.js`. ב-Docker מריצים אחר כך שוב `./home/start.sh`.
 
 ## אפליקציות
 
@@ -215,7 +215,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v3.9.3 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.9.4 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 
