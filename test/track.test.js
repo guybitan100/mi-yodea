@@ -21,7 +21,8 @@ test('שרת ביתי: המדידה כבויה, והתרגול סגור אלא �
 });
 
 test('מדידה: שגיאה נחתכת בציטוט הראשון, וזמן ההפסקה במסך אחד לא נספר', async () => {
-  const keep = {}, G = { window: {}, screen: {}, document: { referrer: '', visibilityState: 'visible', readyState: 'loading', addEventListener() {} }, location: { href: 'https://x.test/', hash: '' }, addEventListener() {}, setInterval() {} };
+  const keep = {}, G = { window: {}, screen: {}, navigator: { userAgent: '', language: 'he', maxTouchPoints: 0 }, // ב-Node 20 אין navigator
+    document: { referrer: '', visibilityState: 'visible', readyState: 'loading', addEventListener() {} }, location: { href: 'https://x.test/', hash: '' }, addEventListener() {}, setInterval() {} };
   for (const k in G) { keep[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: G[k], configurable: true, writable: true }); }
   try {
     let t = 1e6, last; const box = () => { const m = {}; return { get: (k, d) => m[k] ?? d ?? null, set: (k, v) => { m[k] = v; } }; }, held = { v: null, get() { return this.v; }, set(v) { this.v = v; } };
