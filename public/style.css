@@ -410,3 +410,23 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .walk{list-style:none;margin:0;padding:0;display:grid}.walk li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #2a14201f}.walk li:first-child{border:0}
 .walk i{font:700 30px/1 Karantina,sans-serif;width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fffaf0;display:grid;place-items:center}.walk p{margin:0}.walk b,.walk p span{display:block}
 .jump{min-height:44px;min-width:64px;padding:8px 12px;border-radius:12px;background:#ffedb8;color:var(--ink);font-weight:700;font-size:17px;text-decoration:none;display:grid;place-items:center;direction:ltr}
+/* חשיפה: התשובה הנכונה גדולה וברורה, והשאר נסוגות. רק כשיש תשובה נכונה אחת, ורק אחרי שהיא נחשפה */
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on)){grid-auto-rows:auto;grid-auto-flow:dense}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{font-size:clamp(26px,3.4vw,58px);font-weight:800;line-height:1.12;letter-spacing:-.01em;min-height:clamp(80px,16vh,190px);border-radius:26px;text-wrap:balance}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on.long{font-size:clamp(22px,2.3vw,40px);line-height:1.2}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on svg{width:1.5em;height:1.5em}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.dim{min-height:clamp(52px,8vh,96px);font-size:clamp(17px,1.9vw,28px)}
+/* הרבה תשובות: הנכונה בשורה משלה, כי הטורים צרים */
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on)).many>.on{grid-column:1/-1;font-size:clamp(24px,2.8vw,48px);min-height:clamp(72px,12vh,130px)}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on)).many>.on.long{font-size:clamp(20px,2vw,34px)}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on)).many>.dim{font-size:clamp(16px,1.6vw,24px);min-height:clamp(48px,7vh,80px)}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))~.note{font-size:clamp(20px,1.9vw,30px);line-height:1.45;font-weight:500}
+@media(max-width:760px){
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on)){gap:12px}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{grid-column:1/-1;font-size:clamp(26px,8vw,38px);padding:12px 18px;gap:14px;flex-wrap:nowrap;min-height:clamp(76px,13vh,120px)}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on.long{font-size:clamp(20px,6vw,30px)}
+.show .tiles:has(>.on):has(>.dim):not(:has(>.on~.on)):not(.many)>.dim:nth-child(odd of .dim):nth-last-child(1 of .dim){grid-column:1/-1}}
+/* עם תמונה אין מקום מיותר */
+.show:has(.pic) .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{font-size:clamp(22px,2.6vw,42px);min-height:clamp(64px,9vh,110px)}
+.show:has(.pic) .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on.long{font-size:clamp(19px,2vw,32px)}
+.show:has(.pic) .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.dim{min-height:48px;padding-block:6px}

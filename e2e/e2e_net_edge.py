@@ -34,6 +34,20 @@ async def main():
         await x.set_viewport_size({'width':w,'height':h});await x.screenshot(path=f'/tmp/w_guide_{n}.png',full_page=True);assert await x.evaluate("document.documentElement.scrollWidth<=innerWidth"),w
       await x.click('.jump >> nth=7');await x.wait_for_function("document.querySelector('#reel video')?.currentTime>=124");assert asked[0]==U+'guide.mp4',asked;await x.click('.jump >> nth=0');await x.wait_for_function("(t=>t>=16&&t<30)(document.querySelector('#reel video').currentTime)");assert await x.locator('#reel video').count()==1
       await x.click('[data-do=home]');ok[0]=False;await x.click('[data-do=guide]');await x.click('.poster');await x.wait_for_selector('text=הסרטון לא נטען');await x.wait_for_selector('.poster');await x.click('.setup .go');await x.wait_for_selector('text=פתיחת משחק')
+    async def reveal_big(): # בחשיפה התשובה הנכונה גדולה מהאחרות, ובטלפון תופסת שורה שלמה, גם כשהיא ארוכה
+      x=await page();q=quiz(3);q['questions'][2]['options'][0]='תשובה ארוכה מאוד '*4
+      await x.goto(U);await x.click('[data-do=setup] >> nth=0');await x.click('[data-do=paste]');await x.evaluate('t=>{document.querySelector("#js").value=t}',json.dumps(q));await x.click('form .go');await x.click('[data-do=where][data-v=couch]');await x.click('[data-do=open]')
+      # ניחוש שגוי, כשהשאלה עוד פתוחה: התשובות לא זזות מתחת לאצבע
+      await x.set_viewport_size({'width':390,'height':844});await x.click('[data-do=couchPick]:not([disabled]) >> nth=0');P="()=>[...document.querySelectorAll('.tile')].map(t=>[t.offsetLeft,t.offsetTop,t.offsetWidth,t.offsetHeight].join())";await x.wait_for_selector('.tile:has-text("לא")');await x.wait_for_timeout(600);was=await x.evaluate(P);assert len(was)==4;await x.click('.tile:has-text("לא")');await x.wait_for_timeout(600)
+      assert await x.locator('.tile.dim').count()==1 and not await x.query_selector('.tile.on');now=await x.evaluate(P);assert was==now,(was,now);await x.click('.tile:has-text("אולי")');await x.wait_for_selector('.tile.on');await x.click('[data-do=couchNext]');await x.set_viewport_size({'width':1000,'height':800})
+      for i in range(2):
+        await x.click('[data-do=couchPick]:not([disabled]) >> nth=0');await x.click('.tile.t0 >> nth=0') if await x.query_selector('.tile.t0:has-text("כן"),.tile.t0:has-text("ארוכה")') else await x.click('.tile:has-text("כן"),.tile:has-text("ארוכה")');await x.wait_for_selector('.tile.on')
+        for w,h in((390,844),(1280,720),(1920,1080)):
+          await x.set_viewport_size({'width':w,'height':h});await x.wait_for_timeout(600);r=await x.evaluate("()=>{const f=e=>parseFloat(getComputedStyle(e).fontSize),on=document.querySelector('.tile.on'),d=document.querySelector('.tile.dim'),g=on.parentElement;return [f(on)/f(d),on.offsetWidth/g.offsetWidth,on.scrollWidth<=on.clientWidth&&on.scrollHeight<=on.clientHeight+1,document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight-innerHeight]}")
+          assert r[0]>=1.15 and r[2] and r[3] and (r[1]>.98 or w>760) and r[4]<=0,(i,w,r)
+        # יותר מ-4 תשובות, כמו בממציאים תשובה: הטורים צרים, והתשובה הנכונה לא נשברת לאותיות
+        many=await x.evaluate("()=>{const g=document.querySelector('.tiles'),d=g.querySelector('.dim');g.classList.add('many');for(let k=0;k<3;k++)g.append(d.cloneNode(true));const s=g.querySelector('.on span[dir]');s.textContent='הר סיני';return [s.getClientRects().length,s.offsetHeight/parseFloat(getComputedStyle(s).lineHeight),g.querySelector('.on').offsetWidth/g.offsetWidth]}");assert many[1]<1.5 and many[2]>.98,many
+        await x.screenshot(path=f'/tmp/w_reveal{i}.png');await x.set_viewport_size({'width':1000,'height':800});await x.click('[data-do=couchNext]')
     async def warm_room(): # החיבור מוכן לפני הלחיצה: שירות היכרות איטי לא מעכב את פתיחת החדר
       c=await ctx();await c.add_init_script("(()=>{const W=WebSocket;window.socks=[];window.WebSocket=class extends W{constructor(u){super(u);if(u.includes('peerjs'))socks.push(this)}set onmessage(f){super.onmessage=e=>setTimeout(()=>f(e),1500)}get onmessage(){return super.onmessage}}})()")
       H=await page(c);
@@ -114,7 +128,7 @@ async def main():
         H=await page();pin=await host(H)
         for _ in range(2):await H.reload();await H.wait_for_selector('.gate .big');assert await H.inner_text('.gate .big')==pin
         await H.context.close()
-    for f in [guide_screen,warm_room,instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
+    for f in [guide_screen,reveal_big,warm_room,instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
       if ONLY and f.__name__ not in ONLY:continue
       try:await f();print('PASS',f.__name__,flush=True)
       except Exception as e:why=(str(e) or repr(e))[:420].replace('\n',' ');fails.append(f.__name__+': '+why);print('FAIL',f.__name__,why,flush=True)
