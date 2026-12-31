@@ -122,7 +122,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;margin-block:12px}th,td
 .enter .ask,.enter .tile,.enter .podium>div,.enter .mid>*{animation:up .35s cubic-bezier(.2,.8,.3,1.2) backwards}
 .enter .tile:nth-child(2){animation-delay:.05s}.enter .tile:nth-child(3){animation-delay:.1s}.enter .tile:nth-child(4){animation-delay:.15s}
 @keyframes up{from{transform:translateY(18px);opacity:0}}
-@media(max-width:760px){.setup>.row h1{flex:1 0 100%;font-size:52px}.qcard h2{flex:1 0 100%}.lobby{grid-template-columns:minmax(0,1fr)}.gate .big{font-size:72px}.bar .grow{flex:1 0 50%}.demo{padding:6px}.demo button{padding-inline:12px;font-size:15px}.crowd .row h1{font-size:44px}.gate svg{width:150px}.show .tile{padding:10px;flex-wrap:wrap}.kids{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.two{grid-template-columns:minmax(0,1fr)}.bar .go{order:9;flex:1 1 100%}}
+@media(max-width:760px){.setup>.row h1{flex:1 0 100%;font-size:52px}.qcard h2{flex:1 0 100%}.lobby{grid-template-columns:minmax(0,1fr)}.gate .big{font-size:72px}.bar .grow{flex:1 0 50%}.demo{padding:6px}.demo button{padding-inline:12px;font-size:15px}.crowd .row h1{font-size:44px}.gate svg{width:min(240px,68vw)}.show .tile{padding:10px;flex-wrap:wrap}.kids{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.two{grid-template-columns:minmax(0,1fr)}.bar .go{order:9;flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .qrow{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:4px}
 .opt>small,.qcard small{opacity:.8}
@@ -258,7 +258,7 @@ h3{margin:10px 0 0;font-size:18px}
 .chests{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.chests>*{min-height:104px;border-radius:14px 14px 20px 20px;background:var(--c1);color:#fff;font-size:24px;font-weight:800;display:grid;place-items:center;border-top:18px solid var(--ink)}.chests button{font-size:44px}.chests div{opacity:.45}.chests div.on{opacity:1;background:var(--c2);transform:scale(1.05)}
 .stars{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.stars b{font-size:38px;line-height:1.1;color:var(--ink);opacity:.18}.stars b.on{opacity:1;color:var(--c0)}.stars b.aim{border-bottom:5px solid var(--ink)}
 .modeline{display:grid}.modeline span{font-size:16px}
-.padqr{position:fixed;inset:0;z-index:6;background:#2a1420cc;display:grid;place-items:center}.padqr>div{background:var(--paper);border-radius:24px;padding:26px;display:grid;gap:12px;justify-items:center;text-align:center;max-width:400px}.padqr svg{width:250px;height:250px}
+.padqr{position:fixed;inset:0;z-index:6;background:#2a1420cc;display:grid;place-items:center}.padqr>div{background:var(--paper);border-radius:24px;padding:26px;display:grid;gap:12px;justify-items:center;text-align:center;max-width:400px}.padqr svg{width:min(250px,68vw);height:auto;aspect-ratio:1}
 .podium .hearts{display:block;color:inherit}
 .hearts{font-style:normal}.dock .small{background:#ffffff26;color:#fff}
 
@@ -431,3 +431,14 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .show:has(.pic) .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{font-size:clamp(22px,2.6vw,42px);min-height:clamp(64px,9vh,110px)}
 .show:has(.pic) .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.on.long{font-size:clamp(19px,2vw,32px)}
 .show:has(.pic) .tiles:has(>.on):has(>.dim):not(:has(>.on~.on))>.dim{min-height:48px;padding-block:6px}
+/* ״מה שונה״: האיור הוא מוקד התשובה, גם בטלפון וגם על המסך הגדול. */
+.tiles.visual-odd{min-height:0;grid-auto-rows:auto}
+.visual-odd .tile{min-height:clamp(118px,20vh,180px);padding:10px;gap:2px}
+.show .tiles.visual-odd .tile{flex-direction:column;justify-content:center;text-align:center;min-height:clamp(120px,18vh,185px);padding:10px}
+.visual-odd .mark{display:none}
+.visual-odd .tile>span[dir=auto]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;text-align:center}
+.visual-odd .odd-art{display:block;max-width:100%;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:clamp(56px,10vw,88px);font-weight:400;line-height:1.1;white-space:nowrap}
+.visual-odd .odd-art.sequence{font-size:clamp(24px,5.8vw,54px);letter-spacing:-.1em}
+.visual-odd .odd-label{font-size:clamp(15px,1.8vw,22px);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.show .tiles.visual-odd:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{flex-direction:column;min-height:clamp(120px,18vh,185px)}
+.show .tiles.visual-odd:has(>.on):has(>.dim):not(:has(>.on~.on))>.dim{min-height:clamp(104px,16vh,170px)}

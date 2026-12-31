@@ -1,0 +1,130 @@
+"""Responsive game screens, visual odd-one-out cards, and the public QR destination."""
+import asyncio
+import json
+import os
+import subprocess
+import sys
+
+from playwright.async_api import async_playwright
+
+
+ROOT = os.path.abspath(sys.argv[1])
+URL = "http://localhost:3449/"
+SITE = "https://www.quizzo.co.il/"
+
+
+async def main():
+    bank = json.load(open(os.path.join(ROOT, "bank.json"), encoding="utf-8"))
+    odd = [q for q in bank if q["subject"] == "odd"]
+    examples = [
+        next(q for q in odd if q["grade"] == 1 and "מה שונה בין הצורות" in q["text"]),
+        next(q for q in odd if q["grade"] == 2 and "רצף ציורים" in q["text"]),
+        next(q for q in odd if q["grade"] == 6 and "זווית ישרה" in q["text"]),
+    ]
+    quiz = {"title": "מה שונה — בדיקת מסכים", "questions": [
+        {"type": "choice", "text": q["text"], "options": q["options"],
+         "correct": q["correct"], "seconds": 60} for q in examples
+    ]}
+    env = {**os.environ, "MI_CLOUD": '{"url":"","key":""}'}
+    subprocess.run(["node", os.path.join(ROOT, "build-demo.js"), "/tmp/quizzo-responsive.html", SITE], check=True, env=env)
+    admin_env = {**env, "MI_CLOUD": json.dumps({"url": URL[:-1], "key": "sb_publishable_test"})}
+    subprocess.run(["node", os.path.join(ROOT, "cloud/build-admin.js"), "/tmp/quizzo-responsive-admin.html", os.path.join(ROOT, "cloud/admin-demo.js")], check=True, env=admin_env)
+    server = subprocess.Popen(["node", os.path.join(ROOT, "e2e/broker.js"), "3449", "/tmp/quizzo-responsive.html"])
+    await asyncio.sleep(.7)
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch(args=["--disable-features=WebRtcHideLocalIpsWithMdns"])
+            context = await browser.new_context(viewport={"width": 1280, "height": 720})
+            host = await context.new_page()
+            await host.add_init_script("""window.MI_BROKER='ws://localhost:3449/peerjs';window.MI_ICE={iceServers:[]};
+              addEventListener('DOMContentLoaded',()=>{const old=qr.svg;qr.svg=url=>{(window.qrLinks??=[]).push(url);return old(url)}});""")
+            errors = []
+            host.on("pageerror", lambda error: errors.append(str(error)))
+
+            async def fits(page, name):
+                result = await page.evaluate("""() => ({width:innerWidth, scroll:document.documentElement.scrollWidth,
+                  out:[...document.querySelectorAll('button,input,select,textarea,.visual-odd .tile,.gate svg,.gate .big,.gate .url,.ask,.brand-logo')]
+                    .filter(x=>x.getClientRects().length && (x.getBoundingClientRect().left < -2 || x.getBoundingClientRect().right > innerWidth+2))
+                    .slice(0,3).map(x=>x.outerHTML.slice(0,90))})""")
+                assert result["scroll"] <= result["width"] + 1 and not result["out"], (name, result)
+
+            await host.goto(URL)
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"home {width}")
+            await host.click('[data-do=setup]')
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1440, 900)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"setup {width}")
+            await host.click('[data-do=subject][data-v=odd]')
+            for width, height in [(320, 568), (390, 844), (768, 1024)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"odd bank {width}")
+            await host.click('[data-do=setup]')
+            await host.click('[data-do=paste]')
+            await host.fill('#js', json.dumps(quiz, ensure_ascii=False))
+            await host.click('form .go')
+            await host.uncheck('#o-approve')
+            await host.click('[data-do=open]')
+            await host.wait_for_selector('.gate svg')
+            pin = await host.inner_text('.gate .big')
+            assert await host.evaluate('window.qrLinks.at(-1)') == SITE + '#' + pin
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"lobby {width}")
+                if width == 320:
+                    qr_width = await host.locator('.gate svg').evaluate('(x)=>x.getBoundingClientRect().width')
+                    assert qr_width >= 200, qr_width
+                    await host.screenshot(path="/tmp/quizzo-lobby-phone.png")
+
+            player_context = await browser.new_context(viewport={"width": 320, "height": 568})
+            await player_context.add_init_script("window.MI_BROKER='ws://localhost:3449/peerjs';window.MI_ICE={iceServers:[]}")
+            player = await player_context.new_page()
+            player.on("pageerror", lambda error: errors.append(str(error)))
+            await player.goto(URL + '#' + pin)
+            await player.wait_for_selector('.pick button')
+            await fits(player, "avatar phone")
+            await player.click('.pick button >> nth=0')
+            await player.click('text=זה אני')
+            await player.wait_for_selector('text=אתם בפנים')
+            await fits(player, "player lobby phone")
+            await host.click('[data-do=next]')
+            await player.wait_for_selector('.visual-odd .tile', timeout=15000)
+            assert await player.locator('.visual-odd .odd-art').count() == 4
+            assert await host.locator('.visual-odd .odd-art').count() == 4
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"host answer {width}")
+            for width, height in [(320, 568), (390, 844), (768, 1024)]:
+                await player.set_viewport_size({"width": width, "height": height})
+                await fits(player, f"player answer {width}")
+                dimensions = await player.locator('.visual-odd .odd-art').evaluate_all("xs=>xs.map(x=>({w:x.getBoundingClientRect().width,p:x.parentElement.getBoundingClientRect().width}))")
+                assert all(x["w"] <= x["p"] + 1 for x in dimensions), dimensions
+            await host.screenshot(path="/tmp/quizzo-odd-host.png")
+            await player.set_viewport_size({"width": 390, "height": 844})
+            await player.screenshot(path="/tmp/quizzo-odd-phone.png")
+            await player.click('.visual-odd .tile >> nth=0')
+            await host.wait_for_selector('.visual-odd .n', timeout=15000)
+            await host.click('[data-do=next]')
+            await player.wait_for_selector('.visual-odd .odd-art.sequence', timeout=15000)
+            assert await player.locator('.visual-odd .odd-art.sequence').count() == 4
+            await fits(player, "sequence phone")
+            await player.screenshot(path="/tmp/quizzo-odd-sequence.png")
+            admin = await context.new_page()
+            admin.on("pageerror", lambda error: errors.append(str(error)))
+            await admin.goto("file:///tmp/quizzo-responsive-admin.html")
+            await admin.wait_for_selector('.kpi')
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
+                await admin.set_viewport_size({"width": width, "height": height})
+                for tab in ('over', 'crowd', 'games', 'perf'):
+                    await admin.click(f'[data-tab={tab}]')
+                    await fits(admin, f"admin {tab} {width}")
+            assert not errors, errors
+            print("responsive ok")
+            await browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+
+
+asyncio.run(main())

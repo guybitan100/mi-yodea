@@ -6,7 +6,7 @@ def quiz(t,n=2):return {'title':t,'questions':[dict(type='choice',text=f'{t} ש�
 def ctl(**d):return json.load(urllib.request.urlopen(urllib.request.Request(U+'test',json.dumps(d).encode(),{'content-type':'application/json'})))
 async def main():
   env={**os.environ,'MI_CLOUD':json.dumps({'url':U[:-1],'key':'sb_publishable_test'})}
-  subprocess.run(['node',ROOT+'/build-demo.js','/tmp/cl.html','https://old.example/mi/'],check=True,env=env) # הדף נבנה לכתובת ישנה
+  subprocess.run(['node',ROOT+'/build-demo.js','/tmp/cl.html','https://www.quizzo.co.il/'],check=True,env=env) # כתובת המשחק נשארת קבועה גם כשהבדיקה נטענת מ-localhost
   for bad in ({'url':U[:-1],'key':'sb_secret_test'},{'url':'https://x.co/a','key':'sb_publishable_x'}):assert subprocess.run(['node',ROOT+'/build-demo.js','/tmp/cl_bad.html',U],env={**os.environ,'MI_CLOUD':json.dumps(bad)},capture_output=True).returncode!=0
   srv=subprocess.Popen(['node',ROOT+'/e2e/cloud.js',str(PORT),'/tmp/cl.html']);await asyncio.sleep(.7)
   try:
@@ -25,7 +25,7 @@ async def main():
     A=await pg();await A.goto(U);await A.click('[data-do=setup]');await A.wait_for_selector('text=רק בדפדפן הזה');await paste(A,quiz('ישן א'));await paste(A,quiz('ישן ב'));assert await local(A)==2;await A.screenshot(path='/tmp/cl_out.png')
     # פתיחת חשבון: מה שהיה בדפדפן עובר, באותו סדר
     await sign(A,'a@test.co','secret-123',True);await toast(A,'2 חידונים עברו');assert await titles(A)==['ישן ב','ישן א'];assert await local(A)==0;assert [r['title'] for r in ctl()['rows']]==['ישן א','ישן ב']
-    await A.evaluate('()=>{navigator.share=async d=>{window.shared=d.url}}');await A.click('[data-do=where][data-v=dare]');await A.click('[data-do=open]');await A.wait_for_function('window.shared');assert (await A.evaluate('shared')).startswith(U+'#'),'הקישור מפנה לכתובת הישנה';await A.click('[data-do=where][data-v=room]')
+    await A.evaluate('()=>{navigator.share=async d=>{window.shared=d.url}}');await A.click('[data-do=where][data-v=dare]');await A.click('[data-do=open]');await A.wait_for_function('window.shared');assert (await A.evaluate('shared')).startswith('https://www.quizzo.co.il/#'),'הקישור אינו מפנה לכתובת המשחק';await A.click('[data-do=where][data-v=room]')
     await paste(A,quiz('בענן'));assert await local(A)==0;assert 'secret-123' not in await A.evaluate('JSON.stringify(localStorage)');await A.screenshot(path='/tmp/cl_in.png');print('moved')
     # מכשיר שני
     B=await pg(390,844);await B.goto(U);await B.click('[data-do=setup]');await sign(B,'a@test.co','wrong-pass');await toast(B,'לא נכונים');await B.screenshot(path='/tmp/cl_form.png');await B.fill('#ps','secret-123');await B.click('form .go');await B.wait_for_selector('.quiz:has-text("בענן")');assert await titles(B)==['בענן','ישן ב','ישן א'];assert await B.evaluate('document.documentElement.scrollWidth')<=390;await B.screenshot(path='/tmp/cl_phone.png')
