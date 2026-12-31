@@ -48,6 +48,11 @@ async def main():
                     .slice(0,3).map(x=>x.outerHTML.slice(0,90))})""")
                 assert result["scroll"] <= result["width"] + 1 and not result["out"], (name, result)
 
+            async def action_visible(page, selector, name):
+                result = await page.locator(selector).evaluate("""e => ({top:e.getBoundingClientRect().top,
+                  bottom:e.getBoundingClientRect().bottom,height:innerHeight})""")
+                assert result["top"] >= -1 and result["bottom"] <= result["height"] + 1, (name, result)
+
             await host.goto(URL)
             for width, height in [(320, 568), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
                 await host.set_viewport_size({"width": width, "height": height})
@@ -83,11 +88,16 @@ async def main():
             player.on("pageerror", lambda error: errors.append(str(error)))
             await player.goto(URL + '#' + pin)
             await player.wait_for_selector('.pick button')
-            await fits(player, "avatar phone")
+            for width, height in [(320, 568), (375, 667), (390, 844), (414, 896), (768, 1024)]:
+                await player.set_viewport_size({"width": width, "height": height})
+                await fits(player, f"avatar {width}")
+                await action_visible(player, 'form[data-form=join] button.go', f"join {width}")
+            await player.set_viewport_size({"width": 320, "height": 568})
             await player.click('.pick button >> nth=0')
             await player.click('text=זה אני')
             await player.wait_for_selector('text=אתם בפנים')
             await fits(player, "player lobby phone")
+            await action_visible(player, '[data-do=leave]', "player lobby exit")
             await host.click('[data-do=next]')
             await player.wait_for_selector('.visual-odd .tile', timeout=15000)
             assert await player.locator('.visual-odd .odd-art').count() == 4
@@ -98,6 +108,7 @@ async def main():
             for width, height in [(320, 568), (390, 844), (768, 1024)]:
                 await player.set_viewport_size({"width": width, "height": height})
                 await fits(player, f"player answer {width}")
+                await action_visible(player, '.visual-odd .tile:last-child', f"last answer {width}")
                 dimensions = await player.locator('.visual-odd .odd-art').evaluate_all("xs=>xs.map(x=>({w:x.getBoundingClientRect().width,p:x.parentElement.getBoundingClientRect().width}))")
                 assert all(x["w"] <= x["p"] + 1 for x in dimensions), dimensions
             await host.screenshot(path="/tmp/quizzo-odd-host.png")

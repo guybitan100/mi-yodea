@@ -26,6 +26,7 @@ jobs:
       - run: |
           mkdir site
           node build-demo.js site/index.html "https://www.quizzo.co.il/"
+          cp CNAME site/CNAME
           cp public/icon.svg public/icon.png public/app.webmanifest public/logo.jpeg site/
           if [ -f docs/og.png ]; then cp docs/og.png site/; fi
           node cloud/build-admin.js site/admin.html
