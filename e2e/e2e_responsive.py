@@ -65,6 +65,8 @@ async def main():
                     await action_visible(host, '[data-do=shareOn]', f"share entry {width}")
                 await host.click('[data-do=shareOn]')
                 assert await host.locator('.share-target').count() == 5
+                assert await host.locator('.share-target svg').count() == 5
+                assert await host.locator('.share-preview img').is_visible()
                 assert await host.locator('.home').evaluate('(x)=>x.inert')
                 await fits(host, f"share dialog {width}")
                 dialog = await host.locator('.share-sheet').evaluate('(x)=>({top:x.getBoundingClientRect().top,bottom:x.getBoundingClientRect().bottom,height:innerHeight})')
@@ -88,6 +90,8 @@ async def main():
             await host.keyboard.press('Escape')
             await host.evaluate("()=>{Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedData=data}});Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true})}")
             await host.click('[data-do=shareOn]')
+            await action_visible(host, '[data-do=shareNative]', 'native share at 320')
+            await action_visible(host, '[data-do=shareCopy]', 'copy link at 320 with native share')
             await host.click('[data-do=shareNative]')
             shared = await host.evaluate('window.sharedData')
             assert shared['url'] == SITE and 'חידון חי' in shared['text'], shared

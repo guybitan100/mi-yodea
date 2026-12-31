@@ -49,6 +49,10 @@ Quizzo now has a visible “שתפו חברים” action alongside the guide wi
 
 The public page now supplies a canonical link, `he_IL` Open Graph metadata, a branded JPEG preview with alt text, and Twitter card fields. The share action and dialog fit a 320×568 viewport; browser tests verify the destinations, copy feedback, native-share payload, focus behavior, and metadata. These tests do not post to external platforms or certify their logged-in previews.
 
+## Share-surface polish in v3.9.12
+
+Visual review of the 320px share sheet found an oversized display heading, wrapping platform names, and placeholder letter icons. The home action now has a distinct outlined treatment and a contained share icon. The sheet uses a readable heading, a concise distinction between sharing the site and inviting players to a live room, a branded URL preview, consistent vector platform icons, and a high-contrast Copy Link button with a confirmed state. The layout was visually checked at 320px mobile and 1440px desktop; responsive tests cover every icon, the preview, and both native-share and fallback actions on the narrow viewport.
+
 ## Deliberately deferred
 
 - A full setup redesign, new animations, and new engagement mechanics require usability or funnel evidence before changing established flows.
