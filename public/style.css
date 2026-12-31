@@ -10,6 +10,7 @@ button:disabled{opacity:.45;cursor:default}
 button.go{background:var(--ink);color:#fff;font-size:20px;font-weight:800}
 button.link{background:none;text-decoration:underline;text-underline-offset:4px;padding-inline:8px}
 button.small{min-height:44px;padding:6px 14px;font-size:15px}
+@media(hover:hover){button:not(:disabled,.link):hover{filter:brightness(.94)}}
 :focus-visible{outline:4px solid #1467c9;outline-offset:2px}
 input,select,textarea{width:100%;min-height:48px;border:2px solid var(--ink);border-radius:12px;background:#fff;padding:8px 12px;font-size:17px}
 label{font-weight:600}

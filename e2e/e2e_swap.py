@@ -71,7 +71,12 @@ async def main():
     await H.click('[data-do=next]'); await play(); before=[await k.inner_text('.score') for k in ks]
     await H.click('[data-do=next]'); await ks[0].wait_for_selector('.tile',timeout=9000); await ks[0].screenshot(path='/tmp/w_line.png')
     # פתיחת הבחירה עוצרת את השעון, רווח לא מדלג, וביטול ממשיך
-    await H.click('[data-do=swapOn]'); await H.wait_for_selector('.swapbox'); await ks[0].wait_for_selector('text=המארח עצר את השעון'); await H.keyboard.press('Escape'); await ks[0].wait_for_selector('text=המארח עצר את השעון',state='detached')
+    await H.click('[data-do=swapOn]'); await H.wait_for_selector('.swapbox'); await ks[0].wait_for_selector('text=המארח עצר את השעון')
+    assert await H.evaluate("document.activeElement.dataset.do") == 'swapOff'
+    await H.keyboard.press('Tab'); assert await H.evaluate("document.activeElement.dataset.do") == 'subj'
+    await H.keyboard.press('Shift+Tab'); assert await H.evaluate("document.activeElement.dataset.do") == 'swapOff'
+    await H.keyboard.press('Escape'); assert await H.evaluate("document.activeElement.dataset.do") == 'swapOn'
+    await ks[0].wait_for_selector('text=המארח עצר את השעון',state='detached')
     await H.click('[data-do=swapOn]'); await H.click('.swapbox [data-v=english]'); await H.click('.swapbox [data-v=math]'); await H.click('.swapbox [data-v=science]'); await H.screenshot(path='/tmp/w_swap.png'); await H.set_viewport_size({'width':360,'height':640}); await H.screenshot(path='/tmp/w_swap_s.png'); assert await H.evaluate('document.documentElement.scrollWidth')<=360; await H.set_viewport_size({'width':1280,'height':720})
     await H.click('[data-do=swapGo]'); await H.wait_for_selector('text=שאלה 3 מתוך 12'); await play()
     after=[await k.inner_text('.score') for k in ks]; assert all(int(a)>=int(x) for a,x in zip(after,before)),(before,after)

@@ -130,6 +130,9 @@ async def main():
                 for tab in ('over', 'crowd', 'games', 'perf'):
                     await admin.click(f'[data-tab={tab}]')
                     await fits(admin, f"admin {tab} {width}")
+                    targets = await admin.locator('main button, main select').evaluate_all(
+                        "xs=>xs.filter(x=>x.getClientRects().length && !x.disabled).map(x=>({name:x.textContent.trim()||x.ariaLabel,height:x.getBoundingClientRect().height})).filter(x=>x.height<44)")
+                    assert not targets, (f"admin touch targets {tab} {width}", targets)
             assert not errors, errors
             print("responsive ok")
             await browser.close()

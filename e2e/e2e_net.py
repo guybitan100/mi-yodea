@@ -40,6 +40,11 @@ async def main():
     await asyncio.sleep(.5);await H.screenshot(path='/tmp/n_avlobby.png');assert await H.evaluate("""(()=>{const d=document.createElement('div');return ['','happy','think','wow'].some(m=>{d.innerHTML=Sprites.fruit(10412,m||undefined);return [...document.querySelectorAll('.fruit')].some(e=>e.innerHTML===d.firstChild.innerHTML)})})()"""),'avatar missing on host'
     print('joined 3')
     await H.click('[data-do=pad]');await H.screenshot(path='/tmp/n_pad.png')
+    assert await H.evaluate("document.activeElement.dataset.do") == 'padoff'
+    await H.keyboard.press('Tab');assert await H.evaluate("document.activeElement.dataset.do") == 'padoff'
+    await H.keyboard.press('Shift+Tab');assert await H.evaluate("document.activeElement.dataset.do") == 'padoff'
+    await H.keyboard.press('Escape');assert await H.evaluate("document.activeElement.dataset.do") == 'pad'
+    await H.click('[data-do=pad]')
     R=await pg(390,780);bad=await pg(390,780);await bad.goto(U+f'#{pin}-aaaaaaaaaa');await bad.wait_for_selector('text=כבר לא בתוקף')
     key=await H.evaluate("(()=>{const o=qr.svg;let u;qr.svg=x=>{u=x;return o(x)};document.querySelector('[data-do=padoff]').click();document.querySelector('[data-do=pad]').click();return u})()")
     await R.goto(key);await R.wait_for_selector('.pad');assert not await H.query_selector('.padqr');print('remote ok')
