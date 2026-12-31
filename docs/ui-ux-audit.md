@@ -1,6 +1,6 @@
 # Quizzo — UI/UX audit
 
-31 December 2026 · Web experience only · Hebrew RTL
+1 January 2027 · Web experience only · Hebrew RTL
 
 ## Coverage and method
 
@@ -8,7 +8,7 @@ Reviewed the screen templates and shared components in `public/app.js`, `public/
 
 | Screen family | States reviewed | Assessment |
 | --- | --- | --- |
-| Entry and identity | Home, PIN, account, loading, avatar, exit/closed room | Clear primary actions and RTL; avatar join action fits small phones. |
+| Entry and identity | Home, PIN, share dialog, account, loading, avatar, exit/closed room | Clear primary actions and RTL; avatar join and share actions fit small phones. |
 | Discovery and setup | My quizzes, ready-made subjects, question bank, topic board, game modes/settings | Subject-to-quiz flow is clear; long setup screens scroll naturally and keep the launch action in a dock. |
 | Authoring | Quiz type/template, editor, image/answer controls, import | Touch controls and labels are generally clear; editor scroll is expected on phone. |
 | Host game | Lobby/QR, waiting, question, answers, reveal, board, end, remote pad | PIN/QR and next action are prominent; dialog keyboard containment needed correction. |
@@ -25,7 +25,7 @@ Reviewed the screen templates and shared components in `public/app.js`, `public/
 
 The main remaining flow difference is density: on a 320×568 viewport, the empty-library setup is about 1,366px tall and the quiz-type chooser about 1,791px. A progressive setup could reduce decision load, but changing that flow without completion/drop-off evidence would be speculative and could hide useful controls. It was therefore not redesigned in this release.
 
-## Verified improvements in this release
+## Verified improvements in v3.9.10
 
 | Finding | Change | Acceptance measure |
 | --- | --- | --- |
@@ -36,6 +36,18 @@ The main remaining flow difference is density: on a 320×568 viewport, the empty
 | Admin acquisition label still said “האפליקציה” for an old source key | Label historical records “מקור ישן” | Current web-only experience is no longer described as a native app. |
 
 Color check: white answer text against the four answer colors is approximately 5.7:1–8.4:1, above WCAG AA's 4.5:1 normal-text threshold. The primary dark ink on yellow is above 10:1. No palette change was justified. Focus-visible styling and reduced-motion behavior already exist, so they were retained.
+
+## Sharing audit and v3.9.11 upgrade
+
+The live room already has a QR/PIN, and link challenges already invoke native sharing where possible, but the home screen had no way to recommend Quizzo itself. This was a concrete discovery gap, not a reason to change the game flow.
+
+- [Kahoot!](https://support.kahoot.com/hc/en-us/articles/115001615507-How-to-share-a-kahoot?sort_by=votes) offers a share dialog with Copy and social/email destinations; its [mobile flow](https://support.kahoot.com/hc/en-us/articles/115016109648-How-to-assign-a-kahoot-in-Kahoot-mobile-app) opens the device share menu.
+- [Wayground/Quizizz](https://help.wayground.com/support/solutions/articles/158000405114-share-a-wayground-resource) uses a Share → Copy link pattern; [live sessions](https://help.wayground.com/support/solutions/articles/158000404926-host-an-assessment-quiz-in-mastery-peak-mode) expose a session link, code, and QR.
+- [Mentimeter](https://help.mentimeter.com/en/articles/410895-let-your-audience-connect-to-your-menti-via-a-link) makes Copy link available in a Share menu and keeps join instructions accessible during a presentation. The [Web Share API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Share_API) is a progressive enhancement requiring a user gesture and a supported secure browser, so it cannot be the only route.
+
+Quizzo now has a visible “שתפו חברים” action alongside the guide without adding a row to the short mobile home screen. Its dialog offers native device sharing when supported, plus WhatsApp, Telegram, Facebook, X/Twitter, email, and a one-click Copy Link with visible confirmation. The message explicitly shares the public home page—not a temporary live-room invitation—and explains that players join a room with its code later. The dialog is keyboard-contained, background content becomes inert, and all destinations use the canonical `https://www.quizzo.co.il/` URL.
+
+The public page now supplies a canonical link, `he_IL` Open Graph metadata, a branded JPEG preview with alt text, and Twitter card fields. The share action and dialog fit a 320×568 viewport; browser tests verify the destinations, copy feedback, native-share payload, focus behavior, and metadata. These tests do not post to external platforms or certify their logged-in previews.
 
 ## Deliberately deferred
 

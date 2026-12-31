@@ -54,9 +54,44 @@ async def main():
                 assert result["top"] >= -1 and result["bottom"] <= result["height"] + 1, (name, result)
 
             await host.goto(URL)
+            assert await host.locator('link[rel=canonical]').get_attribute('href') == SITE
+            assert await host.locator('meta[property="og:url"]').get_attribute('content') == SITE
+            assert await host.locator('meta[property="og:locale"]').get_attribute('content') == 'he_IL'
+            assert await host.locator('meta[property="og:image"]').get_attribute('content') == SITE + 'logo.jpeg'
             for width, height in [(320, 568), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"home {width}")
+                if width <= 390:
+                    await action_visible(host, '[data-do=shareOn]', f"share entry {width}")
+                await host.click('[data-do=shareOn]')
+                assert await host.locator('.share-target').count() == 5
+                assert await host.locator('.home').evaluate('(x)=>x.inert')
+                await fits(host, f"share dialog {width}")
+                dialog = await host.locator('.share-sheet').evaluate('(x)=>({top:x.getBoundingClientRect().top,bottom:x.getBoundingClientRect().bottom,height:innerHeight})')
+                assert dialog['top'] >= -1 and dialog['bottom'] <= dialog['height'] + 1, dialog
+                if width == 320:
+                    await host.screenshot(path="/tmp/quizzo-share-320.png")
+                await host.keyboard.press('Escape')
+                assert await host.evaluate("document.activeElement.dataset.do") == 'shareOn'
+            await host.set_viewport_size({"width": 320, "height": 568})
+            await host.evaluate("()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}})")
+            await host.click('[data-do=shareOn]')
+            links = await host.locator('.share-target').evaluate_all("xs=>xs.map(x=>x.href)")
+            assert all(SITE.replace('https://', 'https%3A%2F%2F').replace('/', '%2F') in link for link in links), links
+            await host.click('[data-do=shareCopy]')
+            assert await host.evaluate('window.copied') == SITE
+            assert 'הקישור הועתק' in await host.inner_text('[data-do=shareCopy]')
+            await host.keyboard.press('Tab')
+            assert await host.evaluate("document.activeElement.dataset.do") == 'shareOff'
+            await host.keyboard.press('Shift+Tab')
+            assert await host.evaluate("document.activeElement.dataset.do") == 'shareCopy'
+            await host.keyboard.press('Escape')
+            await host.evaluate("()=>{Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedData=data}});Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true})}")
+            await host.click('[data-do=shareOn]')
+            await host.click('[data-do=shareNative]')
+            shared = await host.evaluate('window.sharedData')
+            assert shared['url'] == SITE and 'חידון חי' in shared['text'], shared
+            assert not await host.locator('.share-sheet').count()
             await host.click('[data-do=setup]')
             for width, height in [(320, 568), (390, 844), (768, 1024), (1440, 900)]:
                 await host.set_viewport_size({"width": width, "height": height})
