@@ -47,8 +47,19 @@ test('כתיבת תשובה: כל נוסח מתקבל, ואף תשובה שגו�
 });
 test('ייבוא שאלות מה שונה למסד משאיר tf כמחרוזת ריקה, לא NULL', () => {
   const rows = require('node:fs').readFileSync(require('node:path').join(__dirname, '../cloud/questions.csv'), 'utf8').split('\n').filter(row => row.includes(',"odd",'));
-  assert.equal(rows.length, 30);
+  assert.equal(rows.length, 630);
   assert.ok(rows.every(row => /,"",$/.test(row)), 'tf חייב להיות מחרוזת ריקה ו-typed יכול להיות NULL');
+});
+test('חידות ציוריות מאותה משפחה מקבלות מזהים ונתוני הצלחה נפרדים', () => {
+  const b = new Bank({ dir: tmp() }), odd = b.seed.filter(q => q.subject === 'odd');
+  assert.equal(odd.length, 630);
+  assert.equal(new Set(odd.map(q => q.id)).size, odd.length);
+  const pair = odd.filter(q => q.text.startsWith('איזה איור אינו בעל חיים?')).slice(0, 2);
+  assert.equal(pair.length, 2);
+  b.learn(pair.map((q, i) => ({ text: q.text, type: 'choice', right: i + 1, answered: 10, of: 10 })));
+  assert.deepEqual(pair.map(q => b.d.stats[q.id].right), [1, 2]);
+  b.hide(pair[0].id);
+  assert.ok(!b.live.some(q => q.id === pair[0].id) && b.live.some(q => q.id === pair[1].id));
 });
 test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות הגיל, ו-20 לפחות לכל רמה בשאר הנושאים', () => {
   const { PARSHIOT } = require('../public/engine.js'), list = require('../bank.json'), n = f => list.filter(f).length;
@@ -56,11 +67,15 @@ test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות �
   for (const s of ['english', 'science', 'media']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
   for (let g = 1; g <= 6; g++) {
     const odd = list.filter(q => q.subject === 'odd' && q.grade === g);
-    assert.equal(odd.length, 5, `מה שונה, רמה ${g}`);
+    assert.ok(odd.length >= 100, `מה שונה, רמה ${g}: ${odd.length}`);
     assert.ok(odd.every(q => q.options.length === 4 && q.options[q.correct] && q.explain && !q.tf));
-    assert.ok(odd.every(q => q.options.every(o => /[\p{Extended_Pictographic}△◯□◇▭▱■⬡⊥]/u.test(o))), `חסר ציור באפשרויות של רמה ${g}`);
-    const { fromBank } = require('../public/engine.js');
+    assert.ok(odd.every(q => q.options.every(o => /\p{S}/u.test(o))), `חסר ציור באפשרויות של רמה ${g}`);
+    assert.ok(odd.every(q => new Set(q.options).size === 4 && !/\d/.test(q.text)), `שאלה חוזרת או מספרית ברמה ${g}`);
+    const { fromBank, perTopic } = require('../public/engine.js');
     assert.deepEqual(new Set(fromBank(list, { grade: g, subjects: ['odd'] }, 20).map(q => q.grade)), new Set([g]));
+    const hundred = perTopic(list, { grade: g, subjects: ['odd'] }, 100);
+    assert.equal(hundred.length, 100);
+    assert.ok(hundred.every(q => q.grade === g));
   }
   const numericOdd = list.filter(q => q.topic === 'מה שונה מספרית');
   assert.equal(numericOdd.length, 14);

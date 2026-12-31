@@ -52,6 +52,7 @@ seed = 2767980456; // קבוע, כדי ששאלות החשבון הקיימות 
 const PER = 30;
 for (const g of [1, 2, 3, 4, 5, 6]) { const seen = new Set(); let i = 0; while (seen.size < PER) { const q = M[g][i++ % M[g].length](); if (seen.has(q[0]) || q[2].length !== 3) continue; seen.add(q[0]); add(g, 'math', '', ...q); } }
 read(['science', 'media', 'odd', ['odd_math', 'math']]);
+for (const q of require('./odd_visual.js').visualOdd()) { seed = seedOf(q.text); add(q.grade, 'odd', '', q.text, q.right, q.wrong, q.explain); }
 for (const [grade, show, text, right, wrong, tf] of require('./shows.js').shows(fs.readFileSync(path.join(__dirname, 'shows.txt'), 'utf8'), (text, list, n) => { seed = seedOf(text); if (list.length < n) throw new Error('חסרות תשובות שגויות: ' + text); return shuffle(list).slice(0, n); })) {
   seed = seedOf(text); if (wrong.includes(right)) throw new Error('התשובה הנכונה גם שגויה: ' + text); add(grade, 'media', show, text, right, wrong); phrased.set(text, tf);
 }

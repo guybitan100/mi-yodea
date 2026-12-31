@@ -3,7 +3,11 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { SUBJECTS } = require('./ai.js'), { fromBank } = require('./public/engine.js');
 const norm = t => t.replace(/[\u0591-\u05C7\u2066-\u2069]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase();
-const idOf = q => crypto.createHash('sha256').update(q.grade + '|' + q.subject + '|' + norm(q.text)).digest('hex').slice(0, 12);
+/* בחידות החזותיות החדשות האיורים שבסוף השאלה מבדילים בין חידות מאותה משפחה.
+   השאלות הישנות נשארות עם אותו מזהה, כדי לשמר הסתרות ונתוני הצלחה קיימים. */
+const visualSuffix = t => t.includes('? ') ? t.slice(t.indexOf('? ') + 2) : '';
+const keyOf = q => norm(q.text) + (q.subject === 'odd' && visualSuffix(q.text) ? '|' + visualSuffix(q.text) : '');
+const idOf = q => crypto.createHash('sha256').update(q.grade + '|' + q.subject + '|' + keyOf(q)).digest('hex').slice(0, 12);
 
 class Bank {
   constructor({ dir, ai, dailyLimit = 100, now = Date.now }) {
@@ -26,8 +30,8 @@ class Bank {
   hide(id) { if (this.live.some(q => q.id === id)) { this.d.hidden.push(id); this.save(); } }
   /* רק סיכומים לשאלה: כמה ענו נכון מתוך כמה. בלי שמות ובלי חדרים */
   learn(report) {
-    const byText = new Map(this.live.map(q => [norm(q.text), q.id])); let hit = false;
-    for (const r of report) { const id = !r.second && !['poll', 'open', 'bluff'].includes(r.type) && r.answered && byText.get(norm(r.text)); if (!id) continue; const s = this.d.stats[id] ??= { right: 0, of: 0 }; s.right += r.right; s.of += r.answered; hit = true; }
+    const byText = new Map(this.live.map(q => [q.subject === 'odd' && visualSuffix(q.text) ? q.text : norm(q.text), q.id])); let hit = false;
+    for (const r of report) { const id = !r.second && !['poll', 'open', 'bluff'].includes(r.type) && r.answered && (byText.get(r.text) || byText.get(norm(r.text))); if (!id) continue; const s = this.d.stats[id] ??= { right: 0, of: 0 }; s.right += r.right; s.of += r.answered; hit = true; }
     if (hit) this.save();
   }
   practice({ grade, subjects, topic, show, count }) {

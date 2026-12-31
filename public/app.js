@@ -230,7 +230,7 @@ const pickName = s => s === 'parasha' && pickq.topic ? topicName(pickq.topic) : 
 const countPick = got => {
   const far = pickq.topic ? 0 : got.filter(q => q.grade !== pickq.grade && leveled(q.subject)).length, short = pickq.subjects.map(s => [s, got.filter(q => q.subject === s).length]).filter(([, n]) => n < pickq.count);
   const one = pickq.topic && !isBook(pickq.topic), own = one ? got.filter(q => q.topic === pickq.topic).length : 0, more = one ? got.filter(q => q.subject === 'parasha').length - own : 0;
-  const counts = pickq.subjects.length === 1 && pickq.subjects[0] === 'odd' ? [5] : COUNTS;
+  const counts = COUNTS;
   return `<label for="ct">${pickq.subjects.length > 1 ? 'כמה שאלות מכל נושא?' : 'כמה שאלות?'}</label><select id="ct" data-pick="count">${counts.map(n => `<option ${n === pickq.count ? 'selected' : ''}>${n}</option>`).join('')}</select>${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : pickName(s)}: במאגר יש ${nq(n)}.</small>`).join('')}`;
 };
 /* בנכון או לא נכון חצי מהתשובות נכונות וחצי לא, בסדר אקראי. הגרלה נפרדת לכל שאלה יצאה לפעמים "נכון" בכולן */
@@ -850,7 +850,7 @@ const DO = {
   async topics() { if (!DEMO) await ask('list'); go('topics'); }, cat(d) { const on = new Set(opts.cats); on.has(d.v) ? on.delete(d.v) : on.add(d.v); opts.cats = Object.keys(SUBJ).filter(k => on.has(k)); store.set('opts', opts); draw(); },
   tough(d) { opts.hard = d.v; store.set('opts', opts); draw(); }, rows(d) { opts.rows = +d.v; store.set('opts', opts); draw(); },
   topicsGo() { const board = { cats: [...opts.cats], rows: opts.rows, hard: opts.hard }; couchNew(boardQuiz(bank.questions, board.cats, board.rows, board.hard), { board }); },
-  back() { go('edit'); }, style(d) { pickq.style = d.v; keepPick(); }, async subject(d) { pickq.subjects = [d.v]; pickq.topic = pickq.show = ''; pickq.count = d.v === 'odd' ? 5 : 10; if (d.v === 'odd') pickq.style = 'choice'; store.set('pick', pickq); await DO.bank(); },
+  back() { go('edit'); }, style(d) { pickq.style = d.v; keepPick(); }, async subject(d) { pickq.subjects = [d.v]; pickq.topic = pickq.show = ''; pickq.count = 10; if (d.v === 'odd') pickq.style = 'choice'; store.set('pick', pickq); await DO.bank(); },
   kind(d) { const q = blank(); swap(q, d.v); draft = { title: '', questions: [q] }; cur = 0; stash(); go('edit'); }, async bank() { if (!DEMO) await ask('list'); go('bank'); },
   grade(d) { pickq.grade = +d.i; keepPick(); }, subj(d) { const s = pickq.subjects, i = s.indexOf(d.v); if (i < 0) s.push(d.v); else if (s.length > 1) s.splice(i, 1); if (!s.includes('parasha')) pickq.topic = ''; if (!s.includes('media')) pickq.show = ''; keepPick(); },
   async compose() {
