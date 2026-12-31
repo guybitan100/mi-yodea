@@ -44,15 +44,16 @@ async def main():
     got={};[got.__setitem__(x['game']['id'],x['game']) for x in seen()[n:] if x.get('game')];got=list(got.values());assert len(got)==2 and got[0].get('done') and got[0]['played']==2 and got[0]['place']=='couch' and not got[1].get('done'),got;print('couch ok')
     s=await pg(360,700);await s.goto(U);await s.wait_for_timeout(400);await s.screenshot(path='/tmp/st_home.png');assert await s.evaluate('document.documentElement.scrollWidth')<=360
     # הדשבורד: בלי כניסה, חשבון רגיל, ומנהל-על
-    A=await pg(390,844);await A.goto(U+'admin.html');await A.wait_for_selector('text=רק לחשבון של מנהל-העל');W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','guy@test.co');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')
-    await A.fill('#em','guy@test.co');await A.fill('#ps','wrong');await A.click('.in button');await A.wait_for_selector('text=לא נכונים');await A.fill('#ps','secret-123');await A.click('.in button');await A.wait_for_selector('text=החשבון הזה לא מנהל-על');assert not await A.query_selector('.kpi')
-    seen(admin='guy@test.co');await A.reload();await A.wait_for_selector('.kpi');assert 'עכשיו באתר: 3' in await A.inner_text('body');assert not await A.query_selector('.bar img') and '<img' in await A.inner_text('body')
+    A=await pg(390,844);await A.goto(U+'admin.html');await A.wait_for_selector('text=רק לחשבון של מנהל-העל');assert await A.locator('form input').count()==1 and await A.locator('#ps').count()==1 and await A.locator('#em').count()==0
+    W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','guy.bitan@gmail.com');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')
+    await A.fill('#ps','wrong');await A.click('.in button');await A.wait_for_selector('text=לא נכונים');await A.fill('#ps','secret-123');await A.click('.in button');await A.wait_for_selector('text=החשבון הזה לא מנהל-על');assert not await A.query_selector('.kpi')
+    seen(admin='guy.bitan@gmail.com');await A.reload();await A.wait_for_selector('.kpi');assert 'עכשיו באתר: 3' in await A.inner_text('body');assert not await A.query_selector('.bar img') and '<img' in await A.inner_text('body')
     for t in('crowd','games','perf','over'):
       await A.click(f'[data-tab={t}]');assert await A.evaluate('document.documentElement.scrollWidth')<=390,t;tx=await A.inner_text('main');assert 'undefined' not in tx and 'NaN' not in tx,(t,tx[:300])
     for d in(1,7,90,365):await A.click(f'[data-days="{d}"]');await A.wait_for_selector('.plot')
     await A.select_option('[data-f=device]','phone');await A.wait_for_selector('.plot');await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
     async with A.expect_download() as d:await A.click('[data-do=csv]')
-    assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);await A.click('[data-do=out]');await A.wait_for_selector('#em');print('admin ok')
+    assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);await A.click('[data-do=out]');await A.wait_for_selector('#ps');assert await A.locator('#em').count()==0;print('admin ok')
     print('errors',set(errs));assert not errs;await b.close()
   finally:
     for s in srv:s.terminate()
