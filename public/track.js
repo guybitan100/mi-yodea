@@ -6,11 +6,11 @@ const Track = (() => {
   const uuid = () => crypto.randomUUID ? crypto.randomUUID() : [8, 4, 4, 4, 12].map(n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => (x % 16).toString(16)).join('')).join('-');
   const agent = (ua, touch) => { const os = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch > 1 ? 'ios' : /Android/.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : /CrOS/.test(ua) ? 'chromeos' : /Mac OS X/.test(ua) ? 'macos' : /Linux/.test(ua) ? 'linux' : 'other';
     return { os, browser: /Edg/.test(ua) ? 'edge' : /SamsungBrowser/.test(ua) ? 'samsung' : /OPR\//.test(ua) ? 'opera' : /Firefox|FxiOS/.test(ua) ? 'firefox' : /Chrome|CriOS/.test(ua) ? 'chrome' : /Safari/.test(ua) ? 'safari' : 'other', device: /TV|Tizen|Web0S/.test(ua) ? 'tv' : /iPad|Tablet/.test(ua) || os === 'android' && !/Mobile/.test(ua) || os === 'ios' && /Macintosh/.test(ua) ? 'tablet' : /Mobi|iPhone|Android/.test(ua) ? 'phone' : 'desktop' }; };
-  const from = (ref, here, hash, app) => { if (app) return 'app'; const utm = new URL(here).searchParams.get('utm_source'); if (utm) return utm.replace(/[^\w.-]/g, '').slice(0, 60); if (/^#\d{6}/.test(hash)) return 'qr'; if (hash.length > 20) return 'challenge'; try { const h = new URL(ref).hostname.replace(/^(www|m|l|lm)\./, ''), own = new URL(here).hostname.replace(/^(www|m|l|lm)\./, ''); return h === own ? '' : h; } catch { return ''; } };
+  const from = (ref, here, hash) => { const utm = new URL(here).searchParams.get('utm_source'); if (utm) return utm.replace(/[^\w.-]/g, '').slice(0, 60); if (/^#\d{6}/.test(hash)) return 'qr'; if (hash.length > 20) return 'challenge'; try { const h = new URL(ref).hostname.replace(/^(www|m|l|lm)\./, ''), own = new URL(here).hostname.replace(/^(www|m|l|lm)\./, ''); return h === own ? '' : h; } catch { return ''; } };
   /* post שולח למסד. held: אחסון של הלשונית. store: אחסון של הדפדפן */
-  const start = ({ post, store, held, app, now = Date.now }) => {
+  const start = ({ post, store, held, now = Date.now }) => {
     const nav = navigator, off = () => store.get('nostat', false) || nav.globalPrivacyControl === true || nav.doNotTrack === '1' || nav.webdriver && !window.MI_TRACK, old = held.get(), fresh = !old || now() - old.last > 30 * 60e3;
-    const v = fresh ? { id: uuid(), secs: 0, role: 'visitor', steps: [], step: '', fail: 0, source: from(document.referrer, location.href, location.hash, app), game: null, live: false } : old;
+    const v = fresh ? { id: uuid(), secs: 0, role: 'visitor', steps: [], step: '', fail: 0, source: from(document.referrer, location.href, location.hash), game: null, live: false } : old;
     if (fresh && !off()) { const p = store.get('seen', 0); if (p) v.gap = Math.max(0, Math.floor((now() - p) / 6e4)); }
     let timer, sent = ''; const who = agent(nav.userAgent, nav.maxTouchPoints);
     const send = () => {

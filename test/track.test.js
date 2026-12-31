@@ -10,7 +10,7 @@ test('מדידה: זיהוי מכשיר ודפדפן בלי לשמור את המ
 });
 test('מדידה: מאיפה הגיעו, בלי הכתובת המלאה', () => {
   const U = 'https://www.quizzo.co.il/'; assert.equal(Track.from('https://www.google.com/search?q=secret', U, ''), 'google.com'); assert.equal(Track.from(U, U, ''), ''); assert.equal(Track.from('https://quizzo.co.il/', U, ''), ''); assert.equal(Track.from('', U, ''), ''); assert.equal(Track.from('לא כתובת', U, ''), '');
-  assert.equal(Track.from('', U, '#123456'), 'qr'); assert.equal(Track.from('', U, '#' + 'x'.repeat(200)), 'challenge'); assert.equal(Track.from('', U + '?utm_source=what<s>app', ''), 'whatsapp'); assert.equal(Track.from('', U, '', true), 'app');
+  assert.equal(Track.from('', U, '#123456'), 'qr'); assert.equal(Track.from('', U, '#' + 'x'.repeat(200)), 'challenge'); assert.equal(Track.from('', U + '?utm_source=what<s>app', ''), 'whatsapp');
   Track.none.step('x'); Track.none.begin({}); Track.none.off = true; assert.equal(Track.none.off, false);
 });
 
@@ -26,9 +26,9 @@ test('מדידה: שגיאה נחתכת בציטוט הראשון, וזמן הה
   for (const k in G) { keep[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: G[k], configurable: true, writable: true }); }
   try {
     let t = 1e6, last; const box = () => { const m = {}; return { get: (k, d) => m[k] ?? d ?? null, set: (k, v) => { m[k] = v; } }; }, held = { v: null, get() { return this.v; }, set(v) { this.v = v; } };
-    const k = Track.start({ post: async p => { last = p; }, store: box(), held, app: false, now: () => t });
+    const k = Track.start({ post: async p => { last = p; }, store: box(), held, now: () => t });
     k.error(`Failed at "O'Hara's secret" near 'Dan's quiz'`); k.send(); assert.equal(last.error, 'Failed at ');
-    const e = async m => { let q; const x = Track.start({ post: async p => { q = p; }, store: box(), held: { v: null, get() { return this.v; }, set(v) { this.v = v; } }, app: false, now: () => t }); x.error(m); x.send(); return q.error; };
+    const e = async m => { let q; const x = Track.start({ post: async p => { q = p; }, store: box(), held: { v: null, get() { return this.v; }, set(v) { this.v = v; } }, now: () => t }); x.error(m); x.send(); return q.error; };
     assert.equal(await e("Can't find variable: foo"), "Can't find variable: foo"); assert.equal(await e("can't read 'Dan's quiz'"), "can't read ");
     k.begin({ place: 'couch' }); t += 60e3; k.drop(); k.send(); assert.equal(last.game.secs, 60);
     t += 600e3; k.resume({ place: 'couch' }); t += 30e3; k.end({ played: 1, players: 2 }); k.send(); assert.equal(last.game.secs, 90);

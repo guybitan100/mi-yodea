@@ -141,9 +141,6 @@ async def main():
       text=await x.inner_text('#app');assert T in text and Qt in text and O in text,text
       await asyncio.sleep(.3);assert await x.evaluate('window.p===undefined&&!document.querySelector("#app img[src=x],#app script,#app svg[onload]")')
       print('html as text ok')
-      app=await page(390,844);await app.add_init_script('window.APP=true');await app.goto(U);await app.click('[data-do=setup]');await paste(app,QUIZZES[1])
-      assert await app.query_selector('[data-do=restore]') and not await app.query_selector('[data-do=backup]'),'באפליקציה אין כפתור גיבוי'
-      print('app ok')
     finally:stop(srv)
 
     # ---------- שרת ביתי ----------

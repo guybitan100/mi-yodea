@@ -1,8 +1,0 @@
-{
-  "appId": "io.github.guybitan100.miyodea",
-  "appName": "Quizzo",
-  "webDir": "www",
-  "backgroundColor": "#ffc42e",
-  "server": { "androidScheme": "http" },
-  "ios": { "contentInset": "never" }
-}

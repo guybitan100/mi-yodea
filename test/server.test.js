@@ -29,9 +29,9 @@ test('סיסמה, קודים שגויים וקבצים', async () => {
   const logo = await fetch(a.base + '/logo.jpeg'); assert.equal(logo.status, 200); assert.equal(logo.headers.get('content-type'), 'image/jpeg'); assert.ok((await logo.arrayBuffer()).byteLength > 100000);
   await a.down();
 });
-test('האפליקציות מורשות לפנות לשרת, ואתרים אחרים לא', async () => {
+test('השרת אינו פותח גישת CORS למקורות זרים', async () => {
   const a = await up(), get = o => fetch(a.base + '/healthz', { headers: { origin: o } }).then(r => r.headers.get('access-control-allow-origin'));
-  assert.equal(await get('capacitor://localhost'), 'capacitor://localhost'); assert.equal(await get('http://localhost'), 'http://localhost'); assert.equal(await get('https://evil.example'), null); await a.down();
+  assert.equal(await get('http://other.example'), null); assert.equal(await get('https://evil.example'), null); await a.down();
 });
 test('שלט: חזרה למשחק פתוח עם סיסמה, והתשובה נשלחת רק אליו', async () => {
   const a = await up(), room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }), act = (token, action, data) => a.post(`rooms/${room.pin}/act`, { token, action, data });

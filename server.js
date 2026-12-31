@@ -7,7 +7,7 @@ const { Bank } = require('./bank.js'), { Library } = require('./library.js');
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 const FILES = new Set(fs.readdirSync(PUB));
-const VERSION = require('./package.json').version, HOUR = 3600e3, APP_ORIGINS = new Set(['capacitor://localhost', 'http://localhost', 'https://localhost']);
+const VERSION = require('./package.json').version, HOUR = 3600e3;
 
 function lanAddress() {
   const all = Object.values(os.networkInterfaces()).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address);
@@ -152,8 +152,6 @@ function createServer(opts = {}) {
   const server = http.createServer(async (req, res) => {
     res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('x-frame-options', 'DENY');
     res.setHeader('content-security-policy', "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-    /* האפליקציות לטלפון פונות מכתובת פנימית קבועה. אין עוגיות, ולכל פעולה נדרש אסימון או סיסמה */
-    if (APP_ORIGINS.has(req.headers.origin)) { res.setHeader('access-control-allow-origin', req.headers.origin); res.setHeader('vary', 'origin'); }
     try {
       let url; try { url = new URL(req.url, 'http://x'); } catch { throw refuse('bad_url', 'כתובת לא תקינה', 400); }
       if (url.pathname === '/healthz') return json(res, 200, { ok: true, rooms: rooms.size, version: VERSION });
