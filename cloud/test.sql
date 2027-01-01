@@ -83,9 +83,13 @@ do $$ declare r jsonb := public.stats(7); begin
 end $$;
 select public.track('{"id":"20000000-0000-0000-0000-000000000001","game":{"id":"30000000-0000-0000-0000-000000000002"}}');
 select public.track('{"id":"20000000-0000-0000-0000-000000000005"}');
-do $$ declare r jsonb := public.stats(7); begin
+reset role;
+do $$ begin
   assert (select excluded from public.visits where id = '20000000-0000-0000-0000-000000000001');
   assert not exists (select 1 from public.visits where id = '20000000-0000-0000-0000-000000000005');
+end $$;
+set role authenticated;
+do $$ declare r jsonb := public.stats(7); begin
   assert (r->'cur'->>'visits')::int = 2 and (r->'cur'->>'games')::int = 0 and (r->'total'->>'visits')::int = 2 and (r->'total'->>'users')::int = 0, r::text;
 end $$;
 reset role; set request.jwt.sub = ''; insert into public.visits (id, gap_m, device) select gen_random_uuid(), 60, 'phone' from generate_series(1, 300); set role anon; select public.track('{"id":"20000000-0000-0000-0000-000000000009"}'); reset role;
