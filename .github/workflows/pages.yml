@@ -29,6 +29,7 @@ jobs:
           cp CNAME site/CNAME
           cp public/icon.svg public/icon.png public/app.webmanifest public/logo.jpeg docs/share.jpg site/
           if [ -f docs/og.png ]; then cp docs/og.png site/; fi
+          cp -r public/words site/words # קריינות לתשובות באנגלית
           node cloud/build-admin.js site/admin.html
           cp docs/quizzo-explainer.mp4 site/video.mp4 # הסרטון הקצר, ב-README
           cp docs/quizzo-guide-en.mp4 site/guide-en.mp4 # אותו מדריך באנגלית

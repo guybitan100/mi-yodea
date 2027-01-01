@@ -93,6 +93,12 @@ test('לכל נושא במאגר יש שם בעברית באתר, בדשבורד
   assert.equal(sql.length, 2);
   for (const s of new Set(require('../bank.json').map(q => q.subject))) { for (const src of [app, admin]) assert.match(src, new RegExp(`\\b${s}: '[^']*[א-ת]`), s); assert.ok(Object.hasOwn(require('../ai.js').SUBJECTS, s), s); assert.ok(sql.every(x => x.includes(`'${s}'`)), s); }
 });
+test('קריינות: לכל תשובה בשאלות שמוקראות יש קובץ, ואין קובץ מיותר', () => {
+  const Words = require('../public/words.js'), list = require('../bank.json'), dir = path.join(__dirname, '../public/words'), want = new Set();
+  assert.equal(Words.ask.length, 46);
+  for (const t of Words.ask) { const q = list.find(q => q.text === t); assert.ok(q.subject === 'english' && q.grade >= 4, t); for (const o of q.options) want.add(Words.file(o) + '.mp3'); }
+  assert.deepEqual(fs.readdirSync(dir).sort(), [...want].sort()); for (const f of want) { const n = fs.statSync(path.join(dir, f)).size; assert.ok(n > 1500 && n < 30000, `${f}: ${n}`); }
+});
 test('נושא שהוסר: אין שאלות שלו במאגר, ושאלות ישנות שנשמרו בו לא מוצגות', () => {
   const b = new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'old-')) }), q = { grade: 2, subject: 'history', topic: '', text: 'ישנה', options: ['א', 'ב'], correct: 0 };
   assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'geography', 'geometry', 'math', 'media', 'odd', 'parasha', 'science']);

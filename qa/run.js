@@ -57,6 +57,7 @@ const browser = (file, args, pass) => async () => { const r = await sh('python3'
       ['מעבר נושא, כמות לנושא ומסך בלי ריצוד', 'e2e_swap.py', ['.'], /errors set\(\)/, 3337, 45],
       ['גיבוי, שחזור ובחירת פרשה', 'e2e_backup.py', ['.'], /errors set\(\)/, 3444, 60],
       ['לוח נושאים, גלגלי הצלה, עזרה והקראה', 'e2e_party.py', ['.'], /errors set\(\)/, 3445, 45],
+      ['קריינות לתשובות באנגלית', 'e2e_words.py', ['.'], /words ok/, 3493, 45],
       ['חשבון מנהל וחידונים במסד הנתונים', 'e2e_cloud.py', ['.'], /errors set\(\)/, 3446, 30],
       ['מדידה אנונימית ודשבורד', 'e2e_stats.py', ['.'], /errors set\(\)/, 3447, 40],
       ['מסכים מותאמים וקוד QR', 'e2e_responsive.py', ['.'], /responsive ok/, 3449, 20],

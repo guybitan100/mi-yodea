@@ -1,0 +1,42 @@
+"""קריינות לתשובות באנגלית: במסך הגדול לבד ולפי הסדר, בטלפון בלחיצה, ובמסך אחד. הרצה: python3 e2e_words.py <תיקיית הפרויקט>"""
+import asyncio,json,os,subprocess,sys,time,urllib.request
+from playwright.async_api import async_playwright as P
+ROOT=sys.argv[1];PORT='3493';B='http://localhost:'+PORT
+SPY="""(()=>{window.heard=[];const f=window.fetch,names=new WeakMap();window.fetch=async(u,...a)=>{const r=await f(u,...a),m=/words\\/(.+)\\.mp3/.exec(String(u));if(m){const g=r.arrayBuffer.bind(r);r.arrayBuffer=async()=>{const b=await g();names.set(b,m[1]);return b}}return r};
+const C=window.AudioContext,d=C.prototype.decodeAudioData;C.prototype.decodeAudioData=async function(b){const n=names.get(b),x=await d.call(this,b);x._n=n;return x};const s=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&this.buffer._n)window.heard.push([this.buffer._n,document.querySelector('.tile.heard')?.innerText.trim()||'']);return s.apply(this,a)};
+window.said=[];const k=window.speechSynthesis;if(k)k.speak=u=>{window.said.push(u.text);setTimeout(()=>u.onend&&u.onend(),50)}})()"""
+Q=json.load(open(ROOT+'/bank.json',encoding='utf8'));pick=lambda t:next(q for q in Q if q['text']==t)
+E1=pick('מה צורת העבר של go?');E2=pick('מה ההפך של buy?');H1=pick('מה פירוש always?');LOW=next(q for q in Q if q['subject']=='english' and q['grade']<4 and all(o.isascii() for o in q['options']))
+strip=lambda q:{k:q[k] for k in('type','text','options','correct','seconds','explain')}
+async def main():
+  srv=subprocess.Popen(['node','server.js'],cwd=ROOT,env={**os.environ,'PORT':PORT,'HOST_PASSWORD':'t','DATA_DIR':'/tmp/words-data-'+str(os.getpid())},stdout=subprocess.DEVNULL);errs=[]
+  for _ in range(50):
+    try:urllib.request.urlopen(B+'/healthz');break
+    except Exception:time.sleep(.2)
+  try:
+   async with P() as p:
+    b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    async def pg(w,h):
+      c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));await x.add_init_script(SPY);return x
+    api=lambda path,d:json.load(urllib.request.urlopen(urllib.request.Request(B+'/api/'+path,json.dumps(d).encode(),{'content-type':'application/json'})))
+    api('quizzes',{'password':'t','op':'save','quiz':{'title':'אנגלית','questions':[strip(E1),strip(H1),strip(LOW),strip(E2)]}})
+    H=await pg(1280,720);await H.goto(B+'/#host');await H.fill('#pw','t');await H.click('text=כניסה >> nth=-1');await H.wait_for_selector('text=החידונים שלי');await H.uncheck('#o-approve');await H.click('[data-do=open]');pin=(await H.inner_text('.gate .big')).strip()
+    K=await pg(390,780);await K.goto(B+'/#'+pin);await K.click('.pick button >> nth=2');await K.click('text=זה אני');await K.wait_for_selector('text=אתם בפנים')
+    f=lambda q:[[__import__('re').sub(r'^-|-$','',__import__('re').sub(r'[^a-z0-9]+','-',o.lower())),o] for o in q['options']]
+    # המסך הגדול מקריא לבד את ארבע התשובות לפי הסדר, ומסמן כל אחת. הטלפון שותק עד שלוחצים
+    await H.click('[data-do=next]');await H.wait_for_function('()=>heard.length===4',timeout=20000);assert await H.evaluate('()=>heard')==f(E1),await H.evaluate('()=>heard');await H.wait_for_selector('.tile.heard',state='detached')
+    assert await K.evaluate('()=>heard.length')==0;await K.screenshot(path='/tmp/w_words_phone.png');await K.click('[data-do=hear]');await K.wait_for_function('()=>heard.length===4',timeout=15000);assert await K.evaluate('()=>heard')==f(E1)
+    assert await K.evaluate('()=>document.documentElement.scrollWidth<=innerWidth')
+    # חשיפת התשובה באמצע ההשמעה עוצרת אותה
+    await H.evaluate('()=>{heard=[]}');await H.click('[data-do=hear]');await H.wait_for_selector('.tile.heard');await H.screenshot(path='/tmp/w_words_host.png');await K.click('.tile >> nth=0');await H.wait_for_selector('.n');n=await H.evaluate('()=>heard.length');await H.wait_for_timeout(2500);assert await H.evaluate('()=>heard.length')==n<4,n
+    # תשובות בעברית, ושאלה מרמה נמוכה: בלי כפתור ובלי השמעה
+    for _ in range(2):
+      await H.evaluate('()=>{heard=[]}');await H.click('[data-do=next]');await H.wait_for_selector('.tile:not(.on):not(.dim) >> nth=3',timeout=20000);await K.wait_for_selector('.tile >> nth=3');await H.wait_for_timeout(900);assert not await H.evaluate('()=>heard.length') and not await H.locator('[data-do=hear]').count() and not await K.locator('[data-do=hear]').count();await K.click('.tile >> nth=0');await H.wait_for_selector('.n')
+    # צליל כבוי: לא מקריאים לבד, והכפתור עדיין עובד. קובץ שלא נטען מוקרא בקול של הדפדפן
+    await H.click('[data-do=sound]');await H.route('**/words/sell.mp3',lambda r:r.abort());await H.evaluate('()=>{heard=[];said=[]}');await H.click('[data-do=next]');await H.wait_for_selector('[data-do=hear]',timeout=20000);await H.wait_for_timeout(1200);assert await H.evaluate('()=>heard.length')==0
+    await H.click('[data-do=hear]');await H.wait_for_function("()=>said.includes('sell')",timeout=15000);assert [x[0] for x in await H.evaluate('()=>heard')]==['pay','find','bring'],await H.evaluate('()=>heard')
+    # מסך אחד, בלי טלפונים
+    C=await pg(1280,720);await C.goto(B+'/#host');await C.fill('#pw','t');await C.click('text=כניסה >> nth=-1');await C.click('[data-do=where][data-v=couch]');await C.click('[data-do=open]');await C.click('[data-do=couchPick] >> nth=0');await C.wait_for_function('()=>heard.length===4',timeout=20000);assert sorted(x[0] for x in await C.evaluate('()=>heard'))==sorted(x[0] for x in f(E1)) and all(a==b.lower() for a,b in await C.evaluate('()=>heard')),await C.evaluate('()=>heard')
+    assert not errs,errs;print('words ok')
+  finally:srv.kill()
+asyncio.run(main())

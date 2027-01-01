@@ -5,8 +5,8 @@ const { Room, GameError } = require('./public/engine.js');
 const { Bank } = require('./bank.js'), { Library } = require('./library.js');
 
 const PUB = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
-const FILES = new Set(fs.readdirSync(PUB));
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+const FILES = new Set([...fs.readdirSync(PUB), ...fs.readdirSync(path.join(PUB, 'words')).map(f => 'words/' + f)]);
 const VERSION = require('./package.json').version, HOUR = 3600e3;
 
 function lanAddress() {

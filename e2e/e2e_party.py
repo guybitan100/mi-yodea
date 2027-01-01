@@ -16,8 +16,9 @@ async def main():
     b=await p.chromium.launch()
     async def pg(w,h):
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and errs.append(m.text));await x.add_init_script(VOICE);return x
+    RECORDED=json.loads(re.search(r'ask: (\[.*?\]), file',open(ROOT+'/public/words.js',encoding='utf8').read()).group(1));clips=set()
     wide=lambda x:x.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי')
+    H=await pg(1280,720); H.on('response',lambda r:'/words/' in r.url and r.ok and clips.add(r.url.split('/',3)[3])); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי')
     # מה שנבחר כהה עם כתב לבן
     assert await H.evaluate("()=>[...document.querySelectorAll('.setup>section :is(.chips:not(.themes),.kinds) [aria-pressed=true]')].every(e=>getComputedStyle(e).color==='rgb(255, 255, 255)')")
     # לוח נושאים: בחירה, מבנה הלוח ורמות שעולות
@@ -39,7 +40,15 @@ async def main():
     async def cell(i,turn,wrong=0):
       nonlocal star
       await H.evaluate('__said.length=0'); await H.click(f'.topics [data-i="{i}"]'); t=(await H.inner_text('.show .ask >> nth=0')).strip(); q=BANK[t]; seen.append((i,q)); two=2 if await H.locator('.dbl').count() else 1; star+=two==2
-      said=await H.evaluate('__said.map(x=>x[0])'); assert said[0]==re.sub('_{2,}',', ',t) and sorted(said[1:])==sorted(q['options']),said
+      said=await H.evaluate('__said.map(x=>x[0])'); assert said[0]==re.sub('_{2,}',', ',t),said
+      # תשובות באנגלית מרמה ד' מושמעות מהקלטה, ולכן הדפדפן מקריא רק את השאלה. כל השאר מוקרא כולו
+      if t in RECORDED:
+        need={'words/'+re.sub('^-|-$','',re.sub('[^a-z0-9]+','-',o.lower()))+'.mp3' for o in q['options']}
+        for _ in range(60):
+          if need<=clips:break
+          await H.wait_for_timeout(100)
+        assert len(said)==1 and need<=clips,(said,need-clips)
+      else: assert sorted(said[1:])==sorted(q['options']),said
       worth=200*(i%3+1)*two; bad=[o for j,o in enumerate(q['options']) if j!=q['correct']]
       async def tap(o): await H.locator('button.tile').filter(has=H.get_by_text(o,exact=True)).first.click()
       for o in bad[:wrong]: await tap(o)

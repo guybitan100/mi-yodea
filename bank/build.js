@@ -82,6 +82,9 @@ for (const q of bank) {
   if (!tf) { console.warn('אין ניסוח נכון או לא נכון: ' + q.text); continue; }
   for (const o of q.options) if (tf.replaceAll('{}', o).length > 160) throw new Error('ניסוח ארוך מדי: ' + tf); q.tf = tf;
 }
+/* שאלות אנגלית מרמה ד' ומעלה, שכל התשובות שלהן באנגלית, מקבלות קריינות מוקלטת. הקבצים: public/words/ */
+const spoken = bank.filter(q => q.subject === 'english' && q.grade >= 4 && q.options.every(o => /^[A-Za-z]|^\d+:\d+$/.test(o))).map(q => q.text);
+fs.writeFileSync(path.join(__dirname, '../public/words.js'), `/* נוצר ב-bank/build.js. שאלות שיש קריינות לתשובות שלהן, ושם הקובץ של כל תשובה */\nconst Words = { ask: ${JSON.stringify(spoken)}, file: w => w.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') };\nif (typeof module === 'object') module.exports = Words;\n`);
 const texts = new Set(bank.map(q => q.grade + q.text)); if (texts.size !== bank.length) throw new Error('יש שאלה כפולה');
 fs.writeFileSync(path.join(__dirname, '../bank.json'), '[\n' + bank.map(q => JSON.stringify(q)).join(',\n') + '\n]\n');
 const n = {}; for (const q of bank) (n[q.subject] ??= [0, 0, 0, 0, 0, 0])[q.grade - 1]++; console.log(n, bank.length, 'פרשות:', new Set(bank.filter(q => q.subject === 'parasha').map(q => q.topic).filter(Boolean)).size);

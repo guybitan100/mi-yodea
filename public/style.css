@@ -445,7 +445,7 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .tiles.visual-odd{min-height:0;grid-auto-rows:auto}
 .visual-odd .tile{min-height:clamp(118px,20vh,180px);padding:10px;gap:2px}
 .show .tiles.visual-odd .tile{flex-direction:column;justify-content:center;text-align:center;min-height:clamp(120px,18vh,185px);padding:10px}
-.visual-odd .mark{display:none}
+.tile.heard{outline:6px solid #fff;outline-offset:-6px}.visual-odd .mark{display:none}
 .visual-odd .tile>span[dir=auto]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;text-align:center}
 .visual-odd .odd-art{display:block;max-width:100%;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:clamp(56px,10vw,88px);font-weight:400;line-height:1.1;white-space:nowrap}
 .visual-odd .odd-art.sequence{font-size:clamp(24px,5.8vw,54px);letter-spacing:-.1em}
