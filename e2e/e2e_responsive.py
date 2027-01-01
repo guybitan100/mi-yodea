@@ -1,7 +1,9 @@
 """Responsive game screens, visual odd-one-out cards, and the public QR destination."""
 import asyncio
+import base64
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -57,7 +59,14 @@ async def main():
             assert await host.locator('link[rel=canonical]').get_attribute('href') == SITE
             assert await host.locator('meta[property="og:url"]').get_attribute('content') == SITE
             assert await host.locator('meta[property="og:locale"]').get_attribute('content') == 'he_IL'
-            assert await host.locator('meta[property="og:image"]').get_attribute('content') == SITE + 'logo.jpeg'
+            assert await host.locator('meta[property="og:image"]').get_attribute('content') == SITE + 'share.jpg'
+            assert await host.locator('meta[name="twitter:image"]').get_attribute('content') == SITE + 'share.jpg'
+            # The preview image has the size the page declares, and the publishing workflow copies it to the site.
+            declared = [int(await host.locator(f'meta[property="og:image:{k}"]').get_attribute('content')) for k in ('width', 'height')]
+            image = base64.b64encode(open(os.path.join(ROOT, 'docs/share.jpg'), 'rb').read()).decode()
+            actual = await host.evaluate("async b=>{const i=new Image();i.src='data:image/jpeg;base64,'+b;await i.decode();return [i.naturalWidth,i.naturalHeight]}", image)
+            assert actual == declared, (actual, declared)
+            assert re.search(r'^\s*cp .*docs/share\.jpg.* site/', open(os.path.join(ROOT, '.github/workflows/pages.yml'), encoding='utf-8').read(), re.M), 'share.jpg is not published'
             for width, height in [(320, 568), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"home {width}")
@@ -108,6 +117,8 @@ async def main():
             for width, height in [(320, 568), (390, 844), (768, 1024), (1440, 900)]:
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"setup {width}")
+                rows = await host.locator('.subs button').evaluate_all("xs=>Object.values(xs.reduce((a,x)=>{const y=Math.round(x.getBoundingClientRect().top);a[y]=(a[y]||0)+1;return a},{}))")
+                assert rows == ([3, 3] if width <= 760 else [6]), rows
             await host.click('[data-do=subject][data-v=odd]')
             for width, height in [(320, 568), (390, 844), (768, 1024)]:
                 await host.set_viewport_size({"width": width, "height": height})
@@ -124,10 +135,34 @@ async def main():
             for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"lobby {width}")
+                assert await host.locator('.gate').evaluate("e=>e.scrollWidth<=e.clientWidth+1"), width
+                tops = await host.locator('.invite > *').evaluate_all("xs=>xs.map(x=>Math.round(x.getBoundingClientRect().top))")
+                assert len(tops) == 2 and tops[0] == tops[1], (width, tops)
+                if width == 1280:
+                    await action_visible(host, '.invite', 'invite on a big screen')
                 if width == 320:
                     qr_width = await host.locator('.gate svg').evaluate('(x)=>x.getBoundingClientRect().width')
                     assert qr_width >= 200, qr_width
                     await host.screenshot(path="/tmp/quizzo-lobby-phone.png")
+
+            # On short screens the panel scrolls, and its top (address and QR) must stay reachable.
+            for width, height in [(844, 390), (1280, 600)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                gap = await host.locator('.gate').evaluate("e=>{e.scrollTop=0;return e.firstElementChild.getBoundingClientRect().top-e.getBoundingClientRect().top}")
+                assert gap >= 0, (width, height, gap)
+            await host.set_viewport_size({"width": 1280, "height": 720})
+
+            # Inviting to the open room uses the same link as the QR, natively where possible and through WhatsApp otherwise.
+            await host.click('[data-do=invite]')
+            sent = await host.evaluate('window.sharedData')
+            assert sent['url'] == SITE + '#' + pin and pin in sent['text'], sent
+            await host.click('[data-do=inviteCopy]')
+            assert await host.evaluate('window.copied') == SITE + '#' + pin
+            await host.evaluate("()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined})}")
+            await host.click('[data-do=sound]')
+            link = await host.locator('.invite a').get_attribute('href')
+            assert link.startswith('https://wa.me/?text=') and f'%23{pin}' in link, link
+            assert await host.locator('[data-do=invite]').count() == 0
 
             player_context = await browser.new_context(viewport={"width": 320, "height": 568})
             await player_context.add_init_script("window.MI_BROKER='ws://localhost:3449/peerjs';window.MI_ICE={iceServers:[]}")
@@ -144,6 +179,9 @@ async def main():
             await player.click('text=זה אני')
             await player.wait_for_selector('text=אתם בפנים')
             await fits(player, "player lobby phone")
+            # Layout size, because the card is still scaling in and a bounding box would measure the animation.
+            helper = await host.locator('.kid [data-do=easy]').evaluate('x=>[x.offsetWidth,x.offsetHeight]')
+            assert min(helper) >= 44, helper
             await action_visible(player, '[data-do=leave]', "player lobby exit")
             await host.click('[data-do=next]')
             await player.wait_for_selector('.visual-odd .tile', timeout=15000)

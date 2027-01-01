@@ -15,7 +15,7 @@ h = h.replace('<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Quizzo">
 <meta property="og:title" content="Quizzo — חידון חי בעברית"><meta property="og:description" content="בואו לשחק יחד: בוחרים שאלות, מצטרפים עם קוד ומשחקים בדפדפן. בלי התקנה ובלי הרשמה למשתתפים.">
-<meta property="og:image" content="${url}logo.jpeg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="768"><meta property="og:image:alt" content="לוגו Quizzo עם דמויות פירות צבעוניות">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Quizzo — חידון חי בעברית"><meta name="twitter:description" content="בוחרים שאלות, מצטרפים עם קוד ומשחקים יחד בדפדפן."><meta name="twitter:image" content="${url}logo.jpeg">` : ''));
+<meta property="og:image" content="${url}share.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="לוגו Quizzo עם דמויות פירות צבעוניות">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Quizzo — חידון חי בעברית"><meta name="twitter:description" content="בוחרים שאלות, מצטרפים עם קוד ומשחקים יחד בדפדפן."><meta name="twitter:image" content="${url}share.jpg">` : ''));
 h = h.replaceAll('src="logo.jpeg"', `src="data:image/jpeg;base64,${fs.readFileSync(__dirname + '/public/logo.jpeg').toString('base64')}"`);
 fs.writeFileSync(process.argv[2], h);

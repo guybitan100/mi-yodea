@@ -59,7 +59,23 @@ The former 320px dashboard header split its actions and filters into uneven rows
 
 Authenticated super-admin activity is excluded at the database layer: tracking with the admin's JWT hides an existing visit (and its associated games) or skips a new one; summaries, active-now, lifetime totals, countries, and account-signup metrics exclude it. The admin dashboard no longer offers a misleading manual “do not count this device” toggle. Other users and anonymous visitors retain their existing measurement behavior. Previously stored anonymous visits that cannot be linked to an account remain unchanged.
 
+## Full screen review and room invitations in v3.9.17
+
+Every screen family was photographed again at 390px and 1280px: entry, share sheet, account, setup (empty and with a quiz), question bank, topic board, editor, import, guide, privacy, host lobby, six question types through to the results, participant screens, one-screen play, link challenge, remote and topic swap. An automated pass measured text contrast, control size, missing names, clipping and horizontal overflow on each. It found no text below WCAG AA contrast and no horizontal overflow. It covers browser emulation in Chromium, not physical devices.
+
+Hosting is now the primary home action, with “ללא צורך בקוד” inside the button; joining with a code is a secondary card.
+
+| Finding | Change | Acceptance measure |
+| --- | --- | --- |
+| The share dialog said a room code is shared “from the game screen”, but the lobby had no way to send one. [Kahoot!](https://support.kahoot.com/hc/en-us/articles/360000109048) copies a direct link when the host clicks the PIN, and [Mentimeter](https://help.mentimeter.com/en/articles/410895-let-your-audience-connect-to-your-menti-via-a-link) offers a participation link during a session. | The lobby now has “שליחת הזמנה” (device share sheet, or WhatsApp where that is unavailable) and “העתקת קישור” under the code. Both use the same link as the QR. | Browser test checks the shared link and text, the copied link, the WhatsApp fallback, and that both controls stay on one row from 320 to 1280px. |
+| A sixth ready-made subject had been added to a grid built for five, leaving “מה שונה?” alone on its own row. | Two rows of three on phones, one row of six on wider screens. | Browser test checks the number of cards in each row. |
+| The link preview image was 4:3, so wide previews cropped the logo. | A dedicated 1200×630 `docs/share.jpg` with Hebrew text, about 90KB. | Metadata test checks the address. Real previews on each platform were not checked. |
+| “פרטיות” in the footer was 36px high and “עזרה” in the lobby was 41px wide. | Both are at least 44px. | Measured in the same automated pass. |
+| The account screen called hosts “מנהלים”, while the home screen calls them “מארחים”. | The account screen now says “מארחים”. | Text review. |
+
 ## Deliberately deferred
+
+- The seven host tools on a phone use 12px labels. Larger labels would clip, so this needs a design that moves some tools into a menu.
 
 - A full setup redesign, new animations, and new engagement mechanics require usability or funnel evidence before changing established flows.
 - The admin analytics charts offer data tables, but a dedicated keyboard-operable chart interaction would be a separate enhancement.
