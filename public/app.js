@@ -224,12 +224,16 @@ const levelNote = () => pickq.subjects.every(leveled) ? '' : '<small>הרמה ל
 const levelPick = () => hasLevel() ? `<section class="opt"><h2>רמה</h2><div class="chips levels" style="justify-content:start">${GR.map((g, i) => `<button data-do="grade" data-i="${i + 1}" aria-pressed="${pickq.grade === i + 1}">${g}'</button>`).join('')}</div>${levelNote()}</section>` : '';
 /* כתיבת תשובה מוצעת רק כשיש נושא נוסף חוץ ממדיה */
 const canWrite = () => pickq.subjects.some(s => s !== 'media' && s !== 'odd');
-const showPick = () => pickq.subjects.includes('media') ? `<label for="sh">סדרה או יוצר</label><select id="sh" data-pick="show"><option value="">כל המדיה</option>${SHOWS.map(t => `<option ${t === pickq.show ? 'selected' : ''}>${t}</option>`).join('')}</select>` : '';
+const picker = (id, label, pick, items, selected) => {
+  const current = items.find(([value]) => String(value) === String(selected))?.[1] || items[0][1];
+  return `<div class="choice-control"><label for="${id}">${label}</label><details class="choice-picker"><summary aria-label="${label}: ${esc(current)}"><span>${esc(current)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="choice-options">${items.length > 12 ? `<input class="choice-search" type="search" aria-label="חיפוש ${label}" placeholder="חיפוש ${label}..." autocomplete="off">` : ''}<div class="choice-list" role="listbox" aria-label="${label}">${items.map(([value, text]) => `<button type="button" role="option" data-do="pickChoice" data-for="${id}" data-v="${esc(value)}" data-label="${esc(text)}" aria-selected="${String(value) === String(selected)}">${esc(text)}</button>`).join('')}</div></div></details><select id="${id}" class="choice-native" data-pick="${pick}" aria-hidden="true" tabindex="-1">${items.map(([value, text]) => `<option value="${esc(value)}" ${String(value) === String(selected) ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></div>`;
+};
+const showPick = () => pickq.subjects.includes('media') ? picker('sh', 'סדרה או יוצר', 'show', [['', 'כל המדיה'], ...SHOWS.map(t => [t, t])], pickq.show) : '';
 const topicPick = () => {
   if (!pickq.subjects.includes('parasha')) return showPick();
   const have = bank && new Set(bank.questions.filter(q => q.subject === 'parasha' && q.topic).map(q => q.topic)), list = have ? [...PARSHIOT.filter(t => have.has(t)), ...[...have].filter(t => !PARSHIOT.includes(t))] : PARSHIOT;
   const book = bookOf(pickq.topic), show = book ? list.filter(t => BOOKS[book].includes(t)) : list;
-  return `<label for="bk">ספר</label><select id="bk" data-pick="topic"><option value="">כל התורה</option>${Object.keys(BOOKS).map(b => `<option value="${b}" ${b === book ? 'selected' : ''}>${b}</option>`).join('')}</select><label for="tp">פרשה</label><select id="tp" data-pick="topic"><option value="${book}">${book ? 'כל ' + book : 'כל הפרשות'}</option>${show.map(t => `<option ${t === pickq.topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${pickq.topic ? '<small class="near">מתחילים מהרמה הקרובה ביותר לרמה שבחרתם</small>' : ''}` + showPick();
+  return picker('bk', 'ספר', 'topic', [['', 'כל התורה'], ...Object.keys(BOOKS).map(b => [b, b])], book) + picker('tp', 'פרשה', 'topic', [[book, book ? 'כל ' + book : 'כל הפרשות'], ...show.map(t => [t, t])], pickq.topic) + (pickq.topic ? '<small class="near">מתחילים מהרמה הקרובה ביותר לרמה שבחרתם</small>' : '') + showPick();
 };
 const topicName = t => isBook(t) ? t : 'פרשת ' + t;
 /* שם הנושא, או הפרשה, הספר או הסדרה שנבחרו בתוכו */
@@ -239,7 +243,7 @@ const countPick = got => {
   const far = pickq.topic ? 0 : got.filter(q => q.grade !== pickq.grade && leveled(q.subject)).length, short = pickq.subjects.map(s => [s, got.filter(q => q.subject === s).length]).filter(([, n]) => n < pickq.count);
   const one = pickq.topic && !isBook(pickq.topic), own = one ? got.filter(q => q.topic === pickq.topic).length : 0, more = one ? got.filter(q => q.subject === 'parasha').length - own : 0;
   const counts = COUNTS;
-  return `<label for="ct">${pickq.subjects.length > 1 ? 'כמה שאלות מכל נושא?' : 'כמה שאלות?'}</label><select id="ct" data-pick="count">${counts.map(n => `<option ${n === pickq.count ? 'selected' : ''}>${n}</option>`).join('')}</select>${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : pickName(s)}: במאגר יש ${nq(n)}.</small>`).join('')}`;
+  return picker('ct', pickq.subjects.length > 1 ? 'כמה שאלות מכל נושא?' : 'כמה שאלות?', 'count', counts.map(n => [n, String(n)]), pickq.count) + `${far ? `<small>ברמה ${GR[pickq.grade - 1]}' אין מספיק שאלות, ולכן ${far === 1 ? 'שאלה אחת תגיע' : far + ' שאלות יגיעו'} מהרמות הקרובות.</small>` : ''}${more ? `<small>בפרשת ${esc(pickq.topic)} יש ${nq(own)}, ולכן ${more === 1 ? 'עוד שאלה אחת תגיע' : `עוד ${more} יגיעו`} מפרשות קרובות ב${bookOf(pickq.topic)}.</small>` : ''}${short.map(([s, n]) => `<small>${s === 'parasha' && pickq.topic ? esc(bookOf(pickq.topic) || topicName(pickq.topic)) : pickName(s)}: במאגר יש ${nq(n)}.</small>`).join('')}`;
 };
 /* בנכון או לא נכון חצי מהתשובות נכונות וחצי לא, בסדר אקראי. הגרלה נפרדת לכל שאלה יצאה לפעמים "נכון" בכולן */
 /* ב"מעורב" הסגנון מתחלף בתוך כל נושא. לפי המקום בחידון, ב-3 או 6 נושאים כל נושא היה נתקע על סגנון אחד */
@@ -923,7 +927,7 @@ const DO = {
   topicsGo() { const board = { cats: [...opts.cats], rows: opts.rows, hard: opts.hard }; couchNew(boardQuiz(bank.questions, board.cats, board.rows, board.hard), { board }); },
   back() { go('edit'); }, style(d) { pickq.style = d.v; keepPick(); }, async subject(d) { pickq.subjects = [d.v]; pickq.topic = pickq.show = ''; pickq.count = 10; if (d.v === 'odd') pickq.style = 'choice'; store.set('pick', pickq); await DO.bank(); },
   kind(d) { const q = blank(); swap(q, d.v); draft = { title: '', questions: [q] }; cur = 0; stash(); go('edit'); }, async bank() { if (!DEMO) await ask('list'); go('bank'); },
-  grade(d) { pickq.grade = +d.i; keepPick(); }, subj(d) { const s = pickq.subjects, i = s.indexOf(d.v); if (i < 0) s.push(d.v); else if (s.length > 1) s.splice(i, 1); if (!s.includes('parasha')) pickq.topic = ''; if (!s.includes('media')) pickq.show = ''; keepPick(); },
+  grade(d) { pickq.grade = +d.i; keepPick(); }, pickChoice(d) { const select = document.getElementById(d.for); if (!select) return; select.value = d.v; select.dispatchEvent(new Event('input', { bubbles: true })); }, subj(d) { const s = pickq.subjects, i = s.indexOf(d.v); if (i < 0) s.push(d.v); else if (s.length > 1) s.splice(i, 1); if (!s.includes('parasha')) pickq.topic = ''; if (!s.includes('media')) pickq.show = ''; keepPick(); },
   async compose() {
     const quiz = fromPick();
     if (draft) { draft.questions = [...draft.questions.filter(q => q.text.trim() || q.image), ...quiz.questions.map(padded)].slice(0, MAX_QUESTIONS); cur = draft.questions.length - 1; stash(); go('edit'); return toast('השאלות נוספו לחידון'); }
@@ -983,6 +987,8 @@ const DO = {
 };
 const run = async f => { try { await f(); } catch (e) { toast(e.message); if (e.status === 401) { password = ''; } } };
 app.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) { run(() => restoring && BUSY.has(b.dataset.do) ? wait() : DO[b.dataset.do](b.dataset, e, b)); if (e.detail && (screen === 'couch' || view?.role === 'host')) b.blur(); } }); // אחרי עכבר או מגע המקשים חוזרים לנהל את המשחק
+app.addEventListener('click', e => { const label = e.target.closest('.choice-control>label'); if (label) { e.preventDefault(); label.parentElement.querySelector('details').open = true; } for (const menu of app.querySelectorAll('.choice-picker[open]')) if (!menu.contains(e.target) && menu !== label?.parentElement.querySelector('details')) menu.open = false; });
+app.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const menu = e.target.closest('.choice-picker[open]'); if (menu) { menu.open = false; menu.querySelector('summary').focus(); } });
 /* פרי שזז מתחת לעכבר עומד יוצר אירועי מעבר בעצמו. קופצים רק כשהעכבר באמת הגיע ממקום אחר */
 let hopAt = '';
 const hop = e => {
@@ -996,6 +1002,7 @@ app.addEventListener('click', e => { if (e.target.matches('.share-backdrop')) DO
 app.addEventListener('change', e => { const t = e.target, d = t.dataset; if (d && 'restore' in d) { const file = t.files[0]; t.value = ''; if (file && restoring) wait(); else if (file) { restoring = true; run(() => restore(file)).finally(() => { restoring = false; }); } return; } if (!d?.secsof) return; if (restoring && d.secsof === 'set') { wait(); return draw(); } const q = secsOf(d.secsof)[d.i]; q.seconds = fixSecs(e.target.value || q.seconds); e.target.value = q.seconds; d.secsof === 'set' ? keepTimes() : stash(); draw(); });
 app.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
+  if (t.classList.contains('choice-search')) { const query = t.value.trim().toLocaleLowerCase('he'); for (const option of t.parentElement.querySelectorAll('[data-label]')) option.hidden = !option.dataset.label.toLocaleLowerCase('he').includes(query); return; }
   if (t.id === 'rn') roomDraft = t.value; if (t.id === 'nm') nick.name = t.value; if (t.id === 'ta') typed = t.value; if (t.id === 'pin') { joinPin = t.value = t.value.replace(/\D/g, ''); if (joinPin.length === 6) run(FORMS.pin); }
   if (d.pick) { pickq[d.pick] = d.pick === 'count' ? +t.value : t.value; return keepPick(); }
   if (d.team) { opts.couch[d.team] = t.value; store.set('opts', opts); }

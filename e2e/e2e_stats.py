@@ -70,6 +70,16 @@ async def main():
     # מקלדת: החיצים עוברים בין הנקודות בגרף. רענון שומר את הטבלה הפתוחה ואת המקום
     await A.focus('.plot');await A.keyboard.press('ArrowLeft');one=await A.inner_text('.plot + .sr');await A.keyboard.press('ArrowLeft');assert one and one!=await A.inner_text('.plot + .sr')
     await A.click('[data-sum=line]');await A.click('[data-do=load]');await A.wait_for_timeout(600);assert await A.evaluate("document.querySelector('details').open&&document.activeElement.dataset.do==='load'");await A.click('[data-sum=line]')
+    calls=0
+    async def refreshed(r):
+      nonlocal calls
+      calls+=1;x=await r.fetch();body=await x.json();body['cur']['visits']=1000+calls;body['at']=f'2027-01-01T14:00:{calls:02d}Z'
+      await asyncio.sleep(.3);await r.fulfill(status=200,content_type='application/json',body=json.dumps(body))
+    await A.route('**/rpc/stats',refreshed)
+    await A.click('[data-do=load]');await A.wait_for_selector('[data-do=load][aria-busy=true]');assert 'מרעננים נתונים' in await A.inner_text('.now')
+    await A.click('[data-do=load]');await A.wait_for_function("document.querySelector('.now [role=status]')?.textContent.includes(':02') && !document.querySelector('[data-do=load]')?.hasAttribute('aria-busy')")
+    assert calls==2 and '1,002' in await A.inner_text('.kpi'),('refresh did not fetch twice or update the result',calls)
+    await A.unroute('**/rpc/stats',refreshed)
     await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
     async with A.expect_download() as d:await A.click('[data-do=csv]')
     assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);

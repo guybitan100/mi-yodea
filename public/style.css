@@ -312,6 +312,20 @@ body.lasts::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:no
 
 /* חץ אחיד ברשימות, ולא צמוד לשוליים */
 select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%232a1420' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat left 16px center/12px 8px}
+/* בחירה מוכנה: כרטיס נפתח עם כפתורי מגע וחיפוש ברשימות ארוכות. ה-select נשמר לסנכרון הערך בלבד. */
+.choice-control{position:relative;display:grid;gap:8px}
+.choice-native{position:absolute;inset:0 auto auto 0;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}
+.choice-picker{position:relative;padding:0;border:0;background:none;border-radius:18px}
+.choice-picker>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:11px 16px;border:2px solid #2a14204d;border-radius:16px;background:#fffdfa;box-shadow:0 3px 0 #2a14201a;list-style:none;font-size:18px;font-weight:600;line-height:1.25;transition:border-color .18s,box-shadow .18s,transform .18s}
+.choice-picker>summary::-webkit-details-marker{display:none}.choice-picker>summary::marker{content:''}
+.choice-picker>summary svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.choice-picker[open]>summary{border-color:var(--c3);box-shadow:0 0 0 3px #5b379f24}.choice-picker[open]>summary svg{transform:rotate(180deg)}
+.choice-options{position:absolute;z-index:10;inset-inline:0;top:calc(100% + 8px);display:grid;gap:10px;padding:12px;border:1px solid #2a142033;border-radius:18px;background:var(--paper);box-shadow:0 16px 36px #2a142033}
+.choice-search{min-height:48px;background:#fff;border-color:#2a14204d}.choice-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;max-height:min(320px,48dvh);overflow:auto;overscroll-behavior:contain}
+.choice-list button{min-height:48px;padding:8px 12px;text-align:start;background:#fff3d2;border:2px solid transparent;border-radius:12px;font-size:16px;line-height:1.25;box-shadow:none!important}
+.choice-list button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.choice-list button[hidden]{display:none}
+@media(hover:hover){.choice-picker>summary:hover{border-color:var(--c3)}.choice-list button:not([aria-selected=true]):hover{background:#ffe6a0}}
+@media(max-width:760px){.choice-picker[open] .choice-options{position:static;margin-top:8px;box-shadow:0 6px 18px #2a14201f}.choice-list{max-height:min(320px,42dvh)}}
 /* בטלפון: "חזרה" ליד הכותרת, ושש הרמות בשורה אחת */
 @media(max-width:760px){.setup>.row:has(>h1+.link:last-child){flex-wrap:nowrap}.setup>.row:has(>h1+.link:last-child) h1{flex:1 1 0;min-width:0}}
 @media(max-width:480px){.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.levels button{padding-inline:0}}
