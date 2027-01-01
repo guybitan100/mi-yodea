@@ -9,8 +9,8 @@ let h = r('public/index.html').replace('<title>Quizzo</title>', '<title>Quizzo</
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>' + r('public/style.css') + '</style>')
   .replace(/<script src="(\w+\.js)"><\/script>/g, (_, f) => (f === 'app.js' ? js((process.argv[3] ? `window.MI_SITE=${JSON.stringify(process.argv[3])};` : '') + (cloud ? `window.MI_CLOUD=${JSON.stringify(cloud)};` : '') + 'window.DEMO_BANK=' + JSON.stringify(JSON.parse(r('bank.json')).map((q, i) => ({ id: 'q' + i, ...q }))).replace(/</g, '\\u003c')) : '') + js(r('public/' + f)));
 const url = process.argv[3] && process.argv[3].replace(/\/?$/, '/');
-h = h.replace('<link rel="icon" href="icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icon.png">\n<link rel="manifest" href="app.webmanifest">', () => `<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(r('public/icon.svg')).toString('base64')}">` + (url ? `
-<link rel="apple-touch-icon" href="icon.png">
+h = h.replace(/<link rel="icon" href="favicon\.ico"[\s\S]*?<link rel="manifest"[^>]*>/, () => (url ? '<link rel="icon" href="favicon.ico" sizes="48x48">\n<link rel="icon" href="icon-96.png" type="image/png" sizes="96x96">' : `<link rel="icon" type="image/png" href="data:image/png;base64,${fs.readFileSync(__dirname + '/public/icon-96.png').toString('base64')}">`) + (url ? `
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="app.webmanifest">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="he_IL"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Quizzo">

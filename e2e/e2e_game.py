@@ -36,7 +36,7 @@ async def main():
       if await H.query_selector('text=לסיבוב השני'): await H.screenshot(path='/tmp/h2nd.png'); await H.click('.bar .go')
       if await H.query_selector('.podium'): break
     await asyncio.sleep(.6); await H.click('summary'); await H.screenshot(path='/tmp/hend.png',full_page=True); await ks[0].screenshot(path='/tmp/kend.png'); print('rounds',r+1)
-    await H.click('text=סגירה ומחיקה'); await ks[0].wait_for_selector('text=החדר נסגר')
+    await H.dblclick('text=סגירה ומחיקה'); await ks[0].wait_for_selector('text=החדר נסגר')
     D=await pg(390,780); await D.add_init_script("localStorage.setItem('mi:look','{\"f\":3,\"c\":0,\"a\":0}')"); await D.goto(DEMO); await asyncio.sleep(.5); await D.screenshot(path='/tmp/d1.png'); await D.click('text=פתיחת משחק'); await D.click('[data-do=subject][data-v=math]'); await D.click('[data-do=compose]'); await D.click('text=פתיחת חדר'); await asyncio.sleep(2.5); await D.screenshot(path='/tmp/d2.png',full_page=True)
     await D.click('text=הטלפון שלי'); await D.click('text=זה אני'); await D.click('text=המארח ממשיך'); await D.wait_for_selector('.tile'); await D.click('.tile >> nth=2'); await D.wait_for_selector('.mid h1',timeout=15000); await D.screenshot(path='/tmp/d3.png')
     await D.click('text=מסך המארח'); await asyncio.sleep(.5); await D.screenshot(path='/tmp/d4.png'); print('overflow',await D.evaluate('document.documentElement.scrollWidth'))

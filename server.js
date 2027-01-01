@@ -5,7 +5,7 @@ const { Room, GameError } = require('./public/engine.js');
 const { Bank } = require('./bank.js'), { Library } = require('./library.js');
 
 const PUB = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const FILES = new Set(['', 'words/'].flatMap(d => fs.readdirSync(path.join(PUB, d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + f.name)));
 const VERSION = require('./package.json').version, HOUR = 3600e3;
 

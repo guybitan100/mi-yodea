@@ -20,8 +20,9 @@ label{font-weight:600}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .grow{flex:1}
 .muted{opacity:.75}
-#toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
-#toast.on{opacity:1}body:has(.dock) #toast{bottom:112px}@media(max-width:480px){body:has(.dock) #toast{bottom:150px}}
+/* ההודעה למעלה, עם מסגרת בהירה: למטה היא כיסתה את הכפתור הראשי ונראתה כמו הכיתוב שלו */
+#toast{position:fixed;inset:max(12px,env(safe-area-inset-top,0px)) 16px auto;margin:0 auto;box-shadow:0 0 0 3px var(--paper),0 10px 30px #2a142059;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
 
 /* כניסה */
 .home{flex:1;display:grid;grid-template-rows:1fr auto;overflow:hidden;min-height:100dvh}
@@ -270,7 +271,7 @@ h3{margin:10px 0 0;font-size:18px}
 .pinpic{position:relative;display:block;width:fit-content;max-width:100%;margin:auto;padding:0;border-radius:16px;overflow:hidden;background:none;direction:ltr;touch-action:manipulation}button.pinpic{cursor:crosshair}button.pinpic:not(:disabled):active{transform:none}
 .pinpic img{display:block;max-width:100%;max-height:min(56vh,560px);-webkit-user-select:none;user-select:none}.canvas .pinpic img{max-height:40vh}
 .pinpic i,.pinpic .dot{position:absolute;transform:translate(-50%,-50%);pointer-events:none}.spot{aspect-ratio:1;border-radius:50%;border:5px solid #fff;outline:4px solid var(--ink);background:#50701b66}
-.aim{width:34px;height:34px;border-radius:50%;border:5px solid #fff;outline:4px solid var(--ink);background:var(--c0)}.dot .fruit{width:44px;height:44px;filter:drop-shadow(0 0 3px #fff)}
+.pinpic .aim{width:34px;height:34px;border-radius:50%;border:5px solid #fff;outline:4px solid var(--ink);background:var(--c0)}.dot .fruit{width:44px;height:44px;filter:drop-shadow(0 0 3px #fff)}
 .where button[aria-pressed=true]{background:var(--ink);color:#fff}
 .teambar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.teambar div{color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 12px;font-weight:700;font-size:clamp(16px,2vw,26px);border-bottom:8px solid transparent}.teambar .now{border-color:#fff}.teambar .now span::before{content:"◄ "}
 .teambar b{font-weight:800}
@@ -282,7 +283,7 @@ button.tile:disabled{cursor:default}.rank .me{outline:4px solid var(--ink)}
 /* גרסה 3.0.1: מסכים צרים, לובי מלא ומספרים ארוכים */
 .canvas .tiles{min-height:0}.tiles[hidden]{min-height:0}.tile .n{flex:none;white-space:nowrap}
 .quiz span,.dock b,.gate p,.bar .grow{overflow-wrap:anywhere}summary{min-height:44px;display:list-item;align-content:center}
-@media(min-width:761px){.gate{position:sticky;top:0;align-self:start;height:calc(100dvh - 70px);overflow:auto}}
+@media(min-width:761px){.gate{position:sticky;top:0;align-self:start;height:calc(100dvh - 86px);overflow:auto}}
 @media(max-width:480px){.dock{flex-wrap:wrap;gap:8px}.dock .grow{flex:1 0 100%}.dock button{flex:1}.teambar div{font-size:14px;padding:8px 4px;flex-direction:column}.teambar .now span::before{content:none}}
 
 /* גרסה 3.1: ספירה לאחורה וזמן לכל שאלה */
@@ -332,7 +333,7 @@ select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;backgroun
 /* משחקים פתוחים בטלפון: השם בשורה שלמה, והכפתורים מתחתיו */
 .live .grow{min-width:0;overflow-wrap:anywhere}.live button{white-space:nowrap}@media(max-width:480px){.live .grow{flex:1 0 100%}.live button{flex:1 1 auto;padding-inline:12px}}
 /* שמונה נושאים: ארבעה בשורה, ובמסך צר מאוד שניים */
-@media(min-width:361px) and (max-width:560px){.subs{gap:6px}.subs button{padding-inline:2px}.subs b{font-size:min(16px,3.9vw)}}@media(max-width:600px){.topics:has(.col:nth-child(6)) b{font-size:min(14px,3.05vw);padding-inline:1px}}
+@media(min-width:361px) and (max-width:560px){.subs{gap:6px}.subs button{padding-inline:2px}.subs b{font-size:min(16px,3.9vw)}}@media(max-width:600px){.topics:has(.col:nth-child(6)) b{font:700 min(21px,5vw)/1.1 Karantina,Rubik,sans-serif;padding-inline:0}}
 @media(max-width:360px){.subs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* הצללה לקפסולות וללוחות התשובות, כמו בכפתורים הכהים. בלחיצה הכפתור יורד אל הצל */
 .chips button,.seg button,.tabs button,.kinds button{box-shadow:0 3px 0 #2a142033}.chips,.levels{row-gap:11px}
@@ -374,7 +375,7 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.duo .build{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:start;line-height:1.25;margin:0;border-radius:20px}.duo small{margin-top:6px}.duo .boardgo{background:var(--red)}.duo .fruit{width:76px;height:76px}
 .sws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px 28px}
 /* מתג במקום תיבת סימון */
-.sw input{appearance:none;-webkit-appearance:none;position:relative;width:54px;height:32px;padding:0;border:0;border-radius:99px;background:#2a142066;cursor:pointer;transition:background .18s}
+.sw input{appearance:none;-webkit-appearance:none;position:relative;width:54px;height:32px;padding:0;border:0;border-radius:99px;background:#2a142080;cursor:pointer;transition:background .18s}
 .sw input::before{content:"";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:inset-inline-start .18s}
 .sw input:checked{background:var(--red)}.sw input:checked::before{inset-inline-start:26px}
 .dock{bottom:12px;margin-inline:0;border-radius:22px;padding:12px 18px;box-shadow:0 10px 30px #2a142059}.setup:has(.dock){padding-bottom:12px}.app .dock{bottom:max(12px,var(--b))}
@@ -445,7 +446,7 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .tiles.visual-odd{min-height:0;grid-auto-rows:auto}
 .visual-odd .tile{min-height:clamp(118px,20vh,180px);padding:10px;gap:2px}
 .show .tiles.visual-odd .tile{flex-direction:column;justify-content:center;text-align:center;min-height:clamp(120px,18vh,185px);padding:10px}
-.tile.heard{outline:6px solid #fff;outline-offset:-6px}.visual-odd .mark{display:none}
+.tile.heard{position:relative;outline:5px solid var(--sun);outline-offset:-11px}.tile.heard::after{content:"🔊";position:absolute;inset-block-start:12px;inset-inline-end:16px;font-size:20px;line-height:1}.visual-odd .mark{display:none}
 .visual-odd .tile>span[dir=auto]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;text-align:center}
 .visual-odd .odd-art{display:block;max-width:100%;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:clamp(56px,10vw,88px);font-weight:400;line-height:1.1;white-space:nowrap}
 .visual-odd .odd-art.sequence{font-size:clamp(24px,5.8vw,54px);letter-spacing:-.1em}
@@ -463,7 +464,7 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .nick .pick button{min-height:0;height:100%;padding:3px;border-width:3px;display:grid;place-items:center;scroll-snap-align:start}
 .nick .pick .fruit{width:auto;height:100%;max-width:100%}
 .nick .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.nick .chips button{min-height:46px;padding:4px 2px;font-size:clamp(12px,3.3vw,16px)}
+.nick .chips button{min-height:46px;padding:4px 1px;font-size:clamp(12px,3.6vw,16px)}
 .nick-name{font-size:clamp(24px,5vw,36px);text-align:center}
 .nick-action{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--sun) 22%)}
 .nick-action .go{width:100%;min-height:56px;box-shadow:0 6px 0 #9b6b13,0 14px 24px #2a142026}
@@ -559,3 +560,22 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .invite>*{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:6px 11px;border:2px solid var(--paper);border-radius:14px;background:var(--paper);color:var(--ink);font-size:16px;font-weight:700;line-height:1.2;text-decoration:none}
 .invite>.line{background:transparent;color:#fff}
 .gate :focus-visible{outline-color:#fff}
+/* ---------- סקירת UI/UX, גרסה 4.0.1 ---------- */
+/* טלפון לרוחב: כל התשובות נראות בלי גלילה בזמן שהשעון רץ */
+@media(orientation:landscape) and (max-height:480px){.phone{width:100%;gap:8px;padding:8px 16px}.phone .top{padding-block:0}.phone .top .fruit{width:32px;height:32px}.phone .time b{font-size:30px}
+.phone .tiles:not(.many){grid-template-columns:repeat(4,minmax(0,1fr));min-height:0}.phone .tiles:not(.many):has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.phone .tile,.phone .visual-odd .tile{min-height:96px;font-size:17px;padding:6px}.phone .slots{grid-template-columns:repeat(2,minmax(0,1fr))}.phone .slots button{min-height:50px}.phone .pic{max-height:30vh}}
+/* תמונה בשאלה בטלפון זקוף: התשובות נשארות מעל הקפל */
+@media(orientation:portrait) and (max-width:760px){.phone .pic{max-height:20vh}.phone:has(.pic) .tiles{min-height:min(300px,36vh)}}
+@media(orientation:portrait) and (max-height:600px){.phone .tiles{min-height:0;flex:none}.phone .tile{min-height:84px}}
+/* עורך במחשב: הרשימה, השאלה וההגדרות נגללות כל אחת לבד, והשמירה נשארת למעלה */
+@media(min-width:901px){.maker{flex:none;height:100dvh}.mk{min-height:0;grid-template-rows:minmax(0,1fr)}.film,.canvas,.side{overflow:auto}.canvas{justify-content:safe center}}.film button b{flex:none}
+/* קריא מהספה */
+.show .slots button{font-size:clamp(20px,2.2vw,31px);min-height:clamp(60px,9vh,96px)}.show .rank:not(.teams) div{font-size:clamp(20px,2vw,34px)}.show .tile span small{font-size:max(16px,.68em)}
+@media(max-width:480px){.setup>section .quiz>button:first-child{flex:1 0 100%}}
+/* הכפתור היחיד שמקדם את המשחק תמיד על המסך */
+.onward{position:sticky;bottom:12px;z-index:3;align-self:center}.pad .huge-go{position:sticky;bottom:8px;z-index:3}
+@media(max-width:760px){.bar.host button.go{white-space:normal;font-size:20px;line-height:1.15;padding-inline:12px}.stage>.bar:not(.host) .grow{flex:1 1 0}}
+@media(min-width:761px) and (max-width:1100px){.bar.host .grow,.bar.host:has([data-do=pad],[data-do=approveAll]) .grow{flex:1 0 100%}.bar.host button.tool,.bar.host:has([data-do=pad],[data-do=approveAll]) button.tool{flex:1 1 0;min-width:0}}
+.choice-none{margin:0;padding:10px 4px}.show .hear{font-size:18px;min-height:48px}
+@media(max-width:560px){.pickdock .grow{display:none}.dock.pickdock:not(:has(.small)) button{flex:1}}

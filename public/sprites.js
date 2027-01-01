@@ -39,7 +39,7 @@ const Sprites = (() => {
   ];
   const faces = {
     happy: `<g class="eyes"><circle cx="38" cy="58" r="5" fill="${K}"/><circle cx="62" cy="58" r="5" fill="${K}"/><circle cx="40" cy="56" r="1.7" fill="#fff"/><circle cx="64" cy="56" r="1.7" fill="#fff"/></g><path d="M39 71c5 9 17 9 22 0z" fill="#fff" ${O(3)}/>`,
-    think: `<circle cx="38" cy="58" r="5" fill="${K}"/><circle cx="62" cy="58" r="5" fill="${K}"/><path d="M32 47l10 2M58 46l10-3M43 75h13" fill="none" ${O(3.5)}/>`,
+    think: `<circle cx="38" cy="58" r="5" fill="${K}"/><circle cx="62" cy="58" r="5" fill="${K}"/><path d="M31 48q5-5 11-3M58 45q6-2 11 3M42 74q8 5 16 0" fill="none" ${O(3.5)}/>`,
     wow: `<path d="M32 58q6-8 12 0M56 58q6-8 12 0" fill="none" ${o}/><path d="M37 70c4 14 22 14 26 0z" fill="#fff" ${O(3)}/>`
   };
   const beak = `<path d="M43 67h14l-7 10z" fill="#f2a31e" ${O(3)}/>`, BEAKS = [13, 14];

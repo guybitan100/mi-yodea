@@ -1,5 +1,5 @@
 """קריינות לתשובות באנגלית: במסך הגדול לבד ולפי הסדר, בטלפון בלחיצה, ובמסך אחד. הרצה: python3 e2e_words.py <תיקיית הפרויקט>"""
-import asyncio,json,os,subprocess,sys,time,urllib.request
+import asyncio,json,os,shutil,subprocess,sys,tempfile,time,urllib.request
 from playwright.async_api import async_playwright as P
 ROOT=sys.argv[1];PORT='3493';B='http://localhost:'+PORT
 SPY="""(()=>{window.heard=[];const f=window.fetch,names=new WeakMap();window.fetch=async(u,...a)=>{const r=await f(u,...a),m=/words\\/(.+)\\.mp3/.exec(String(u));if(m){const g=r.arrayBuffer.bind(r);r.arrayBuffer=async()=>{const b=await g();names.set(b,m[1]);return b}}return r};
@@ -58,6 +58,17 @@ async def main():
     # סימון התשובה נשאר כשהמסך מצויר מחדש, ועצירת השעון עוצרת גם את ההשמעה
     await X.evaluate('()=>{heard=[]}');await X.click('[data-do=hear]');await X.wait_for_selector('.tile.heard');assert await X.evaluate("()=>{document.querySelector('[data-do=sound]').click();return document.querySelectorAll('.tile.heard').length}")==1
     await X.click('text=עצירת השעון');n=await couch(X);await X.wait_for_timeout(2000);assert await couch(X)==n<4,n
+    # האתר: ניסיון מול המחשב. כאן מסך אחד מחליף את שני המסכים, ולכן משמיעים לבד בכל צד שמוצג, פעם אחת לכל שאלה
+    site=tempfile.mkdtemp();subprocess.run(['node',ROOT+'/build-demo.js',site+'/index.html','https://example.com/'],check=True,cwd=ROOT);shutil.copytree(ROOT+'/public/words',site+'/words')
+    web=subprocess.Popen([sys.executable,'-m','http.server','3494','--bind','127.0.0.1','-d',site],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    try:
+      await asyncio.sleep(1);D=await pg(390,780);await D.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else r.abort());await D.goto('http://127.0.0.1:3494/')
+      await D.evaluate("qs=>localStorage.setItem('mi:quizzes',JSON.stringify([{id:'w',title:'אנגלית',questions:qs}]))",[strip(E1),strip(H1),strip(E2)]);await D.reload()
+      await D.click('[data-do=setup]');await D.click('[data-do=bots]');await D.click('[data-do=side][data-v=player]');await D.click('.pick button >> nth=2');await D.click('text=זה אני');await D.click('[data-do=side][data-v=host]');await D.click('[data-do=next]')
+      await D.wait_for_function('()=>heard.length===4',timeout=20000);assert await D.evaluate('()=>heard')==f(E1),await D.evaluate('()=>heard')
+      await D.click('[data-do=side][data-v=player]');await D.wait_for_selector('[data-do=hear]');await D.wait_for_timeout(1500);assert await D.evaluate('()=>heard.length')==4
+      await D.click('[data-do=hear]');await D.wait_for_function('()=>heard.length===8',timeout=15000);await D.screenshot(path='/tmp/w_words_bots.png')
+    finally:web.kill()
     assert not errs,errs;print('words ok')
   finally:srv.kill()
 asyncio.run(main())

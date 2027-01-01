@@ -54,7 +54,7 @@ async def main():
     if await H.query_selector('[data-do=hard]'):await H.click('[data-do=hard]');await H.wait_for_selector('text=חידון החזרה נשמר')
     await R.click('text=משחק נוסף');await ks[0].wait_for_selector('text=אתם בפנים');await H.wait_for_selector('.gate')
     # ייבוא מגיליון
-    await H.dblclick('text=סיום');await H.click('text=סגירה ומחיקה');await H.click('[data-do=paste]')
+    await H.dblclick('text=סיום');await H.dblclick('text=סגירה ומחיקה');await H.click('[data-do=paste]')
     await H.fill('#js','שאלה\tנכונה\tשגויה\nכמה זה 2+2?\t4\t5\t6\t7\tחיבור\nבירת צרפת?\tפריז\n"שורה ""עם"" גרשיים"\tכן\tלא');await H.click('form .go');await H.wait_for_selector('text=חידון מיובא');print('import ok');await H.screenshot(path='/tmp/v_list.png')
     # עורך: כל הסוגים
     await H.click('[data-do=create]');await H.screenshot(path='/tmp/v_kinds.png',full_page=True);await H.click('[data-do=kind][data-v=choice]');await H.fill('#qt','כל הסוגים');await H.fill('#tx0','ש')
@@ -76,7 +76,7 @@ async def main():
         await H.click(f'[data-do=style][data-v={st}]')
         if st=='mix':await H.screenshot(path=f'/tmp/v_bank_{sub}.png')
         await H.click('[data-do=compose]');await H.wait_for_selector('text=החידון מוכן');await H.click('[data-do=edit] >> nth=0')
-        print(sub,st,await H.evaluate("[...document.querySelectorAll('.film button:not(.plus) span')].slice(0,5).map(e=>e.innerText)"),await H.input_value('[data-f=type]'));await H.click('[data-do=cancel]');await H.click('[data-do=forget]')
+        print(sub,st,await H.evaluate("[...document.querySelectorAll('.film button:not(.plus) span')].slice(0,5).map(e=>e.innerText)"),await H.input_value('[data-f=type]'));await H.click('[data-do=cancel]');await H.dblclick('[data-do=forget]')
     # מדיה עם נושאים אחרים: כתיבת תשובה חלה רק על האחרים. ב"מעורב" כל נושא מקבל את כל הסגנונות שמתאימים לו, גם כשמספר הנושאים מתחלק ב-3
     SUB={q['text']:q['subject'] for q in json.load(open(ROOT+'/bank.json',encoding='utf8'))}
     for subs,st in ((['math','media'],'typed'),(['media'],'mix'),(['math','media'],'mix'),(['math','science','media'],'mix'),(['media','math','science'],'mix')):
@@ -88,10 +88,11 @@ async def main():
       assert kinds['media']==({'choice'} if st=='typed' else {'choice','tf'}),kinds
       if 'math' in subs:assert 'number' in kinds['math'] and (st=='typed' or {'choice','tf'}<=kinds['math']),kinds
     # תרגול בשרת ובהדגמה
+    tried={} # בכל חזרה של שאלה מנסים את התשובה הבאה
     for x,u in ((await pg(390,780),B),(await pg(390,780),DEMO)):
       await x.goto(u);await x.screenshot(path='/tmp/v_home.png');assert not await x.query_selector('[data-do=train]');await x.evaluate("(()=>{const b=document.createElement('button');b.dataset.do='train';document.getElementById('app').append(b);b.click()})()");await x.click('[data-do=subj][data-v=english]');await x.click('[data-do=subj][data-v=parasha]');await x.screenshot(path='/tmp/v_train.png');await x.click('text=מתחילים');n=0
       while not await x.query_selector('text=עוד סיבוב'):
-        await x.click(f'.tile >> nth={(n+n//4)%4}');n+=1;await x.wait_for_selector('[data-do=more]')
+        q=await x.inner_text('.ask >> nth=0');tried[q]=tried.get(q,-1)+1;await x.click(f'.tile >> nth={tried[q]%4}');n+=1;await x.wait_for_selector('[data-do=more]')
         if n==1:await x.screenshot(path='/tmp/v_drill.png')
         await x.click('[data-do=more]');await asyncio.sleep(.02)
         assert n<300

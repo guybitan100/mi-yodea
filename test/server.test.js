@@ -62,7 +62,9 @@ test('קודים שגויים מאותה כתובת לא עוצרים את מי 
 });
 test('קבצים סטטיים: הקלטות מוגשות, ותיקייה או נתיב עוקף לא מפילים את השרת', async () => {
   const a = await up(), get = async p => { const r = await fetch(a.base + p); await r.arrayBuffer(); return [r.status, r.headers.get('content-type')]; };
-  assert.deepEqual(await get('/words/went.mp3'), [200, 'audio/mpeg']);
+  assert.deepEqual(await get('/words/went.mp3'), [200, 'audio/mpeg']); assert.deepEqual(await get('/favicon.ico'), [200, 'image/x-icon']);
+  const page = await (await fetch(a.base + '/')).text(), list = [...page.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map(m => m[1]); assert.equal(list.length, 4);
+  for (const f of [...list, ...JSON.parse(fs.readFileSync(path.join(__dirname, '../public/app.webmanifest'), 'utf8')).icons.map(i => i.src)]) assert.equal((await get('/' + f))[0], 200, f); // כל אייקון שמוזכר קיים
   for (const p of ['/words', '/words/', '/words/x.mp3', '/words/..%2f..%2fserver.js', '/words/%2e%2e/app.js%00']) assert.equal((await get(p))[0], 404, p);
   assert.equal((await get('/'))[0], 200); await a.down();
 });

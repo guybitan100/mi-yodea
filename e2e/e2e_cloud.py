@@ -92,7 +92,7 @@ async def main():
       await D.wait_for_selector('[data-do=next]:not([disabled])');await D.click('[data-do=next]');await D.wait_for_selector('.intro');await asyncio.sleep(.9);assert not await D.query_selector('.show .tile');await D.screenshot(path=f'/tmp/cl_intro{w}.png');await D.wait_for_selector('.show .tile');await asyncio.sleep(.6);await D.screenshot(path=f'/tmp/cl_tiles{w}.png')
       s=await D.evaluate('seen');alone=[x for x in s if not x['n']];both=[x for x in s if x['n']];assert both and all(x['bar'] for x in alone) and not any(x['bar'] for x in both);assert all(x['same'] for x in s),('השאלה נבנתה מחדש',w,[(i,x) for i,x in enumerate(s) if not x['same']][:2],s[0],len(s))
       still=[x['y'] for x in s if x['t']>s[0]['t']+600];assert max(still)-min(still)<=1,('השאלה זזה',min(still),max(still));gap=both[0]['t']-alone[0]['t'];assert 1500<gap<3500,gap
-      await D.dblclick('[data-do=end]');await D.click('[data-do=close]') if await D.query_selector('[data-do=close]') else None
+      await D.dblclick('[data-do=end]');await D.dblclick('[data-do=close]') if await D.query_selector('[data-do=close]') else None
     print('errors',set(errs));assert not errs
     await b.close()
   finally:srv.terminate()

@@ -27,7 +27,7 @@ jobs:
           mkdir site
           node build-demo.js site/index.html "https://www.quizzo.co.il/"
           cp CNAME site/CNAME
-          cp public/icon.svg public/icon.png public/app.webmanifest public/logo.jpeg docs/share.jpg site/
+          cp public/favicon.ico public/icon*.png public/apple-touch-icon.png public/app.webmanifest public/logo.jpeg docs/share.jpg site/
           if [ -f docs/og.png ]; then cp docs/og.png site/; fi
           cp -r public/words site/words # קריינות לתשובות באנגלית
           node cloud/build-admin.js site/admin.html
