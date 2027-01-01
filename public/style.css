@@ -331,7 +331,7 @@ select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;backgroun
 @media(max-width:480px){.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.levels button{padding-inline:0}}
 /* משחקים פתוחים בטלפון: השם בשורה שלמה, והכפתורים מתחתיו */
 .live .grow{min-width:0;overflow-wrap:anywhere}.live button{white-space:nowrap}@media(max-width:480px){.live .grow{flex:1 0 100%}.live button{flex:1 1 auto;padding-inline:12px}}
-/* שישה נושאים במסך צר: שתי שורות של שלושה */
+/* שמונה נושאים: ארבעה בשורה, ובמסך צר מאוד שניים */
 @media(min-width:361px) and (max-width:560px){.subs{gap:6px}.subs button{padding-inline:2px}.subs b{font-size:min(16px,3.9vw)}}@media(max-width:600px){.topics:has(.col:nth-child(6)) b{font-size:min(14px,3.05vw);padding-inline:1px}}
 @media(max-width:360px){.subs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* הצללה לקפסולות וללוחות התשובות, כמו בכפתורים הכהים. בלחיצה הכפתור יורד אל הצל */

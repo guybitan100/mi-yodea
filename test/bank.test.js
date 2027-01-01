@@ -88,6 +88,11 @@ test('לכל שאלה במאגר יש ניסוח טבעי לנכון או לא �
   const list = require('../bank.json').filter(q => q.subject !== 'odd' && q.topic !== 'מה שונה מספרית'); for (const q of list) { assert.ok(q.tf?.includes('{}'), q.text); assert.ok(!q.tf.includes('התשובה:')); const all = q.options.map(o => q.tf.replaceAll('{}', o)); assert.equal(new Set(all).size, 4); assert.ok(all.every(t => t.length <= 160 && !t.includes('{}'))); }
   assert.equal(list.find(q => q.text === 'על אילו הרים נחה התיבה?').tf.replace('{}', 'הרי אררט'), 'האם בהרי אררט נחה התיבה של נח?');
 });
+test('לכל נושא במאגר יש שם בעברית באתר, בדשבורד וב-AI, והוא מותר במסד', () => {
+  const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), app = /const SUBJ = \{(.+?)\}/.exec(read('public/app.js'))[1], admin = /subject: \{(.+?)\}/.exec(read('cloud/admin.html'))[1], sql = read('cloud/schema.sql').match(/subject in \([^)]+\)/g);
+  assert.equal(sql.length, 2);
+  for (const s of new Set(require('../bank.json').map(q => q.subject))) { for (const src of [app, admin]) assert.match(src, new RegExp(`\\b${s}: '[^']*[א-ת]`), s); assert.ok(Object.hasOwn(require('../ai.js').SUBJECTS, s), s); assert.ok(sql.every(x => x.includes(`'${s}'`)), s); }
+});
 test('נושא שהוסר: אין שאלות שלו במאגר, ושאלות ישנות שנשמרו בו לא מוצגות', () => {
   const b = new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'old-')) }), q = { grade: 2, subject: 'history', topic: '', text: 'ישנה', options: ['א', 'ב'], correct: 0 };
   assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'geography', 'geometry', 'math', 'media', 'odd', 'parasha', 'science']);

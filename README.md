@@ -177,7 +177,7 @@ cd quizzo
 | `home/`, `docs/` | שרת ביתי והמדריך |
 
 ```
-npm test                                   # 115 בדיקות
+npm test                                   # 116 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html

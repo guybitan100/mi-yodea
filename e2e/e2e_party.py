@@ -27,6 +27,11 @@ async def main():
     for v in ('math','english'): await H.click(f'[data-do=cat][data-v={v}]')
     assert await H.is_disabled('[data-do=topicsGo]')
     for v in ('math','english'): await H.click(f'[data-do=cat][data-v={v}]')
+    # בלוח יש מקום לשישה נושאים. השביעי לא נכנס, ומופיעה הודעה
+    extra=('science','geography','geometry')
+    for v in extra: await H.click(f'[data-do=cat][data-v={v}]')
+    await H.click('[data-do=cat][data-v=media]'); await H.wait_for_selector('#toast:has-text("מקום ל-6 נושאים")'); assert await H.locator('[data-do=cat][aria-pressed=true]').count()==6
+    for v in extra: await H.click(f'[data-do=cat][data-v={v}]')
     await H.screenshot(path='/tmp/pt_pick.png',full_page=True); await H.set_viewport_size({'width':360,'height':640}); assert await wide(H); await H.screenshot(path='/tmp/pt_pick_s.png',full_page=True); await H.set_viewport_size({'width':1280,'height':720})
     await H.click('[data-do=topicsGo]'); await H.wait_for_selector('.topics'); assert await H.locator('.topics .col b').all_inner_texts()==['תורה','חשבון','אנגלית']
     assert await H.locator('.topics button').all_inner_texts()==['200','400','600']*3 and 'כפול' not in await H.inner_text('.topics'); assert '<b>סבא</b>, בחרו נושא' in await H.inner_text('h1'); await H.screenshot(path='/tmp/pt_board.png')
