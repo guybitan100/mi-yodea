@@ -61,6 +61,14 @@ async def main():
             for width, height in [(320, 568), (390, 844), (768, 1024), (1024, 768), (1440, 900)]:
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"home {width}")
+                # The host needs no code: opening a game comes first and is larger than joining with a code.
+                start, join = [await host.locator(s).bounding_box() for s in ('.home [data-do=setup]', '.home form[data-form=pin]')]
+                button = await host.locator('.home form[data-form=pin] button').bounding_box()
+                assert start['y'] + start['height'] <= join['y'] and start['height'] > button['height'] * 1.5 and start['width'] > button['width'] * 2, (width, start, join, button)
+                assert 'ללא צורך בקוד' in await host.inner_text('.home [data-do=setup]')
+                assert await host.locator('.home form[data-form=pin] [data-do=setup]').count() == 0
+                await action_visible(host, '.home [data-do=setup]', f"host entry {width}")
+                await action_visible(host, '.home form[data-form=pin]', f"join entry {width}")
                 if width <= 390:
                     await action_visible(host, '[data-do=shareOn]', f"share entry {width}")
                 await host.click('[data-do=shareOn]')
