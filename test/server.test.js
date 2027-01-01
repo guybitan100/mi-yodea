@@ -60,6 +60,12 @@ test('קודים שגויים מאותה כתובת לא עוצרים את מי 
   assert.equal((await a.post(`rooms/${room.pin}/act`, { token: room.token, action: 'next' })).status, 200); const l = a.listen(room.pin, p.token); await until(() => l.last); assert.equal((await a.post(`rooms/${room.pin}/act`, { token: 'x', action: 'next' })).status, 429);
   assert.equal((await fetch(a.base, { method: 'HEAD' })).status, 200); await a.down();
 });
+test('קבצים סטטיים: הקלטות מוגשות, ותיקייה או נתיב עוקף לא מפילים את השרת', async () => {
+  const a = await up(), get = async p => { const r = await fetch(a.base + p); await r.arrayBuffer(); return [r.status, r.headers.get('content-type')]; };
+  assert.deepEqual(await get('/words/went.mp3'), [200, 'audio/mpeg']);
+  for (const p of ['/words', '/words/', '/words/x.mp3', '/words/..%2f..%2fserver.js', '/words/%2e%2e/app.js%00']) assert.equal((await get(p))[0], 404, p);
+  assert.equal((await get('/'))[0], 200); await a.down();
+});
 test('מעבר נושא דרך השרת: רק המארח מקבל את המאגר, וגם 800 שאלות עוברות', async () => {
   const live = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), all = Array.isArray(live) ? live : live.questions, a = await up({ bank: { live: all, learn() {} } });
   const room = await a.post('rooms', { password: 'סוד', quiz, settings: { approve: false } }), kid = await a.post(`rooms/${room.pin}/join`, { fruit: 9, trait: 14 }), act = (token, action, data) => a.post(`rooms/${room.pin}/act`, { token, action, data });

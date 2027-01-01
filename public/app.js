@@ -377,6 +377,7 @@ const watch = v => {
   if (!track.live && played) track.begin({ place: 'room', mode: v.settings.mode, ...tagOf(played) }); track.update(now);
 };
 const onView = v => {
+  if (v.phase === 'out' || v.paused != null && view?.paused == null) stopWords();
   view = v; skew = v.now ? v.now - Date.now() : 0;
   if (!v.remote) { track.step(v.role === 'host' ? 'host-' + v.phase : 'player-' + v.phase); safely(() => watch(v)); }
   if (v.phase === 'out') { conn?.close(); conn = null; store.set('seat', null); screen = 'out'; view = null; return draw(); }
@@ -648,22 +649,24 @@ const timeSection = quiz => { if (!quiz) return ''; const open = opts.pace === '
 const SAYS = !!window.speechSynthesis; let aloud = SAYS && store.get('aloud', false) === true;
 const hush = () => { stopWords(); if (SAYS) speechSynthesis.cancel(); };
 /* קריינות מוקלטת לתשובות באנגלית, מרמה ד'. השאלות ב-words.js, והקבצים ב-words/. בלי הקובץ (אין רשת) הדפדפן מקריא */
-const voiced = q => q?.type === 'choice' && q.options?.length > 1 && Words.ask.includes(q.text);
+const voiced = q => q?.type === 'choice' && q.options?.length > 1 && Words.ask.includes(q.text) && q.options.every(o => /^[A-Za-z]|^\d+:\d+$/.test(o));
 let reading = null; const clips = new Map(), heard = i => { for (const t of document.querySelectorAll('.tile.heard')) t.classList.remove('heard'); if (i !== undefined) document.querySelector(`.tiles .tile.t${i}`)?.classList.add('heard'); };
 function stopWords() { if (!reading) return; try { reading.node?.stop(); } catch { } reading = null; heard(); }
 const clip = w => { const f = Words.file(w); if (!clips.has(f)) clips.set(f, fetch(`words/${f}.mp3`).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { clips.delete(f); return null; })); return clips.get(f); };
 /* list: [התשובה, המקום שלה על המסך]. ממתינים שהקראת השאלה תסתיים, ועוצרים כשהשאלה מתחלפת */
 const playWords = async list => {
-  stopWords(); const me = reading = {}, wait = n => new Promise(ok => setTimeout(ok, n)), on = () => reading === me;
+  stopWords(); const me = reading = { at: null }, wait = n => new Promise(ok => setTimeout(ok, n)), on = () => reading === me;
   try {
-    ac ??= new AudioContext(); if (ac.state === 'suspended') await Promise.race([ac.resume(), wait(600)]);
-    for (const [w] of list) clip(w);
-    for (let i = 0; i < 100 && on() && SAYS && speechSynthesis.speaking; i++) await wait(150);
+    try { ac ??= new AudioContext(); if (ac.state === 'suspended') await Promise.race([ac.resume(), wait(600)]); } catch { } // בלי AudioContext הדפדפן מקריא
+    if (ac) for (const [w] of list) clip(w);
+    for (let i = 0; i < 100 && on() && SAYS && (speechSynthesis.speaking || speechSynthesis.pending); i++) await wait(150);
     for (const [w, i] of list) {
-      const buf = await Promise.race([clip(w), wait(2500)]); if (!on()) return; heard(i);
+      const buf = ac && await Promise.race([clip(w), wait(2500)]); if (!on()) return;
+      if (!document.querySelector(`.tiles .tile.t${i}`)) continue; // ירדה ב"חצי-חצי" בזמן ההשמעה
+      heard(me.at = i);
       if (buf && ac.state === 'running') await new Promise(ok => { const n = me.node = ac.createBufferSource(); n.buffer = buf; n.onended = ok; n.connect(ac.destination); n.start(); });
       else if (SAYS) await Promise.race([wait(3000), new Promise(ok => { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.onend = u.onerror = ok; speechSynthesis.speak(u); })]);
-      if (!on()) return; heard(); await wait(300); if (!on()) return;
+      if (!on()) return; me.at = null; heard(); await wait(300); if (!on()) return;
     }
   } finally { if (on()) { reading = null; heard(); } }
 };
@@ -746,6 +749,7 @@ function draw(fresh) {
   { const f = app.querySelector('.film [aria-pressed=true]'); if (f) { const p = f.parentElement; p.scrollLeft = f.offsetLeft - p.offsetLeft - p.clientWidth / 2 + f.offsetWidth / 2; p.scrollTop = f.offsetTop - p.offsetTop - p.clientHeight / 2; } }
   if (fresh && screen === 'game') scrollTo(0, 0);
   if (fresh) fitTitle();
+  if (reading?.at != null) heard(reading.at); // ציור מחדש באמצע ההשמעה לא מוחק את הסימון
   heat(); tick();
 }
 /* בלי אינטרנט הגופן מתחלף ברחב יותר, ולכן מקטינים את הכותרת עד שהיא נכנסת */
@@ -859,8 +863,8 @@ function couchStart() {
   couchNew(quiz);
 }
 const COUCH = {
-  couchPick(d) { const c = couch, i = +d.i; if (c.open !== null || c.done.includes(i)) return; const q = c.quiz.questions[i]; Object.assign(c, { open: i, out: [], dim: [], shown: false, won: null, mix: shuffle(q.options.map((_, j) => j)) }); if (q.type === 'choice' && !opts.shuffle || q.type === 'tf') c.mix.sort((a, b) => a - b); if (q.type === 'order' && c.mix.length > 2 && c.mix.every((x, j) => x === j)) c.mix.push(c.mix.shift()); c.at = Date.now() + Engine.introMs(q.text); setTimeout(() => { if (couch === c && c.open === i && !c.shown && screen === 'couch') { draw('soft'); if (sound && voiced(q)) playWords(c.mix.map((j, k) => [q.options[j], k])); } }, c.at - Date.now() + 20); couchClock(); beep(TUNE.ready); couchSave(); draw(true); if (c.board && q.points === 2) { burst(60, .4); toast('הפתעה! השאלה הזאת שווה כפול'); } if (opts.aloud) say({ text: q.text, options: voiced(q) ? [] : ['choice', 'tf', 'multi', 'order'].includes(q.type) ? c.mix.map(j => q.options[j]) : [] }); },
-  couchTap(d) { const c = couch, q = c.quiz.questions[c.open], i = +d.i; if (c.shown || c.dim.includes(i)) return; if (c.held != null) return toast('השעון עצור. לחצו "ממשיכים"'); if (i === q.correct) return couchWin(); c.dim.push(i); c.out.push(couchWho(c)); beep([[220, 0, .2]]); if (c.out.length >= c.teams.length || c.dim.length >= q.options.length - 1) c.shown = true; else { couchClock(); toast(`לא נכון. עכשיו עונים: ${c.teams[couchWho(c)].name}, על חצי ניקוד`); } couchSave(); },
+  couchPick(d) { const c = couch, i = +d.i; if (c.open !== null || c.done.includes(i)) return; const q = c.quiz.questions[i]; Object.assign(c, { open: i, out: [], dim: [], shown: false, won: null, mix: shuffle(q.options.map((_, j) => j)) }); if (q.type === 'choice' && !opts.shuffle || q.type === 'tf') c.mix.sort((a, b) => a - b); if (q.type === 'order' && c.mix.length > 2 && c.mix.every((x, j) => x === j)) c.mix.push(c.mix.shift()); c.at = Date.now() + Engine.introMs(q.text); setTimeout(() => { if (couch === c && c.open === i && !c.shown && screen === 'couch') { draw('soft'); if ((sound || opts.aloud) && voiced(q)) playWords(c.mix.map((j, k) => [q.options[j], k])); } }, c.at - Date.now() + 20); couchClock(); beep(TUNE.ready); couchSave(); draw(true); if (c.board && q.points === 2) { burst(60, .4); toast('הפתעה! השאלה הזאת שווה כפול'); } if (opts.aloud) say({ text: q.text, options: voiced(q) ? [] : ['choice', 'tf', 'multi', 'order'].includes(q.type) ? c.mix.map(j => q.options[j]) : [] }); },
+  couchTap(d) { const c = couch, q = c.quiz.questions[c.open], i = +d.i; if (c.shown || c.dim.includes(i)) return; if (c.held != null) return toast('השעון עצור. לחצו "ממשיכים"'); if (i === q.correct) return couchWin(); c.dim.push(i); c.out.push(couchWho(c)); beep([[220, 0, .2]]); if (c.out.length >= c.teams.length || c.dim.length >= q.options.length - 1) { c.shown = true; stopWords(); } else { couchClock(); toast(`לא נכון. עכשיו עונים: ${c.teams[couchWho(c)].name}, על חצי ניקוד`); } couchSave(); },
   couchShow() { couch.shown = true; couch.judge = true; couchSave(); }, couchYes() { couchWin(); }, couchNo() { couch.judge = false; couchSave(); }, couchMore() { const c = couch; c.span += 1e4; if (c.held != null) c.held += 1e4; else c.endsAt = Math.max(c.endsAt, Date.now()) + 1e4; couchSave(); },
   couchNext() { hush(); const c = couch; c.done.push(c.open); c.open = null; c.turn = (c.turn + 1) % c.teams.length; c.judge = false; couchSave(); draw(true); track.update({ played: c.done.length }); if (c.done.length === c.quiz.questions.length) { track.end({}); burst(180, .3); beep(TUNE.ended); } },
   async couchAgain() { const c = couch; if (c.board && !bank) await ask('list').catch(() => {}); if (couch !== c || !c.done.length) return; setTimeout(() => safely(() => { track.drop(); track.begin(couchTag(c.quiz, c.board)); })); if (c.board && bank) c.quiz = boardQuiz(bank.questions, c.board.cats, c.board.rows, c.board.hard, new Set(c.quiz.questions.map(q => q.text))); Object.assign(c, { done: [], open: null, turn: 0, shown: false }); c.teams.forEach(t => { t.score = 0; }); couchSave(); draw(true); },
@@ -868,7 +872,7 @@ const COUCH = {
 };
 /* לכל קבוצה שעון מלא. כשנגמר הזמן בשאלת בחירה התור עובר, ובשאלה בקול מוצגת התשובה */
 const couchClock = () => { const c = couch, q = c.quiz.questions[c.open]; c.held = null; c.span = c.time === 'open' || c.time === undefined ? 0 : 1000 * (c.time || fixSecs(q.seconds)); c.endsAt = Date.now() + (!c.out.length && c.at > Date.now() ? c.at - Date.now() : 1000) + c.span; }; // השעון מתחיל כשהתשובות מופיעות
-const couchPause = () => { const c = couch; if (c.held == null) c.held = Math.max(0, c.endsAt - Date.now()); else { c.endsAt = Date.now() + c.held; c.held = null; } couchSave(); };
+const couchPause = () => { const c = couch; if (c.held == null) { c.held = Math.max(0, c.endsAt - Date.now()); stopWords(); } else { c.endsAt = Date.now() + c.held; c.held = null; } couchSave(); };
 const couchTime = () => { const c = couch; if (!taps(c.quiz.questions[c.open])) { toast('נגמר הזמן'); return COUCH.couchShow(); } c.out.push(couchWho(c)); if (c.out.length >= c.teams.length) { c.shown = true; stopWords(); toast('נגמר הזמן'); } else { couchClock(); toast(`נגמר הזמן. עכשיו עונים: ${c.teams[couchWho(c)].name}, על חצי ניקוד`); } couchSave(); };
 const couchWin = () => { const c = couch, q = c.quiz.questions[c.open], t = couchWho(c), n = worthAt(c, c.open) * (q.points || 1) / (c.out.length ? 2 : 1); c.teams[t].score += n; c.won = { t, n }; c.shown = true; c.judge = false; stopWords(); beep(TUNE.reveal); burst(60, .4); couchSave(); };
 function couchView(c) {
@@ -959,7 +963,7 @@ const DO = {
     chosen = await saveQuiz(quiz); go('setup'); toast('החידון מוכן. אפשר לערוך אותו או לפתוח חדר');
   },
   /* פותחים את הבחירה ועוצרים את השעון. ביטול ממשיך מאותה נקודה */
-  async swapOn() {
+  async swapOn() { stopWords();
     if (!DEMO) { const r = await conn.act('bank'); if (!r) return; bank = { pending: [], ...bank, questions: r.questions }; checkTopic(); }
     if (view?.role !== 'host') return; swapOpen = true; act('hold', { on: true }); draw(); app.querySelector('[data-do=swapOff]')?.focus();
   },

@@ -37,6 +37,24 @@ async def main():
     await H.click('[data-do=hear]');await H.wait_for_function("()=>said.includes('sell')",timeout=15000);assert [x[0] for x in await H.evaluate('()=>heard')]==['pay','find','bring'],await H.evaluate('()=>heard')
     # מסך אחד, בלי טלפונים
     C=await pg(1280,720);await C.goto(B+'/#host');await C.fill('#pw','t');await C.click('text=כניסה >> nth=-1');await C.click('[data-do=where][data-v=couch]');await C.click('[data-do=open]');await C.click('[data-do=couchPick] >> nth=0');await C.wait_for_function('()=>heard.length===4',timeout=20000);assert sorted(x[0] for x in await C.evaluate('()=>heard'))==sorted(x[0] for x in f(E1)) and all(a==b.lower() for a,b in await C.evaluate('()=>heard')),await C.evaluate('()=>heard')
+    # שתי הקבוצות טעו והתשובה נחשפה: ההשמעה נעצרת
+    await C.click('.tile:has-text("went")');await C.click('[data-do=couchNext]');couch=lambda x:x.evaluate("()=>heard.length")
+    await C.evaluate('()=>{heard=[]}');await C.click('[data-do=couchPick]:not([disabled]):has-text("4")');await C.wait_for_selector('.tile.heard',timeout=20000)
+    for o in('pay','find'):await C.click(f'.tile:has-text("{o}")')
+    await C.wait_for_selector('[data-do=couchNext]');n=await couch(C);await C.wait_for_timeout(2500);assert await couch(C)==n<4,n
+    async def one(w,script=None,aloud=False,sound=True):
+      x=await pg(1280,720)
+      if script:await x.add_init_script(script)
+      await x.goto(B+'/#host');await x.fill('#pw','t');await x.click('text=כניסה >> nth=-1');await x.click('[data-do=where][data-v=couch]');await x.evaluate("([a,s])=>{const o=JSON.parse(localStorage.getItem('mi:opts')||'{}');o.aloud=a;localStorage.setItem('mi:opts',JSON.stringify(o));localStorage.setItem('mi:sound',JSON.stringify(s))}",[aloud,sound]);await x.reload()
+      if await x.locator('#pw').count():await x.fill('#pw','t');await x.click('text=כניסה >> nth=-1')
+      await x.click('[data-do=open]');await x.click('[data-do=couchPick] >> nth=0');return x
+    # דפדפן בלי AudioContext: הקול של הדפדפן מקריא את התשובות, בלי שגיאה
+    X=await one(0,'window.AudioContext=undefined');await X.wait_for_function('()=>said.length===4',timeout=20000);assert sorted(await X.evaluate('()=>said'))==sorted(E1['options']),await X.evaluate('()=>said')
+    # הקראה פועלת והצליל כבוי: השאלה בקול הדפדפן, והתשובות מההקלטה, פעם אחת
+    X=await one(0,aloud=True,sound=False);await X.wait_for_function('()=>heard.length===4',timeout=20000);await X.wait_for_timeout(900);assert await X.evaluate('()=>said')==[E1['text']] and await couch(X)==4,await X.evaluate('()=>said')
+    # סימון התשובה נשאר כשהמסך מצויר מחדש, ועצירת השעון עוצרת גם את ההשמעה
+    await X.evaluate('()=>{heard=[]}');await X.click('[data-do=hear]');await X.wait_for_selector('.tile.heard');assert await X.evaluate("()=>{document.querySelector('[data-do=sound]').click();return document.querySelectorAll('.tile.heard').length}")==1
+    await X.click('text=עצירת השעון');n=await couch(X);await X.wait_for_timeout(2000);assert await couch(X)==n<4,n
     assert not errs,errs;print('words ok')
   finally:srv.kill()
 asyncio.run(main())

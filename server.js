@@ -6,7 +6,7 @@ const { Bank } = require('./bank.js'), { Library } = require('./library.js');
 
 const PUB = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
-const FILES = new Set([...fs.readdirSync(PUB), ...fs.readdirSync(path.join(PUB, 'words')).map(f => 'words/' + f)]);
+const FILES = new Set(['', 'words/'].flatMap(d => fs.readdirSync(path.join(PUB, d), { withFileTypes: true }).filter(f => f.isFile()).map(f => d + f.name)));
 const VERSION = require('./package.json').version, HOUR = 3600e3;
 
 function lanAddress() {
@@ -160,7 +160,7 @@ function createServer(opts = {}) {
       if (!['GET', 'HEAD'].includes(req.method) || !FILES.has(name)) throw refuse('not_found', 'לא נמצא', 404);
       res.writeHead(200, { 'content-type': MIME[path.extname(name)] || 'application/octet-stream', 'cache-control': 'no-cache' });
       if (req.method === 'HEAD') return res.end();
-      fs.createReadStream(path.join(PUB, name)).pipe(res);
+      fs.createReadStream(path.join(PUB, name)).on('error', () => res.destroy()).pipe(res);
     } catch (e) {
       if (!(e instanceof GameError)) console.error(e);
       if (!res.headersSent) json(res, e.status || (e instanceof GameError ? 400 : 500), { code: e.code || 'error', error: e instanceof GameError ? e.message : 'משהו השתבש בשרת' });
