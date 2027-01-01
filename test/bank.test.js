@@ -70,6 +70,7 @@ test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות �
     assert.ok(odd.length >= 100, `מה שונה, רמה ${g}: ${odd.length}`);
     assert.ok(odd.every(q => q.options.length === 4 && q.options[q.correct] && q.explain && !q.tf));
     assert.ok(odd.every(q => q.options.every(o => /\p{S}/u.test(o))), `חסר ציור באפשרויות של רמה ${g}`);
+    assert.ok(odd.every(q => new Set(q.options.map(o => o.split(' ')[0].replaceAll('\uFE0F', ''))).size === 4), `אותו ציור פעמיים באותה שאלה ברמה ${g}`);
     assert.ok(odd.every(q => new Set(q.options).size === 4 && !/\d/.test(q.text)), `שאלה חוזרת או מספרית ברמה ${g}`);
     const { fromBank, perTopic } = require('../public/engine.js');
     assert.deepEqual(new Set(fromBank(list, { grade: g, subjects: ['odd'] }, 20).map(q => q.grade)), new Set([g]));

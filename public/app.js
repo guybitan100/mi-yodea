@@ -280,9 +280,10 @@ let bankLoad = null;
 const loadBank = () => bankLoad ??= cloud && cloud.questions().then(rows => {
   const good = rows.flatMap(({ typed, ...r }) => { const q = { ...r, type: 'choice', ...(typed && { typed }) }; try { if (!SUBJ[q.subject] || !Number.isInteger(q.grade)) return []; validateQuiz({ title: 'x', questions: [q] }); return [q]; } catch { return []; } });
   if (!good.length) return;
-  // שאלות "מה שונה" החזותיות והמספריות מתעדכנות עם האתר גם כשהמסד עדיין ישן.
-  const bundled = q => q.subject === 'odd' || q.topic === 'מה שונה מספרית';
-  bank.questions = [...good.filter(q => !bundled(q)), ...bank.questions.filter(bundled)];
+  // שאלות "מה שונה": בכל רמה בנפרד, המסד קובע אם לפחות חצי מהן כבר שם. אחרת מציגים את אלה שמצורפות לאתר.
+  const kind = q => q.subject === 'odd' ? q.grade : q.topic === 'מה שונה מספרית' ? 'math' : 0, count = (list, k) => list.filter(q => kind(q) === k).length, own = window.DEMO_BANK;
+  const old = new Set(own.map(kind).filter(k => k && count(good, k) * 2 < count(own, k)));
+  bank.questions = [...good.filter(q => !old.has(kind(q))), ...own.filter(q => old.has(kind(q)))];
   checkTopic(); if (['bank', 'topics', 'train'].includes(screen)) draw();
 }).catch(() => { bankLoad = null; });
 const loadCloud = async () => {

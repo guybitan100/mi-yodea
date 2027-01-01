@@ -129,9 +129,7 @@ cd quizzo
 
 1. פותחים פרויקט ב-Supabase. למשתמשים בישראל האזור הקרוב הוא פרנקפורט.
 2. ב-SQL Editor מדביקים את `cloud/schema.sql` ומריצים.
-3. ב-Table Editor פותחים את הטבלה `questions` ומייבאים אליה את `cloud/questions.csv`.
-
-בפרויקט Supabase קיים, מריצים שוב את `cloud/schema.sql` לפני שמייבאים את השאלות החדשות מהקובץ. עד הייבוא, האתר מציג את שאלות "מה שונה?" שמצורפות לגרסה.
+3. ב-Table Editor פותחים את הטבלה `questions` ומייבאים אליה את `cloud/questions.csv`. בפרויקט קיים מריצים שוב את `cloud/schema.sql` לפני שמייבאים שאלות חדשות. שאלה שהוסרה מהמאגר מסתירים במסד עם `active = false`. שאלות "מה שונה?" ברמה מסוימת מגיעות מהמסד רק כשלפחות חצי מהן שם, ועד אז האתר מציג את אלה שמצורפות לגרסה.
 4. בהגדרות ההתחברות (Authentication), אצל Email, מכבים את Confirm email. בלי שרת דואר משלכם Supabase לא שולח אימיילים למשתמשים, ואיש לא יוכל לאשר חשבון.
 5. ב-`cloud.json` כותבים את כתובת הפרויקט ואת ה-publishable key, ועושים push.
 
@@ -201,7 +199,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v3.9.15 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.9.16 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 

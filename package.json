@@ -1,6 +1,6 @@
 {
   "name": "quizzo",
-  "version": "3.9.15",
+  "version": "3.9.16",
   "private": true,
   "description": "משחק חידון חי לבית ולמשפחה",
   "main": "server.js",
