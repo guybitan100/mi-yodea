@@ -23,7 +23,7 @@ async def main():
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and errs.append(m.text));return x
     H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי')
     # סדרה אחת במדיה: הרשימה, הכמות שיש, וההחלפה לנושא אחר מאפסת אותה
-    await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.locator('#sh option').count()==12 and await H.input_value('#sh')=='' and not await H.query_selector('[data-do=grade]')
+    await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.locator('#sh option').count()==1+len({q['topic'] for q in BANK if q['subject']=='media' and q['topic']}) and await H.input_value('#sh')=='' and not await H.query_selector('[data-do=grade]')
     await H.click('[data-do=subj][data-v=math]'); await H.wait_for_selector('[data-do=grade]'); assert 'הרמה לא משפיעה על שאלות המדיה' in await H.inner_text('#app'); await H.click('[data-do=subj][data-v=math]'); await H.wait_for_selector('[data-do=grade]',state='detached')
     # שאלות שמחכות לאישור: רמה מוצגת רק בנושא שיש בו רמות. והתווית לפי מספר הנושאים
     assert await H.locator('.qcard:has-text("שאלת מדיה שמחכה") > small').inner_text()=='מדיה' and "רמה ג', חשבון" in await H.locator('.qcard:has-text("שאלת חשבון שמחכה") > small').inner_text(); assert await H.inner_text('label[for=ct]')=='כמה שאלות?'

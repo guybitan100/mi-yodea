@@ -45,8 +45,8 @@ async def main():
 
             async def fits(page, name):
                 result = await page.evaluate("""() => ({width:innerWidth, scroll:document.documentElement.scrollWidth,
-                  out:[...document.querySelectorAll('button,input,select,textarea,.visual-odd .tile,.gate svg,.gate .big,.gate .url,.ask,.brand-logo')]
-                    .filter(x=>x.getClientRects().length && (x.getBoundingClientRect().left < -2 || x.getBoundingClientRect().right > innerWidth+2))
+                  out:[...document.querySelectorAll('button,input,select,textarea,.nick .pick,.visual-odd .tile,.gate svg,.gate .big,.gate .url,.ask,.brand-logo')]
+                    .filter(x=>x.getClientRects().length && !x.closest('.nick .pick button') && (x.getBoundingClientRect().left < -2 || x.getBoundingClientRect().right > innerWidth+2))
                     .slice(0,3).map(x=>x.outerHTML.slice(0,90))})""")
                 assert result["scroll"] <= result["width"] + 1 and not result["out"], (name, result)
 
@@ -249,11 +249,17 @@ async def main():
             await host.click('[data-do=roomOn]')
             await host.fill('#rn', 'באמצע הקלדה')
             await player.screenshot(path='/tmp/quizzo-room-nick.png')
+            assert await player.locator('.nick .pick').evaluate('x=>x.scrollWidth>x.clientWidth'), 'all avatars should be reachable by swiping the picker'
             for width, height in [(320, 568), (375, 667), (390, 844), (414, 896), (768, 1024)]:
                 await player.set_viewport_size({"width": width, "height": height})
                 await fits(player, f"avatar {width}")
                 await action_visible(player, 'form[data-form=join] button.go', f"join {width}")
             await player.set_viewport_size({"width": 320, "height": 568})
+            last_avatar = player.locator('.nick .pick button').last
+            await last_avatar.scroll_into_view_if_needed()
+            await last_avatar.click()
+            assert await last_avatar.get_attribute('aria-pressed') == 'true'
+            assert await last_avatar.evaluate('x=>{const a=x.getBoundingClientRect(),b=x.parentElement.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1}'), 'selected avatar is outside the picker'
             await player.click('.pick button >> nth=0')
             await player.click('text=זה אני')
             await player.wait_for_selector('text=אתם בפנים')
