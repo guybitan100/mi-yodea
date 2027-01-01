@@ -50,6 +50,9 @@ async def main():
       await x.click('[data-do=open]');await x.click('[data-do=couchPick] >> nth=0');return x
     # דפדפן בלי AudioContext: הקול של הדפדפן מקריא את התשובות, בלי שגיאה
     X=await one(0,'window.AudioContext=undefined');await X.wait_for_function('()=>said.length===4',timeout=20000);assert sorted(await X.evaluate('()=>said'))==sorted(E1['options']),await X.evaluate('()=>said')
+    # וגם בחדר עם טלפונים, שבו ההשמעה מתחילה לפני שהתשובות מצוירות
+    R=await pg(1280,720);await R.add_init_script('window.AudioContext=undefined');await R.goto(B+'/#host');await R.fill('#pw','t');await R.click('text=כניסה >> nth=-1');await R.click('[data-do=where][data-v=room]');await R.uncheck('#o-approve');await R.click('[data-do=open]');pin=(await R.inner_text('.gate .big')).strip()
+    K=await pg(390,780);await K.goto(B+'/#'+pin);await K.click('.pick button >> nth=3');await K.click('text=זה אני');await K.wait_for_selector('text=אתם בפנים');await R.click('[data-do=next]');await R.wait_for_function('()=>said.length===4',timeout=20000);assert await R.evaluate('()=>said')==E1['options'],await R.evaluate('()=>said')
     # הקראה פועלת והצליל כבוי: השאלה בקול הדפדפן, והתשובות מההקלטה, פעם אחת
     X=await one(0,aloud=True,sound=False);await X.wait_for_function('()=>heard.length===4',timeout=20000);await X.wait_for_timeout(900);assert await X.evaluate('()=>said')==[E1['text']] and await couch(X)==4,await X.evaluate('()=>said')
     # סימון התשובה נשאר כשהמסך מצויר מחדש, ועצירת השעון עוצרת גם את ההשמעה
