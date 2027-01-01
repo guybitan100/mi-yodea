@@ -10,6 +10,7 @@ create table if not exists public.visits (
   load_ms integer, room_ms integer, join_ms integer, join_fail smallint not null default 0, error text not null default '',
   steps text[] not null default '{}', last text not null default ''
 );
+alter table public.visits add column if not exists excluded boolean not null default false;
 create index if not exists visits_at on public.visits (at);
 create index if not exists visits_seen on public.visits (seen);
 create table if not exists public.games (
@@ -35,6 +36,11 @@ declare v uuid; g jsonb := p->'game'; gid uuid; ip_country text := ''; st text[]
 begin
   if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text) > 4000 or coalesce(p->>'id', '') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then return; end if;
   v := (p->>'id')::uuid;
+  -- מנהל מחובר אינו חלק ממדדי הקהל. אם ביקר לפני שהתחבר, מסתירים גם את אותו ביקור ואת משחקיו.
+  if auth.uid() is not null and exists (select 1 from public.admins a where a.user_id = auth.uid()) then
+    update public.visits x set excluded = true where x.id = v;
+    return;
+  end if;
   fresh := not exists (select 1 from public.visits x where x.id = v);
   -- הצפה: מעל 300 ביקורים או 100 משחקים חדשים בדקה, או יותר מ-150MB בשתי הטבלאות, פשוט לא נרשמים. כך אי אפשר למלא את המסד שבו גם החידונים
   if fresh and ((select count(*) from public.visits x where x.at > now() - interval '1 minute') >= 300 or public.stat_full()) then return; end if;
@@ -71,26 +77,26 @@ begin
   delete from public.visits x where x.at < now() - interval '395 days';
   since := (date_trunc('day', now() at time zone tz) - make_interval(days => span - 1)) at time zone tz; before := since - make_interval(days => span); same := now() - make_interval(days => span); -- משווים לאותו חלק של התקופה הקודמת, כי היום עוד לא נגמר
   unit := case when span = 1 then 'hour' else 'day' end;
-  with v as materialized (select x.*, x.at >= since as cur, date_trunc(unit, x.at at time zone tz) as slot, x.at - make_interval(mins => coalesce(x.gap_m, 60000000)) as prev from public.visits x where (x.at >= since or x.at >= before and x.at < same) and (in_country is null or x.country = in_country) and (in_device is null or x.device = in_device)),
+  with v as materialized (select x.*, x.at >= since as cur, date_trunc(unit, x.at at time zone tz) as slot, x.at - make_interval(mins => coalesce(x.gap_m, 60000000)) as prev from public.visits x where not x.excluded and (x.at >= since or x.at >= before and x.at < same) and (in_country is null or x.country = in_country) and (in_device is null or x.device = in_device)),
   c as materialized (select * from v where cur),
-  g as materialized (select y.*, y.at >= since as cur, date_trunc(unit, y.at at time zone tz) as slot from public.games y join public.visits x on x.id = y.visit where (y.at >= since or y.at >= before and y.at < same) and (in_country is null or x.country = in_country) and (in_device is null or x.device = in_device)),
+  g as materialized (select y.*, y.at >= since as cur, date_trunc(unit, y.at at time zone tz) as slot from public.games y join public.visits x on x.id = y.visit where not x.excluded and (y.at >= since or y.at >= before and y.at < same) and (in_country is null or x.country = in_country) and (in_device is null or x.device = in_device)),
   k as (select per.cur,
       (select count(*) from v where v.cur = per.cur) visits, (select count(*) from v where v.cur = per.cur and v.prev < per.start) people,
       (select round(avg(v.secs)) from v where v.cur = per.cur) secs, (select count(*) from v where v.cur = per.cur and cardinality(v.steps) <= 1 and v.secs < 10) bounced,
       (select count(*) from g where g.cur = per.cur) games, (select count(*) from g where g.cur = per.cur and g.done) done, (select coalesce(sum(g.players), 0) from g where g.cur = per.cur) players,
       (select round(avg(g.secs)) from g where g.cur = per.cur and g.done) game_secs, (select round(avg(g.pct)) from g where g.cur = per.cur and g.done) pct,
-      (select count(*) from auth.users u where u.created_at >= per.start and u.created_at < per.stop) signups
+      (select count(*) from auth.users u where u.created_at >= per.start and u.created_at < per.stop and not exists (select 1 from public.admins a where a.user_id = u.id)) signups
     from (values (true, since, now() + interval '1 day'), (false, before, same)) per(cur, start, stop)),
   lv as (select c.slot, count(*) visits, count(*) filter (where c.prev < c.slot at time zone tz) people, round(avg(c.secs)) secs, round(percentile_cont(.75) within group (order by c.load_ms)) load from c group by 1),
   lg as (select g.slot, count(*) games, sum(g.players) players from g where g.cur group by 1),
-  lu as (select date_trunc(unit, u.created_at at time zone tz) slot, count(*) signups from auth.users u where u.created_at >= since group by 1),
+  lu as (select date_trunc(unit, u.created_at at time zone tz) slot, count(*) signups from auth.users u where u.created_at >= since and not exists (select 1 from public.admins a where a.user_id = u.id) group by 1),
   b as (select t.b as slot from generate_series(date_trunc(unit, since at time zone tz), date_trunc(unit, now() at time zone tz), ('1 ' || unit)::interval) t(b)),
   tops as (select d.k, d.w, count(*) n from c, lateral (values ('country', c.country), ('device', c.device), ('os', c.os), ('browser', c.browser), ('lang', c.lang), ('source', c.source), ('role', c.role), ('last', c.last)) d(k, w) group by 1, 2),
   gops as (select d.k, d.w, count(*) n from g, lateral (values ('mode', g.mode), ('subject', g.subject), ('place', g.place), ('who', g.who), ('grade', case when g.grade > 0 then g.grade::text else '' end), ('size', case when g.place <> 'room' or g.players < 1 then '' when g.players < 2 then '1' when g.players < 5 then '2-4' when g.players < 9 then '5-8' when g.players < 16 then '9-15' else '16+' end)) d(k, w) where g.cur group by 1, 2)
   select jsonb_build_object(
     'days', span, 'unit', unit, 'since', since, 'at', now(),
-    'now', (select count(*) from public.visits x where x.seen > now() - interval '90 seconds'),
-    'total', jsonb_build_object('users', (select count(*) from auth.users), 'quizzes', (select count(*) from public.quizzes), 'visits', (select count(*) from public.visits), 'games', (select count(*) from public.games), 'mb', round(pg_catalog.pg_database_size(current_database()) / 1048576.0)),
+    'now', (select count(*) from public.visits x where not x.excluded and x.seen > now() - interval '90 seconds'),
+    'total', jsonb_build_object('users', (select count(*) from auth.users u where not exists (select 1 from public.admins a where a.user_id = u.id)), 'quizzes', (select count(*) from public.quizzes), 'visits', (select count(*) from public.visits where not excluded), 'games', (select count(*) from public.games y join public.visits x on x.id = y.visit where not x.excluded), 'mb', round(pg_catalog.pg_database_size(current_database()) / 1048576.0)),
     'cur', (select to_jsonb(k) from k where cur), 'prev', (select to_jsonb(k) from k where not cur),
     'line', (select jsonb_agg(jsonb_build_object('t', to_char(b.slot, 'YYYY-MM-DD HH24:MI'), 'visits', coalesce(lv.visits, 0), 'people', coalesce(lv.people, 0), 'secs', coalesce(lv.secs, 0), 'games', coalesce(lg.games, 0), 'players', coalesce(lg.players, 0), 'signups', coalesce(lu.signups, 0), 'load', lv.load) order by b.slot) from b left join lv using (slot) left join lg using (slot) left join lu using (slot)),
     'by', (select coalesce(jsonb_object_agg(k, l), '{}') from (select k, jsonb_agg(jsonb_build_array(w, n) order by n desc, w) l from (select *, row_number() over (partition by k order by n desc, w) i from tops) t where i <= 40 group by k) q),
@@ -101,7 +107,7 @@ begin
     'join', (select jsonb_build_object('ok', count(*) filter (where join_ms is not null), 'fail', count(*) filter (where join_ms is null and join_fail > 0)) from c),
     'speed', (select jsonb_object_agg(q.k, q.d) from (select d.k, jsonb_build_object('n', count(d.x), 'p50', round(percentile_cont(.5) within group (order by d.x)), 'p75', round(percentile_cont(.75) within group (order by d.x)), 'p95', round(percentile_cont(.95) within group (order by d.x))) d from c, lateral (values ('load', c.load_ms), ('room', c.room_ms), ('join', c.join_ms)) d(k, x) group by d.k) q),
     'errors', (select coalesce(jsonb_agg(jsonb_build_array(error, m) order by m desc), '[]') from (select error, count(*) m from c where error <> '' group by 1 order by 2 desc limit 10) q),
-    'countries', (select coalesce(jsonb_agg(country order by country), '[]') from (select distinct x.country from public.visits x where x.at >= before and x.country <> '') q)
+    'countries', (select coalesce(jsonb_agg(country order by country), '[]') from (select distinct x.country from public.visits x where not x.excluded and x.at >= before and x.country <> '') q)
   ) into r;
   return r;
 end $$;

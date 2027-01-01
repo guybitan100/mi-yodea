@@ -52,6 +52,11 @@ test('מאגר השאלות: כל העמודים, בלי התחברות, ועמ�
   const a = make(page, inside()); assert.equal((await a.c.questions()).length, 2300); assert.ok(a.log.every(r => r.auth === undefined));
   await assert.rejects(make(r => r.path.includes('offset=1000') ? J(500) : page(r)).c.questions());
 });
+test('מדידה: התחברות נשלחת רק לזיהוי מנהל במסד, מבקר נשאר אנונימי', async () => {
+  const guest = make(() => J(204)); await guest.c.track({ id: U(1) }); assert.equal(guest.log.at(-1).auth, undefined);
+  const signed = make(() => J(204), inside()); await signed.c.track({ id: U(2) }); assert.equal(signed.log.at(-1).auth, 'Bearer a1');
+  assert.deepEqual(signed.log.at(-1).body, { p: { id: U(2) } });
+});
 test('חשבון: יציאה ומחיקה, וחשבון מלא', async () => {
   const a = make(r => r.path.includes('/quizzes') ? J(400, { code: 'P0001', message: 'quiz_count' }) : J(204), inside()); await assert.rejects(a.c.save({ title: 'x' }), /300/);
   await a.c.remove(); assert.equal(a.log.at(-1).path, '/rest/v1/rpc/delete_account'); assert.equal(a.log.at(-1).auth, 'Bearer a1'); assert.equal(a.c.me, null);

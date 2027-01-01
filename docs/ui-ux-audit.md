@@ -53,6 +53,12 @@ The public page now supplies a canonical link, `he_IL` Open Graph metadata, a br
 
 Visual review of the 320px share sheet found an oversized display heading, wrapping platform names, and placeholder letter icons. The home action now has a distinct outlined treatment and a contained share icon. The sheet uses a readable heading, a concise distinction between sharing the site and inviting players to a live room, a branded URL preview, consistent vector platform icons, and a high-contrast Copy Link button with a confirmed state. The layout was visually checked at 320px mobile and 1440px desktop; responsive tests cover every icon, the preview, and both native-share and fallback actions on the narrow viewport.
 
+## Admin dashboard and measurement in v3.9.13
+
+The former 320px dashboard header split its actions and filters into uneven rows, placing the first KPI below a dense control stack. The dashboard now groups identity/live status, actions, period selection, and country/device filters into predictable rows. Four equal-width tabs, 44px-or-larger controls, a two-column phone KPI layout, three-column tablet KPI layout, and six-column desktop layout were checked at 320, 390, 768, 1024, and 1440px across every tab. Charts and detail tables remain available without page-level horizontal overflow.
+
+Authenticated super-admin activity is excluded at the database layer: tracking with the admin's JWT hides an existing visit (and its associated games) or skips a new one; summaries, active-now, lifetime totals, countries, and account-signup metrics exclude it. The admin dashboard no longer offers a misleading manual “do not count this device” toggle. Other users and anonymous visitors retain their existing measurement behavior. Previously stored anonymous visits that cannot be linked to an account remain unchanged.
+
 ## Deliberately deferred
 
 - A full setup redesign, new animations, and new engagement mechanics require usability or funnel evidence before changing established flows.

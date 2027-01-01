@@ -148,7 +148,7 @@ cd quizzo
 
 הדף `admin.html` באתר מציג כניסות, מבקרים, זמנים, מסכי יציאה, הרשמות, קהל, משחקים וביצועים. במסך הכניסה מזינים סיסמה בלבד; האימייל הקבוע הוא `guy.bitan@gmail.com`. הדף עצמו ריק, והמסד מחזיר סיכומים רק לחשבון שרשום בטבלה `admins`.
 
-1. אחרי `cloud/schema.sql` מריצים ב-SQL Editor גם את `cloud/stats.sql`.
+1. אחרי `cloud/schema.sql` מריצים ב-SQL Editor גם את `cloud/stats.sql`; לאחר עדכון גרסה מריצים אותו שוב כדי לעדכן את פונקציות המדידה בלי למחוק נתונים.
 2. פותחים חשבון רגיל באתר.
 3. מוסיפים אותו: `insert into public.admins select id from auth.users where email = 'האימייל שלכם';` רק אחרי שהחשבון כבר קיים, ורק אחרי שבדקתם שאתם פתחתם אותו.
 4. לראות את הדף עם נתוני דוגמה: `node cloud/build-admin.js admin.html cloud/admin-demo.js`.
@@ -179,7 +179,7 @@ cd quizzo
 | `home/`, `docs/` | שרת ביתי והמדריך |
 
 ```
-npm test                                   # 112 בדיקות
+npm test                                   # 113 בדיקות
 node build-demo.js demo.html
 python3 e2e/e2e_game.py . demo.html        # משחק מלא בדפדפן, דורש Playwright
 python3 e2e/e2e_builder.py . demo.html
@@ -201,7 +201,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן.
-3. `git tag v3.9.12 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.9.13 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari.
 

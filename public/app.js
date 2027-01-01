@@ -970,7 +970,7 @@ const FORMS = {
     const f = app.querySelector('form'), b = f.querySelector('.go'), pass = document.getElementById('ps').value; mail = document.getElementById('em').value.trim(); if (b.disabled) return; b.disabled = true;
     try {
       if (!joining) await cloud.signIn(mail, pass); else if (!await cloud.signUp(mail, pass)) { joining = false; draw(true); return toast('שלחנו לכם אימייל. אשרו אותו, ואז היכנסו'); }
-      inAs = cloud.me.id; signedOut(); cloudState = 'busy'; if (draft?.of && draft.of !== inAs) draft = null; let n = 0, bad = ''; try { ({ n, bad } = await moveIn()); } catch (e) { bad = e.message; }
+      inAs = cloud.me.id; track.send(true); signedOut(); cloudState = 'busy'; if (draft?.of && draft.of !== inAs) draft = null; let n = 0, bad = ''; try { ({ n, bad } = await moveIn()); } catch (e) { bad = e.message; }
       if (!cloud.me) throw new Error(bad);
       mail = ''; joining = false; go(draft ? 'edit' : 'setup'); toast(bad || (n ? `נכנסתם. ${n === 1 ? 'חידון אחד עבר' : n + ' חידונים עברו'} מהדפדפן לחשבון` : 'נכנסתם לחשבון'));
     } finally { b.disabled = false; }

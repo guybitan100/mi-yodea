@@ -81,7 +81,14 @@ do $$ declare r jsonb := public.stats(7); begin
   assert r->'funnel' = '[3,1,1,1,1,1]', r->>'funnel'; assert r->'by'->'country' = '[["IL",3]]', r->'by'->>'country'; assert (r->'speed'->'load'->>'p50')::int = 800; assert r->'join' = '{"ok":0,"fail":1}';
   assert (public.stats(7, 'US')->'cur'->>'visits')::int = 0; assert (public.stats(1, null, 'phone')->'cur'->>'visits')::int = 1; assert jsonb_array_length(public.stats(365)->'line') = 365; assert public.stats(1)->>'unit' = 'hour';
 end $$;
-reset role; insert into public.visits (id, gap_m, device) select gen_random_uuid(), 60, 'phone' from generate_series(1, 300); set role anon; select public.track('{"id":"20000000-0000-0000-0000-000000000009"}'); reset role;
+select public.track('{"id":"20000000-0000-0000-0000-000000000001","game":{"id":"30000000-0000-0000-0000-000000000002"}}');
+select public.track('{"id":"20000000-0000-0000-0000-000000000005"}');
+do $$ declare r jsonb := public.stats(7); begin
+  assert (select excluded from public.visits where id = '20000000-0000-0000-0000-000000000001');
+  assert not exists (select 1 from public.visits where id = '20000000-0000-0000-0000-000000000005');
+  assert (r->'cur'->>'visits')::int = 2 and (r->'cur'->>'games')::int = 0 and (r->'total'->>'visits')::int = 2 and (r->'total'->>'users')::int = 0, r::text;
+end $$;
+reset role; set request.jwt.sub = ''; insert into public.visits (id, gap_m, device) select gen_random_uuid(), 60, 'phone' from generate_series(1, 300); set role anon; select public.track('{"id":"20000000-0000-0000-0000-000000000009"}'); reset role;
 do $$ begin assert not exists (select 1 from public.visits where id = '20000000-0000-0000-0000-000000000009'), 'אין הגנה מהצפה'; end $$;
 update public.visits set at = now() - interval '2 hours';
 do $$ declare n int; begin -- הצפה של משחקים: עד 20 לביקור ו-100 בדקה

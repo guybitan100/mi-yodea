@@ -13,9 +13,9 @@ const Track = (() => {
     const v = fresh ? { id: uuid(), secs: 0, role: 'visitor', steps: [], step: '', fail: 0, source: from(document.referrer, location.href, location.hash), game: null, live: false } : old;
     if (fresh && !off()) { const p = store.get('seen', 0); if (p) v.gap = Math.max(0, Math.floor((now() - p) / 6e4)); }
     let timer, sent = ''; const who = agent(nav.userAgent, nav.maxTouchPoints);
-    const send = () => {
+    const send = (force = false) => {
       clearTimeout(timer); timer = 0; if (off()) return; const { last, live, step, game, ...rest } = v, g = game && { ...game, at: undefined, end: undefined, secs: Math.round((( game.end || now()) - game.at) / 1000) };
-      const p = { ...rest, ...who, lang: (nav.language || '').slice(0, 2), last: step, ...(g && { game: g }) }, s = JSON.stringify(p); if (s === sent) return; sent = s; store.set('seen', now()); post(p).catch(() => { sent = ''; });
+      const p = { ...rest, ...who, lang: (nav.language || '').slice(0, 2), last: step, ...(g && { game: g }) }, s = JSON.stringify(p); if (s === sent && !force) return; sent = s; store.set('seen', now()); post(p).catch(() => { sent = ''; });
     };
     const save = () => { v.last = now(); held.set(v); }, soon = (ms = 1500) => { save(); if (!timer) timer = setTimeout(send, ms); };
     const add = s => { if (!v.steps.includes(s) && v.steps.length < 40) v.steps.push(s); };
@@ -35,6 +35,7 @@ const Track = (() => {
     };
     let n = 0; setInterval(() => { if (document.visibilityState !== 'visible') return; v.secs += 5; save(); if (++n % 6 === 0) send(); }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); send(); } }); addEventListener('pagehide', () => { save(); send(); });
+    addEventListener('storage', e => { if (e.key === 'mi:cloud') send(true); });
     addEventListener('error', e => api.error(e.message)); addEventListener('unhandledrejection', e => { if (!/[א-ת]/.test(e.reason?.message || '')) api.error(e.reason?.message); });
     const loaded = () => { const t = performance.getEntriesByType?.('navigation')[0]; if (fresh && t?.domContentLoadedEventEnd > 0) v.load = Math.round(t.domContentLoadedEventEnd); soon(1000); }; document.readyState === 'complete' ? loaded() : addEventListener('load', () => setTimeout(loaded));
     return api;

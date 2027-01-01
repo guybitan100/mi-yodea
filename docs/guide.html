@@ -146,7 +146,7 @@ docker compose restart game</pre>
 <h1 id="dev">למפתחים</h1>
 <p>השרת כתוב ב-Node.js בלי תלויות npm. עדכונים חיים עוברים ב-Server-Sent Events, ופעולות נשלחות ב-HTTP.</p>
 <table><tr><th>קובץ</th><th>תפקיד</th></tr><tr><td><code>public/engine.js</code></td><td>כל חוקי המשחק. רץ בשרת ובהדגמה</td></tr><tr><td><code>server.js</code></td><td>חדרים, הרשאות, תמונות ועדכונים חיים</td></tr><tr><td><code>library.js</code></td><td>החידונים של המנהל בשרת ביתי</td></tr><tr><td><code>public/cloud.js</code>, <code>cloud/</code></td><td>חשבונות, חידונים ומאגר השאלות ב-Supabase</td></tr><tr><td><code>bank.js</code></td><td>מאגר השאלות. שאלות חדשות מגיעות עם כל גרסה</td></tr><tr><td><code>public/app.js</code></td><td>כל המסכים</td></tr><tr><td><code>bank/*.txt</code></td><td>מקור השאלות. אחרי עריכה: <code>npm run bank</code></td></tr><tr><td><code>home/</code></td><td>ההתקנה הביתית</td></tr></table>
-<h2>מה קורה בכל עדכון של main</h2><ul><li><b>בדיקות:</b> 112 בדיקות על שתי גרסאות Node, בניית Docker, והתקנה ביתית מלאה כולל גיבוי.</li><li><b>אתר:</b> האתר ב-GitHub Pages מתעדכן, ואחר כך נבדק משחק חי בדפדפנים שונים.</li></ul>
+<h2>מה קורה בכל עדכון של main</h2><ul><li><b>בדיקות:</b> 113 בדיקות על שתי גרסאות Node, בניית Docker, והתקנה ביתית מלאה כולל גיבוי.</li><li><b>אתר:</b> האתר ב-GitHub Pages מתעדכן, ואחר כך נבדק משחק חי בדפדפנים שונים.</li></ul>
 <h2>מגבלות ידועות</h2><ul><li>עד 150 משתתפים בחדר. נבדק עם 100 חיבורים מדומים, ועוד לא עם כיתה אמיתית.</li><li>עם כינויים מהרשימה יש 240 צירופים של דמות ותואר, יותר ממספר המשתתפים המרבי.</li><li>החדרים נשמרים בזיכרון של תהליך אחד. הפעלה מחדש סוגרת משחקים פעילים.</li></ul>
 
 <h1 id="az">מילון מ-א' עד ת'</h1><div class="az">{{AZ}}</div>
