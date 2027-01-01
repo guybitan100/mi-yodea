@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP 1
 create role anon; create role authenticated;
 create schema auth; grant usage on schema auth, public to anon, authenticated;
-create table auth.users (id uuid primary key, created_at timestamptz default now());
+create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
 alter default privileges in schema public grant all on tables to anon, authenticated; -- כמו בפרויקטים ותיקים של Supabase
 alter default privileges in schema public grant execute on functions to anon, authenticated;
@@ -10,7 +10,7 @@ alter default privileges in schema public grant execute on functions to anon, au
 \i cloud/schema.sql
 \i cloud/stats.sql
 \i cloud/stats.sql
-insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-00000000000a', 'admin@example.com'), ('00000000-0000-0000-0000-00000000000b', 'old@example.com');
 create function public.denied(q text, want text) returns void language plpgsql as $$
 begin execute q; raise exception 'עבר למרות שאסור: %', q; exception when others then if sqlerrm not like want then raise; end if; end $$;
 
@@ -65,9 +65,9 @@ select public.track('{"id":"20000000-0000-0000-0000-000000000001","secs":50,"rol
 select public.track('{"id":"20000000-0000-0000-0000-000000000002","secs":3,"gap":5,"device":"desktop","role":"root","error":"x is <script> null","fail":2,"steps":"no","game":{"id":"30000000-0000-0000-0000-000000000001","done":false,"players":99}}');
 select public.track(x) from (values ('null'::jsonb), ('[]'), ('{}'), ('{"id":"abc"}'), ('{"id":"20000000-0000-0000-0000-000000000003","secs":"1; drop table x","load":-5,"game":7,"steps":[1,{"a":2}]}'), (jsonb_build_object('id', '20000000-0000-0000-0000-000000000004', 'x', repeat('a', 5000)))) t(x);
 select public.denied('select * from public.' || t, 'permission denied%') from (values ('visits'), ('games'), ('admins')) x(t);
-select public.denied($q$insert into public.visits (id) values (gen_random_uuid())$q$, 'permission denied%'); select public.denied($q$select public.stats(7)$q$, 'permission denied%');
+select public.denied($q$insert into public.visits (id) values (gen_random_uuid())$q$, 'permission denied%'); select public.denied($q$select public.stats(7)$q$, 'permission denied%'); select public.denied($q$select public.stats_accounts()$q$, 'permission denied%');
 reset role; set role authenticated; set request.jwt.sub = '00000000-0000-0000-0000-00000000000a';
-select public.denied($q$select public.stats(7)$q$, 'not_admin'); select public.denied($q$insert into public.admins values (auth.uid())$q$, 'permission denied%'); select public.denied($q$select * from public.visits$q$, 'permission denied%');
+select public.denied($q$select public.stats(7)$q$, 'not_admin'); select public.denied($q$select public.stats_accounts()$q$, 'not_admin'); select public.denied($q$insert into public.admins values (auth.uid())$q$, 'permission denied%'); select public.denied($q$select * from public.visits$q$, 'permission denied%');
 reset role;
 do $$ declare v public.visits; g public.games; begin
   assert (select count(*) from public.visits) = 3, 'ביקור לא תקין נשמר'; select * into v from public.visits where id = '20000000-0000-0000-0000-000000000001';
@@ -75,7 +75,18 @@ do $$ declare v public.visits; g public.games; begin
   assert not exists (select 1 from public.visits x where x::text like '%1.2.3.4%'), 'כתובת IP נשמרה'; assert (select role || error from public.visits where id = '20000000-0000-0000-0000-000000000002') = 'visitorx is script null';
   select * into g from public.games; assert g.players = 4 and g.done and g.subject = 'math' and g.pct = 75, 'ביקור אחר שינה משחק';
 end $$;
-insert into public.admins values ('00000000-0000-0000-0000-00000000000a'); set role authenticated;
+insert into public.admins values ('00000000-0000-0000-0000-00000000000a');
+insert into auth.users (id, email, created_at, last_sign_in_at) values
+  ('00000000-0000-0000-0000-00000000000c', 'first@example.com', now() - interval '2 days', now() - interval '1 day'),
+  ('00000000-0000-0000-0000-00000000000d', 'second@example.com', now() - interval '1 day', null);
+set role authenticated;
+do $$ declare r jsonb := public.stats_accounts(0, 1); q jsonb := public.stats_accounts(1, 1); begin
+  assert r->>'total' = '2' and jsonb_array_length(r->'rows') = 1, r::text;
+  assert r->'rows'->0->>'email' = 'second@example.com' and r->'rows'->0->>'last_sign_in_at' is null, r::text;
+  assert q->'rows'->0->>'email' = 'first@example.com' and q->'rows'->0->>'last_sign_in_at' is not null, q::text;
+  assert jsonb_array_length(public.stats_accounts(5, 1)->'rows') = 0;
+  assert public.stats_accounts(-5, 500)->>'total' = '2';
+end $$;
 do $$ declare r jsonb := public.stats(7); begin
   assert (r->'cur'->>'visits')::int = 3 and (r->'cur'->>'people')::int = 2 and (r->'cur'->>'games')::int = 1 and (r->'cur'->>'players')::int = 4 and (r->'prev'->>'visits')::int = 0, r::text; assert jsonb_array_length(r->'line') = 7;
   assert r->'funnel' = '[3,1,1,1,1,1]', r->>'funnel'; assert r->'by'->'country' = '[["IL",3]]', r->'by'->>'country'; assert (r->'speed'->'load'->>'p50')::int = 800; assert r->'join' = '{"ok":0,"fail":1}';

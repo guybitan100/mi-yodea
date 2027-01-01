@@ -46,21 +46,24 @@ async def main():
     # הדשבורד: בלי כניסה, חשבון רגיל, ומנהל-על
     A=await pg(390,844);await A.goto(U+'admin.html');await A.wait_for_selector('text=רק לחשבון של מנהל-העל');assert await A.locator('form input').count()==1 and await A.locator('#ps').count()==1 and await A.locator('#em').count()==0
     W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','guy.bitan@gmail.com');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')
+    B=await pg();await B.goto(U);await B.click('[data-do=setup]');await B.click('[data-do=account]');await B.click('[data-do=joining]');await B.fill('#em','friend@example.com');await B.fill('#ps','secret-123');await B.click('form .go');await B.wait_for_selector('#toast.on')
     await A.fill('#ps','wrong');await A.click('.in button');await A.wait_for_selector('text=לא נכונים');await A.fill('#ps','secret-123');await A.click('.in button');await A.wait_for_selector('text=החשבון הזה לא מנהל-על');assert not await A.query_selector('.kpi')
     admin_visit=await W.evaluate("JSON.parse(sessionStorage.getItem('mi:visit')).id")
     assert any(x['id']==admin_visit and x['signed'] for x in seen())
     seen(admin='guy.bitan@gmail.com');await W.reload();await W.wait_for_timeout(2000)
     assert not any(x['id']==admin_visit for x in seen()),'ביקור המנהל נשאר במדידה'
     await A.reload();await A.wait_for_selector('.kpi');assert 'עכשיו באתר: 3' in await A.inner_text('body');assert not await A.query_selector('.bar img') and '<img' in await A.inner_text('body')
+    await A.click('[data-tab=accounts]');await A.wait_for_selector('text=friend@example.com');assert 'guy.bitan@gmail.com' not in await A.inner_text('main');assert 'חשבונות עם אימייל: 1' in await A.inner_text('main')
     for width,height in ((320,568),(390,844),(768,1024),(1024,768),(1440,900)):
       await A.set_viewport_size({'width':width,'height':height})
-      for t in('crowd','games','perf','over'):
+      for t in('crowd','games','perf','over','accounts'):
         await A.click(f'[data-tab={t}]')
+        if t=='accounts':await A.wait_for_selector('.account-row')
         assert await A.evaluate('document.documentElement.scrollWidth')<=width,(width,t)
         assert await A.locator('button,select').evaluate_all('xs=>xs.every(x=>{let r=x.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.left>=-1&&r.right<=innerWidth+1})'),(width,t,'controls')
         tx=await A.inner_text('main');assert 'undefined' not in tx and 'NaN' not in tx,(t,tx[:300])
       if width in (320,768):await A.screenshot(path=f'/tmp/st_admin_{width}.png')
-    await A.set_viewport_size({'width':390,'height':844})
+    await A.set_viewport_size({'width':390,'height':844});await A.click('[data-tab=over]')
     for d in(1,7,90,365):await A.click(f'[data-days="{d}"]');await A.wait_for_selector('.plot')
     await A.select_option('[data-f=device]','phone');await A.wait_for_selector('.plot');await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
     async with A.expect_download() as d:await A.click('[data-do=csv]')

@@ -57,6 +57,11 @@ test('מדידה: התחברות נשלחת רק לזיהוי מנהל במסד,
   const signed = make(() => J(204), inside()); await signed.c.track({ id: U(2) }); assert.equal(signed.log.at(-1).auth, 'Bearer a1');
   assert.deepEqual(signed.log.at(-1).body, { p: { id: U(2) } });
 });
+test('דשבורד: רשימת חשבונות אימייל נשלחת עם טוקן ועמוד נבחר', async () => {
+  const a = make(r => r.path === '/rest/v1/rpc/stats_accounts' ? J(200, { total: 1, rows: [{ email: 'user@example.com' }] }) : J(404), inside());
+  assert.deepEqual(await a.c.accounts({ p_offset: 25, p_limit: 25 }), { total: 1, rows: [{ email: 'user@example.com' }] });
+  assert.deepEqual(a.log.at(-1), { path: '/rest/v1/rpc/stats_accounts', method: 'POST', auth: 'Bearer a1', key: 'sb_publishable_x', body: { p_offset: 25, p_limit: 25 } });
+});
 test('חשבון: יציאה ומחיקה, וחשבון מלא', async () => {
   const a = make(r => r.path.includes('/quizzes') ? J(400, { code: 'P0001', message: 'quiz_count' }) : J(204), inside()); await assert.rejects(a.c.save({ title: 'x' }), /300/);
   await a.c.remove(); assert.equal(a.log.at(-1).path, '/rest/v1/rpc/delete_account'); assert.equal(a.log.at(-1).auth, 'Bearer a1'); assert.equal(a.c.me, null);

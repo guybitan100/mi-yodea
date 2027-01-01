@@ -112,3 +112,20 @@ begin
   return r;
 end $$;
 revoke all on function public.stats(integer, text, text) from public, anon; grant execute on function public.stats(integer, text, text) to authenticated;
+
+-- רשימת חשבונות אימייל נפרדת מהמדידה האנונימית; רק מנהל-על יכול לדפדף בה.
+create or replace function public.stats_accounts(p_offset integer default 0, p_limit integer default 25) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare start_at integer := greatest(coalesce(p_offset, 0), 0); page_size integer := least(greatest(coalesce(p_limit, 25), 1), 100); result jsonb;
+begin
+  if auth.uid() is null or not exists (select 1 from public.admins a where a.user_id = auth.uid()) then raise exception 'not_admin' using errcode = '42501'; end if;
+  select jsonb_build_object(
+    'total', (select count(*) from auth.users u where nullif(u.email, '') is not null and not exists (select 1 from public.admins a where a.user_id = u.id)),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('email', x.email, 'created_at', x.created_at, 'last_sign_in_at', x.last_sign_in_at) order by x.created_at desc, x.id desc) from (
+      select u.id, u.email, u.created_at, u.last_sign_in_at from auth.users u
+      where nullif(u.email, '') is not null and not exists (select 1 from public.admins a where a.user_id = u.id)
+      order by u.created_at desc, u.id desc limit page_size offset start_at
+    ) x), '[]'::jsonb)
+  ) into result;
+  return result;
+end $$;
+revoke all on function public.stats_accounts(integer, integer) from public, anon; grant execute on function public.stats_accounts(integer, integer) to authenticated;
