@@ -581,6 +581,8 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 @media(max-width:560px){.pickdock .grow{display:none}.dock.pickdock:not(:has(.small)) button{flex:1}}
 @media(max-width:760px),(max-height:480px){.onward{position:static}} /* במסך קטן הכפתור בסוף הדף, ולא מעל התשובה */
 @media(orientation:landscape) and (max-height:480px){.phone .pic{max-height:22vh}.phone .sure small{display:none}.phone .sure button{min-height:44px;padding-block:4px}.phone .helps button{min-height:44px}}
-@media(orientation:portrait) and (max-height:600px){.phone .pic{max-height:16vh}.phone .sure small{display:none}.phone{gap:10px}}
-@media(min-width:901px) and (max-width:1060px){.mk{grid-template-columns:130px minmax(0,1fr) 220px}.canvas .tiles{grid-template-columns:minmax(0,1fr)}}
-@media(max-height:600px) and (max-width:950px){.phone:has(.sure) .pic{max-height:10vh}}
+@media(orientation:portrait) and (max-height:600px){.phone .pic{max-height:max(96px,17vh)}.phone .sure small{display:none}.phone{gap:10px}}
+@media(min-width:901px) and (max-width:1060px){.mk{grid-template-columns:130px minmax(0,1fr) 220px}.film button{flex-wrap:wrap}.film button span{flex:1 1 60px;min-width:0}.canvas .tiles{grid-template-columns:minmax(0,1fr)}}
+/* טלפון לרוחב עם תמונה: התמונה בצד, והתשובות לידה בשני טורים. כך שתיהן גדולות ונכנסות */
+@media(orientation:landscape) and (max-height:480px){.phone:has(>.pic){display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);grid-auto-rows:min-content;align-content:start}.phone:has(>.pic)>*{grid-column:2}.phone:has(>.pic)>:is(.top,.time){grid-column:1/-1}
+.phone>.pic{grid-column:1;grid-row:3/span 8;max-height:58vh;align-self:start;margin:0 auto}.phone:has(>.pic) .tiles:not(.many){grid-template-columns:repeat(2,minmax(0,1fr))}.phone:has(>.pic) .tile{min-height:62px;flex-direction:row}}
