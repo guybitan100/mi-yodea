@@ -21,7 +21,7 @@
   const SURE = [[.5, 0], [1, .3], [1.5, .8]]; // מנחש, די בטוח, בטוח: [כמה מרוויחים, כמה מפסידים] מתוך הניקוד של השאלה
   const CHESTS = [['plus', .1], ['plus', .3], ['plus', .3], ['plus', .5], ['double', 1], ['gift', .3]];
   const MORE_MS = 10000, MAX_SECS = 600; // הזמן המרבי לשאלה, 10 דקות
-  const AUTO_MS = 60000, MAX_QUESTIONS = 600; // 100 שאלות מכל אחד מששת הנושאים
+  const AUTO_MS = 60000, MAX_QUESTIONS = 800; // 100 שאלות מכל אחד משמונת הנושאים
   const PICKS = { lie: 8, open: 12 }; // כמה תשובות כתובות מוצגות לבחירה
   const FREE = ['poll', 'open'], scores = r => !FREE.includes(r.type); // בסקר ובשאלה פתוחה אין תשובה נכונה
   const near = (a, b) => { // האם ההבדל הוא אות אחת: הוספה, השמטה או החלפה

@@ -56,6 +56,7 @@ for (const q of require('./odd_visual.js').visualOdd()) { seed = seedOf(q.text);
 for (const [grade, show, text, right, wrong, tf] of require('./shows.js').shows(fs.readFileSync(path.join(__dirname, 'shows.txt'), 'utf8'), (text, list, n) => { seed = seedOf(text); if (list.length < n) throw new Error('חסרות תשובות שגויות: ' + text); return shuffle(list).slice(0, n); })) {
   seed = seedOf(text); if (wrong.includes(right)) throw new Error('התשובה הנכונה גם שגויה: ' + text); add(grade, 'media', show, text, right, wrong); phrased.set(text, tf);
 }
+read(['geography', 'geometry']);
 for (const q of bank) validateQuiz({ title: 'x', questions: [q] });
 /* נוסחים שמתקבלים בסגנון "כתיבת תשובה" */
 for (const line of fs.readFileSync(path.join(__dirname, 'typed.txt'), 'utf8').split('\n')) {

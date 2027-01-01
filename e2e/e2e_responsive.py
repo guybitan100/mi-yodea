@@ -157,7 +157,7 @@ async def main():
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"setup {width}")
                 rows = await host.locator('.subs button').evaluate_all("xs=>Object.values(xs.reduce((a,x)=>{const y=Math.round(x.getBoundingClientRect().top);a[y]=(a[y]||0)+1;return a},{}))")
-                assert rows == ([3, 3] if width <= 760 else [6]), rows
+                assert rows == ([2] * 4 if width <= 360 else [4, 4]), rows
             await host.click('[data-do=subject][data-v=odd]')
             for width, height in [(320, 568), (390, 844), (768, 1024)]:
                 await host.set_viewport_size({"width": width, "height": height})

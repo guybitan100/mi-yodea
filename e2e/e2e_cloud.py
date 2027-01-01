@@ -45,6 +45,9 @@ async def main():
       await A.click(f'[data-do=grade][data-i="{grade}"]')
       assert await A.locator('.qrow').count()==105 and '10 שאלות' in await A.inner_text('[data-do=compose]')
       assert 'איזה מספר שונה לפי זוגיות?' not in await A.inner_text('body')
+    # נושאים חדשים שעוד לא יובאו למסד מגיעים מהאתר
+    for sub in('geography','geometry'):
+      await A.click('[data-do=setup]');await A.click(f'[data-do=subject][data-v={sub}]');await A.click('[data-do=grade][data-i="1"]');assert await A.locator('.qrow').count()==16,sub
     # כשהשאלות החדשות כבר במסד, הוא הקובע: שאלה שהוסתרה בו לא מופיעה באתר
     ctl(odd=True);O=await pg();await O.goto(U);await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=odd]');await O.click('[data-do=grade][data-i="1"]');await O.wait_for_function("document.querySelectorAll('.qrow').length===104")
     for g in('2','6'):await O.click(f'[data-do=grade][data-i="{g}"]');assert await O.locator('.qrow').count()==105,g # רמות שעוד לא במסד מגיעות מהאתר

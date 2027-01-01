@@ -65,6 +65,7 @@ test('הרכב המאגר: 5 שאלות לכל פרשה, משתי קבוצות �
   const { PARSHIOT } = require('../public/engine.js'), list = require('../bank.json'), n = f => list.filter(f).length;
   for (const t of PARSHIOT) { assert.ok(n(q => q.topic === t) >= 5, t); assert.ok(n(q => q.topic === t && q.grade < 4) >= 2 && n(q => q.topic === t && q.grade > 3) >= 2, t); }
   for (const s of ['english', 'science', 'media']) for (let g = 1; g <= 6; g++) assert.ok(n(q => q.subject === s && q.grade === g) >= 20, s + g);
+  for (const s of ['geography', 'geometry']) { assert.equal(n(q => q.subject === s), 100); for (let g = 1; g <= 6; g++) { assert.ok(n(q => q.subject === s && q.grade === g) >= 16, s + g); assert.deepEqual(new Set(require('../public/engine.js').fromBank(list, { grade: g, subjects: [s] }, 10).map(q => q.grade)), new Set([g])); } }
   for (let g = 1; g <= 6; g++) {
     const odd = list.filter(q => q.subject === 'odd' && q.grade === g);
     assert.ok(odd.length >= 100, `מה שונה, רמה ${g}: ${odd.length}`);
@@ -89,6 +90,6 @@ test('לכל שאלה במאגר יש ניסוח טבעי לנכון או לא �
 });
 test('נושא שהוסר: אין שאלות שלו במאגר, ושאלות ישנות שנשמרו בו לא מוצגות', () => {
   const b = new Bank({ dir: fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'old-')) }), q = { grade: 2, subject: 'history', topic: '', text: 'ישנה', options: ['א', 'ב'], correct: 0 };
-  assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'math', 'media', 'odd', 'parasha', 'science']);
+  assert.deepEqual([...new Set(b.live.map(x => x.subject))].sort(), ['english', 'geography', 'geometry', 'math', 'media', 'odd', 'parasha', 'science']);
   b.d.pending.push({ ...q, id: 'p' }); b.d.added.push({ ...q, id: 'a' }); assert.equal(b.view().pending.length, 0); assert.ok(!b.view().questions.some(x => x.text === 'ישנה'));
 });

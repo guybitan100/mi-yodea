@@ -293,9 +293,9 @@ test('מעבר נושא אחרי סיבוב שני: שאלה שכבר חזרה �
   room.host('next'); assert.equal(room.phase, 'second'); assert.deepEqual(room.view('host').again, ['ב0']);
 });
 test('חדר אחרי מעברי נושא נשמר ונטען, גם מעל המגבלה לחידון אחד', () => {
-  const { room, tick, open } = setup({ quiz: T('א', 600) }); open(); room.host('swap', { quiz: T('ב', 600) });
-  const r = Room.load(JSON.parse(JSON.stringify(room.dump())), { schedule: () => () => {} }); assert.equal(r.q.text, 'ב0'); assert.equal(r.base, 600);
-  assert.throws(() => validateQuiz(T('ג', 601)), /עד 600/);
+  const { room, tick, open } = setup({ quiz: T('א', 800) }); open(); room.host('swap', { quiz: T('ב', 600) });
+  const r = Room.load(JSON.parse(JSON.stringify(room.dump())), { schedule: () => () => {} }); assert.equal(r.q.text, 'ב0'); assert.equal(r.base, 800);
+  assert.throws(() => validateQuiz(T('ג', 801)), /עד 800/);
 });
 test('דוב מתוק ודוב חמוד משחקים יחד, ושני דובים עם אותו תואר לא', () => {
   const { room } = setup({}, 0), bear = 9, j = t => room.join({ fruit: bear, trait: TRAITS.indexOf(t) });

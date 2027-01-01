@@ -261,7 +261,7 @@ h3{margin:10px 0 0;font-size:18px}
 .avatar{display:grid;justify-items:center;gap:6px}.avatar .fruit{width:150px;height:150px;overflow:visible}.fruit{overflow:visible}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tabs button{background:var(--sun2);border:3px solid transparent}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}
 .pick button{padding:12px 8px 6px}
-.two-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.subs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.two-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.subs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .two-seg button[aria-pressed=true]{background:var(--ink);color:#fff}.two-seg button[aria-pressed=true] small{color:inherit}
 
 /* גרסה 3: תשובות שנכתבו, סימון על תמונה, מסך אחד ואתגר */
@@ -332,7 +332,8 @@ select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;backgroun
 /* משחקים פתוחים בטלפון: השם בשורה שלמה, והכפתורים מתחתיו */
 .live .grow{min-width:0;overflow-wrap:anywhere}.live button{white-space:nowrap}@media(max-width:480px){.live .grow{flex:1 0 100%}.live button{flex:1 1 auto;padding-inline:12px}}
 /* שישה נושאים במסך צר: שתי שורות של שלושה */
-@media(max-width:760px){.subs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:361px) and (max-width:560px){.subs{gap:6px}.subs button{padding-inline:2px}.subs b{font-size:min(16px,3.9vw)}}@media(max-width:600px){.topics:has(.col:nth-child(6)) b{font-size:min(14px,3.05vw);padding-inline:1px}}
+@media(max-width:360px){.subs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* הצללה לקפסולות וללוחות התשובות, כמו בכפתורים הכהים. בלחיצה הכפתור יורד אל הצל */
 .chips button,.seg button,.tabs button,.kinds button{box-shadow:0 3px 0 #2a142033}.chips,.levels{row-gap:11px}
 button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0 0 0 4px var(--ink),0 8px 0 #2a142040}.show .tile.on{box-shadow:0 0 0 4px var(--ink)}.tile.dim,button.tile:disabled{box-shadow:none}

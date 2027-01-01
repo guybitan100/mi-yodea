@@ -60,7 +60,7 @@ test('כל פרשה שבמאגר מופיעה ברשימה לפי סדר התו�
   const b = new Bank({ dir: fs.mkdtempSync(path.join(os.tmpdir(), 'mi-')) }); assert.deepEqual(b.live.filter(q => q.subject === 'parasha' && !PARSHIOT.includes(q.topic)).map(q => q.topic), []);
 });
 test('perTopic: עד 100 שאלות מכל נושא במאגר האמיתי, קודם מהרמה שנבחרה', () => {
-  const { perTopic, validateQuiz } = require('../public/engine.js'), bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), all = Array.isArray(bank) ? bank : bank.questions, subjects = ['parasha', 'math', 'english', 'science', 'media'];
+  const { perTopic, validateQuiz } = require('../public/engine.js'), bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../bank.json'), 'utf8')), all = Array.isArray(bank) ? bank : bank.questions, subjects = ['parasha', 'math', 'geometry', 'english', 'science', 'geography', 'media', 'odd'];
   for (let grade = 1; grade <= 6; grade++) for (const n of [10, 50, 100]) {
     const got = perTopic(all, pick(grade, subjects), n); for (const s of subjects) { const l = got.filter(q => q.subject === s); assert.equal(l.length, n); if (s !== 'media') assert.deepEqual(far(l, grade), [...far(l, grade)].sort((a, b) => a - b)); }
     assert.deepEqual(got.slice(0, subjects.length).map(q => q.subject), subjects); assert.equal(validateQuiz({ title: 'x', questions: got }).questions.length, subjects.length * n);
