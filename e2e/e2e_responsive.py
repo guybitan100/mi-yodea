@@ -254,6 +254,13 @@ async def main():
                 await player.set_viewport_size({"width": width, "height": height})
                 await fits(player, f"avatar {width}")
                 await action_visible(player, 'form[data-form=join] button.go', f"join {width}")
+            await player.set_viewport_size({"width": 320, "height": 480})
+            assert await player.evaluate('document.documentElement.scrollHeight > innerHeight'), 'short phone should allow scrolling'
+            await action_visible(player, '.nick-action .go', 'floating join before scroll')
+            await player.screenshot(path='/tmp/quizzo-room-nick-short.png')
+            await player.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+            await action_visible(player, '.nick-action .go', 'floating join after scroll')
+            assert await player.evaluate('''() => document.querySelector('.nick .chips button:last-child').getBoundingClientRect().bottom < document.querySelector('.nick-action').getBoundingClientRect().top'''), 'floating action covers the last nickname choice'
             await player.set_viewport_size({"width": 320, "height": 568})
             last_avatar = player.locator('.nick .pick button').last
             await last_avatar.scroll_into_view_if_needed()

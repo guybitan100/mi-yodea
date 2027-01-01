@@ -499,7 +499,7 @@ const S = {
       <div class="tabs" role="group" aria-label="עיצוב הדמות">${[['f', 'דמות'], ['c', 'צבע'], ['a', 'תוספת']].map(([k, n]) => `<button type="button" data-do="lookTab" data-v="${k}" aria-pressed="${lookTab === k}">${n}</button>`).join('')}</div>
       <div class="pick">${(lookTab === 'f' ? FRUITS : lookTab === 'c' ? ['טבעי', 'אדום', 'כתום', 'צהוב', 'ירוק', 'תכלת', 'סגול', 'ורוד'] : extras).map((n, i) => `<button type="button" data-do="look" data-i="${i}" aria-pressed="${look[lookTab] === i}" aria-label="${n}">${fruit(avatar({ ...look, [lookTab]: i }))}</button>`).join('')}</div>
       ${meta.names === 'free' ? `<label for="nm">השם שלכם</label><input id="nm" maxlength="14" autocomplete="off" value="${esc(nick.name)}" required>` : `<div class="chips">${TRAITS.map((t, i) => `<button type="button" data-do="trait" data-i="${i}" aria-pressed="${nick.trait === i}" ${meta.taken?.includes(FRUITS[look.f] + ' ' + t) ? 'disabled' : ''}>${t}</button>`).join('')}</div><p class="big nick-name">${FRUITS[look.f]} ${TRAITS[nick.trait]}</p>`}
-      <button class="go">זה אני, נכנסים</button></form>`,
+      <div class="nick-action"><button class="go">זה אני, נכנסים</button></div></form>`,
   /* תרגול לבד: אין אליו כפתור, לפי בקשה. המסך נשאר ונבדק, למקרה שנרצה להחזיר */
   train: () => `<div class="setup"><div class="row"><h1 class="grow">תרגול לבד</h1><button class="link" data-do="home">חזרה</button></div>
       <section class="opt"><h2>נושאים</h2><div class="chips" style="justify-content:start">${Object.entries(SUBJ).map(([k, n]) => `<button data-do="subj" data-v="${k}" aria-pressed="${pickq.subjects.includes(k)}">${n}</button>`).join('')}</div>${topicPick()}</section>

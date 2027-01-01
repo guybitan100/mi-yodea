@@ -438,7 +438,7 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .show .tiles.visual-odd:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{flex-direction:column;min-height:clamp(120px,18vh,185px)}
 .show .tiles.visual-odd:has(>.on):has(>.dim):not(:has(>.on~.on))>.dim{min-height:clamp(104px,16vh,170px)}
 /* בחירת דמות: שתי שורות נגללות לרוחב נותנות לדמויות מרחב, בלי לדחוק את הכינוי והאישור. */
-.phone.nick{gap:clamp(6px,1.2vh,12px);padding-block:clamp(8px,1.5vh,16px);justify-content:center}
+.phone.nick{gap:clamp(10px,1.6vh,16px);padding-block:16px 0;justify-content:flex-start}
 .nick-title{font-size:clamp(32px,7vw,48px);text-align:center}
 .nick .avatar{display:flex;align-items:center;justify-content:center;gap:14px}
 .nick .avatar .fruit{width:clamp(62px,11vh,100px);height:clamp(62px,11vh,100px)}
@@ -450,8 +450,9 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .nick .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .nick .chips button{min-height:46px;padding:4px 2px;font-size:clamp(12px,3.3vw,16px)}
 .nick-name{font-size:clamp(24px,5vw,36px);text-align:center}
-.nick .go{min-height:56px}
-@media(max-height:640px){.phone.nick{gap:5px;padding-block:6px}.nick-title{font-size:30px}.nick .avatar .fruit{width:58px;height:58px}.nick .pick{grid-template-rows:repeat(2,54px);gap:5px;padding-bottom:4px}.nick .chips{gap:5px}.nick .chips button{min-height:44px}.nick .go{min-height:48px}}
+.nick-action{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--sun) 22%)}
+.nick-action .go{width:100%;min-height:56px;box-shadow:0 6px 0 #9b6b13,0 14px 24px #2a142026}
+@media(max-height:640px){.phone.nick{gap:8px}.nick-title{font-size:30px}.nick .avatar .fruit{width:58px;height:58px}.nick .pick{grid-template-rows:repeat(2,54px);gap:5px;padding-bottom:4px}.nick .chips{gap:5px}.nick .chips button{min-height:44px}.nick-action{padding-top:8px}.nick-action .go{min-height:48px}}
 @media(min-width:600px){.nick .pick{grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:row;grid-template-rows:repeat(2,80px);overflow:visible}}
 /* שיתוף האתר: כפתור משני בולט ומגירת שיתוף מותאמת למגע. */
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
