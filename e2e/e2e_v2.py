@@ -76,7 +76,7 @@ async def main():
         await H.click(f'[data-do=style][data-v={st}]')
         if st=='mix':await H.screenshot(path=f'/tmp/v_bank_{sub}.png')
         await H.click('[data-do=compose]');await H.wait_for_selector('text=החידון מוכן');await H.click('[data-do=edit] >> nth=0')
-        print(sub,st,await H.evaluate("[...document.querySelectorAll('.film button:not(.plus) span')].slice(0,5).map(e=>e.innerText)"),await H.input_value('[data-f=type]'));await H.click('[data-do=cancel]');await H.dblclick('[data-do=forget]')
+        print(sub,st,await H.evaluate("[...document.querySelectorAll('.film button:not(.plus) span')].slice(0,5).map(e=>e.innerText)"),await H.input_value('[data-f=type]'));await H.click('[data-do=cancel]');await H.click('[data-do=forget]');assert await H.locator('[data-do=forget]').count()==1;await H.click('[data-do=forget]');assert not await H.locator('[data-do=forget]').count()
     # מדיה עם נושאים אחרים: כתיבת תשובה חלה רק על האחרים. ב"מעורב" כל נושא מקבל את כל הסגנונות שמתאימים לו, גם כשמספר הנושאים מתחלק ב-3
     SUB={q['text']:q['subject'] for q in json.load(open(ROOT+'/bank.json',encoding='utf8'))}
     for subs,st in ((['math','media'],'typed'),(['media'],'mix'),(['math','media'],'mix'),(['math','science','media'],'mix'),(['media','math','science'],'mix')):

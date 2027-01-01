@@ -64,7 +64,7 @@ async def main():
     try:
       await asyncio.sleep(1);D=await pg(390,780);await D.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else r.abort());await D.goto('http://127.0.0.1:3494/')
       await D.evaluate("qs=>localStorage.setItem('mi:quizzes',JSON.stringify([{id:'w',title:'אנגלית',questions:qs}]))",[strip(E1),strip(H1),strip(E2)]);await D.reload()
-      await D.click('[data-do=setup]');await D.click('[data-do=bots]');await D.click('[data-do=side][data-v=player]');await D.click('.pick button >> nth=2');await D.click('text=זה אני');await D.click('[data-do=side][data-v=host]');await D.click('[data-do=next]')
+      await D.click('[data-do=setup]');await D.click('[data-do=bots]');await D.click('[data-do=side][data-v=player]');await D.click('.pick button >> nth=2');await D.click('text=זה אני');await D.click('[data-do=side][data-v=host]');await D.wait_for_function("()=>document.querySelectorAll('.kid').length>=7");await D.click('[data-do=next]');assert not await D.locator('[data-do=approveAll]').count() # המחשב מצטרף בלי אישור
       await D.wait_for_function('()=>heard.length===4',timeout=20000);assert await D.evaluate('()=>heard')==f(E1),await D.evaluate('()=>heard')
       await D.click('[data-do=side][data-v=player]');await D.wait_for_selector('[data-do=hear]');await D.wait_for_timeout(1500);assert await D.evaluate('()=>heard.length')==4
       await D.click('[data-do=hear]');await D.wait_for_function('()=>heard.length===8',timeout=15000);await D.screenshot(path='/tmp/w_words_bots.png')

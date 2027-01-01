@@ -579,3 +579,8 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 @media(min-width:761px) and (max-width:1100px){.bar.host .grow,.bar.host:has([data-do=pad],[data-do=approveAll]) .grow{flex:1 0 100%}.bar.host button.tool,.bar.host:has([data-do=pad],[data-do=approveAll]) button.tool{flex:1 1 0;min-width:0}}
 .choice-none{margin:0;padding:10px 4px}.show .hear{font-size:18px;min-height:48px}
 @media(max-width:560px){.pickdock .grow{display:none}.dock.pickdock:not(:has(.small)) button{flex:1}}
+@media(max-width:760px),(max-height:480px){.onward{position:static}} /* במסך קטן הכפתור בסוף הדף, ולא מעל התשובה */
+@media(orientation:landscape) and (max-height:480px){.phone .pic{max-height:22vh}.phone .sure small{display:none}.phone .sure button{min-height:44px;padding-block:4px}.phone .helps button{min-height:44px}}
+@media(orientation:portrait) and (max-height:600px){.phone .pic{max-height:16vh}.phone .sure small{display:none}.phone{gap:10px}}
+@media(min-width:901px) and (max-width:1060px){.mk{grid-template-columns:130px minmax(0,1fr) 220px}.canvas .tiles{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:600px) and (max-width:950px){.phone:has(.sure) .pic{max-height:10vh}}

@@ -78,9 +78,12 @@ async def main():
       await H.wait_for_timeout(1900);await H.click('[data-do=home] >> nth=0');await H.wait_for_timeout(1700);await alive(0)
     async def approve_flow():
       H=await page();pin=await host(H,approve=True);k=await page();await join(k,pin,0,'מחכים לאישור');await k.reload();await k.wait_for_selector('text=מחכים לאישור')
-      await H.click('[data-do=approve]');await k.wait_for_selector('text=אתם בפנים');await H.click('[data-do=kick] >> nth=0');await k.wait_for_selector('text=אתם כבר לא במשחק')
+      await H.click('[data-do=approve]');await k.wait_for_selector('text=אתם בפנים');await H.click('[data-do=kick] >> nth=0');assert await H.inner_text('#toast')=='הוסר מהחדר';await k.wait_for_selector('text=אתם כבר לא במשחק')
       await k.click('[data-do=home]');await k.fill('#pin',pin);await k.click('text=זה אני');await k.wait_for_selector('text=מחכים לאישור');await H.click('[data-do=approve]');await k.click('[data-do=leave]');await k.wait_for_selector('text=אתם כבר לא במשחק')
       await k.click('[data-do=home]');await k.fill('#pin',pin);await k.click('text=זה אני');await k.wait_for_selector('text=מחכים לאישור')
+    async def kick_and_close(): # בלי אישור משתתפים, הסרה נועלת את החדר והמארח יודע על זה. לחיצה אחת על "סגירה ומחיקה" לא מוחקת
+      H=await page();pin=await host(H);k=await page();await join(k,pin);await H.click('[data-do=kick] >> nth=0');assert 'החדר ננעל' in await H.inner_text('#toast');await k.wait_for_selector('text=אתם כבר לא במשחק');await H.click('[data-do=lock]')
+      k=await page();await join(k,pin,1);await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_timeout(600);assert await H.locator('[data-do=again]').count()==1 and 'לחצו שוב' in await H.inner_text('#toast');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?');assert not await H.locator('#toast.on').count();await k.wait_for_selector('text=החדר נסגר')
     async def late_joiner_bar(): # מי שמחכה לאישור באמצע שאלה מוסיף כפתור לסרגל המארח. מספר השאלה לא נמעך לעמודה של אותיות
       H=await page();pin=await host(H,approve=True);k=await page();await join(k,pin,0,'מחכים לאישור');await H.click('[data-do=approve]');await k.wait_for_selector('text=אתם בפנים');await H.click('[data-do=next]');await H.wait_for_selector('.ring');bad=[]
       async def look(name):
@@ -134,7 +137,7 @@ async def main():
         H=await page();pin=await host(H)
         for _ in range(2):await H.reload();await H.wait_for_selector('.gate .big');assert await H.inner_text('.gate .big')==pin
         await H.context.close()
-    for f in [guide_screen,reveal_big,warm_room,instant_reload,join_many,approve_flow,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
+    for f in [guide_screen,reveal_big,warm_room,instant_reload,join_many,approve_flow,kick_and_close,late_joiner_bar,malicious,remote_reuse,remote_after_change,stale_seat_new_qr,same_tab_qr,ex_host_plays,duplicate_host,nick_during_host_reload,big_quiz_reload,evil_host,offline_close,ghost_link]:
       if ONLY and f.__name__ not in ONLY:continue
       try:await f();print('PASS',f.__name__,flush=True)
       except Exception as e:why=(str(e) or repr(e))[:420].replace('\n',' ');fails.append(f.__name__+': '+why);print('FAIL',f.__name__,why,flush=True)
