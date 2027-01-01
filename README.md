@@ -10,7 +10,7 @@
 
 [![המדריך של Quizzo בווידאו. לחיצה פותחת אותו](docs/quizzo-guide.gif)](https://www.quizzo.co.il/guide.mp4)
 
-**[▶ לצפייה במדריך המלא, 4 דקות עם קריינות](https://www.quizzo.co.il/guide.mp4)** · [תקציר, 71 שניות](https://www.quizzo.co.il/video.mp4) · [English guide, 4 min](https://www.quizzo.co.il/guide-en.mp4)
+**[▶ לצפייה במדריך המלא, 4 וחצי דקות עם קריינות](https://www.quizzo.co.il/guide.mp4)** · [תקציר, 71 שניות](https://www.quizzo.co.il/video.mp4) · [English guide, 4 min](https://www.quizzo.co.il/guide-en.mp4)
 
 כתובת המשחק: **[www.quizzo.co.il](https://www.quizzo.co.il/)**. גם `http://www.quizzo.co.il/` מפנה לאתר המאובטח.
 
@@ -199,7 +199,7 @@ python3 docs/build.py                      # בניית ה-PDF, דורש Playwri
 
 1. לפני כל commit ו-push ל-`main` מריצים את הסוכן qa-tests, ורק אם הוא אישר דוחפים. בגרסה חדשה מעלים את המספר ב-`package.json` ומריצים `npm run qa`. צריך Playwright: `pip install playwright && playwright install chromium`.
 2. ב-Claude Code מבקשים: "הפעל את הסוכן qa-tests". ההוראות שלו ב-`.claude/agents/qa-tests.md`. הוא בודק מה השתנה, כותב בדיקות חסרות ומחליט אם מוכן. אפשר גם לכתוב `/qa-tests`, ולסקירת קוד `/code-reviewer`. לעבודה גדולה עם כמה שלבים מבקשים: "הפעל את הסוכן orchestrator".
-3. `git tag v3.9.20 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
+3. `git tag v3.9.21 && git push --tags`. GitHub מריץ שוב את השער, ורק אם הוא עבר יוצר את השחרור.
 
 גם האתר מתפרסם רק אחרי שהשער עבר. אחרי כל פרסום, "האתר החי" משחק משחק אמיתי ב-Chrome, ב-Firefox ובמנוע של Safari, ובודק שהדשבורד נפתח. בשביל זה שומרים ב-GitHub, ב-Settings ואז Secrets and variables ואז Actions, את סיסמת מנהל-העל בשם `ADMIN_PASSWORD`. החלפתם סיסמה? מעדכנים גם שם.
 

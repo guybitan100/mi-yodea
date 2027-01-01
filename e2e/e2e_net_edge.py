@@ -29,10 +29,10 @@ async def main():
       await c.route('**/guide.mp4*',film);await x.goto(U)
       for w,h,n in((1000,800,'big'),(360,640,'small')):
         await x.set_viewport_size({'width':w,'height':h});await x.wait_for_timeout(200);await x.screenshot(path=f'/tmp/w_guide_home_{n}.png');assert await x.evaluate("document.documentElement.scrollWidth<=innerWidth"),w
-      await x.click('[data-do=guide]');await x.wait_for_selector('text=שלב אחרי שלב');assert await x.locator('.walk li').count()==16;await x.wait_for_timeout(300);assert not asked,asked
+      await x.click('[data-do=guide]');await x.wait_for_selector('text=שלב אחרי שלב');assert await x.locator('.walk li').count()==17;await x.wait_for_timeout(300);assert not asked,asked
       for w,h,n in((1000,800,'big'),(360,640,'small')):
         await x.set_viewport_size({'width':w,'height':h});await x.screenshot(path=f'/tmp/w_guide_{n}.png',full_page=True);assert await x.evaluate("document.documentElement.scrollWidth<=innerWidth"),w
-      await x.click('.jump >> nth=7');await x.wait_for_function("document.querySelector('#reel video')?.currentTime>=124");assert asked[0]==U+'guide.mp4',asked;await x.click('.jump >> nth=0');await x.wait_for_function("(t=>t>=16&&t<30)(document.querySelector('#reel video').currentTime)");assert await x.locator('#reel video').count()==1
+      await x.click('.jump >> nth=7');await x.wait_for_function("document.querySelector('#reel video')?.currentTime>=130");assert asked[0]==U+'guide.mp4',asked;await x.click('.jump >> nth=0');await x.wait_for_function("(t=>t>=16&&t<29)(document.querySelector('#reel video').currentTime)");assert await x.locator('#reel video').count()==1
       await x.click('[data-do=home]');ok[0]=False;await x.click('[data-do=guide]');await x.click('.poster');await x.wait_for_selector('text=הסרטון לא נטען');await x.wait_for_selector('.poster');await x.click('.setup .go');await x.wait_for_selector('text=פתיחת משחק')
     async def reveal_big(): # בחשיפה התשובה הנכונה גדולה מהאחרות, ובטלפון תופסת שורה שלמה, גם כשהיא ארוכה
       x=await page();q=quiz(3);q['questions'][2]['options'][0]='תשובה ארוכה מאוד '*4
