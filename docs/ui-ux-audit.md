@@ -105,5 +105,5 @@ Hosting is now the primary home action, with “ללא צורך בקוד” insi
 - The seven host tools on a phone use 12px labels. Larger labels would clip, so this needs a design that moves some tools into a menu.
 
 - A full setup redesign, new animations, and new engagement mechanics require usability or funnel evidence before changing established flows.
-- The admin analytics charts offer data tables, but a dedicated keyboard-operable chart interaction would be a separate enhancement.
+- The admin charts and the heat map offer data tables, and the line charts can be read point by point with the arrow keys.
 - Physical iPhone/Android/tablet testing remains useful before claiming device certification; this audit uses browser viewport emulation and the existing cross-browser QA.

@@ -5,7 +5,7 @@ ROOT=os.path.abspath(sys.argv[1]);PORT=3447;U=f'http://localhost:{PORT}/'
 QUIZ={'title':'סוד משפחתי','questions':[dict(type='choice',text=f'שאלה סודית {i+1}?',options=['תשובה כמוסה','לא','אולי','ככה'],correct=0,seconds=30) for i in range(2)]}
 def seen(**d):return json.load(urllib.request.urlopen(urllib.request.Request(U+'seen',json.dumps(d).encode(),{'content-type':'application/json'})))
 async def main():
-  env={**os.environ,'MI_CLOUD':json.dumps({'url':U[:-1],'key':'sb_publishable_test'})}
+  env={**os.environ,'MI_CLOUD':json.dumps({'url':U[:-1],'key':'sb_publishable_test','admin':'admin@example.com'})}
   subprocess.run(['node',ROOT+'/build-demo.js','/tmp/st.html',U],check=True,env=env);subprocess.run(['node',ROOT+'/cloud/build-admin.js','/tmp/st_admin.html'],check=True,env=env)
   srv=[subprocess.Popen(['node',ROOT+'/e2e/cloud.js',str(PORT),'/tmp/st.html','/tmp/st_admin.html']),subprocess.Popen(['node',ROOT+'/e2e/broker.js','3448','/tmp/st.html'])];await asyncio.sleep(.8);errs=[]
   try:
@@ -45,15 +45,15 @@ async def main():
     s=await pg(360,700);await s.goto(U);await s.wait_for_timeout(400);await s.screenshot(path='/tmp/st_home.png');assert await s.evaluate('document.documentElement.scrollWidth')<=360
     # הדשבורד: בלי כניסה, חשבון רגיל, ומנהל-על
     A=await pg(390,844);await A.goto(U+'admin.html');await A.wait_for_selector('text=רק לחשבון של מנהל-העל');assert await A.locator('form input').count()==1 and await A.locator('#ps').count()==1 and await A.locator('#em').count()==0
-    W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','guy.bitan@gmail.com');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')
+    W=await pg();await W.goto(U);await W.click('[data-do=setup]');await W.click('[data-do=account]');await W.click('[data-do=joining]');await W.fill('#em','admin@example.com');await W.fill('#ps','secret-123');await W.click('form .go');await W.wait_for_selector('#toast.on')
     B=await pg();await B.goto(U);await B.click('[data-do=setup]');await B.click('[data-do=account]');await B.click('[data-do=joining]');await B.fill('#em','friend@example.com');await B.fill('#ps','secret-123');await B.click('form .go');await B.wait_for_selector('#toast.on')
     await A.fill('#ps','wrong');await A.click('.in button');await A.wait_for_selector('text=לא נכונים');await A.fill('#ps','secret-123');await A.click('.in button');await A.wait_for_selector('text=החשבון הזה לא מנהל-על');assert not await A.query_selector('.kpi')
     admin_visit=await W.evaluate("JSON.parse(sessionStorage.getItem('mi:visit')).id")
     assert any(x['id']==admin_visit and x['signed'] for x in seen())
-    seen(admin='guy.bitan@gmail.com');await W.reload();await W.wait_for_timeout(2000)
+    seen(admin='admin@example.com');await W.reload();await W.wait_for_timeout(2000)
     assert not any(x['id']==admin_visit for x in seen()),'ביקור המנהל נשאר במדידה'
     await A.reload();await A.wait_for_selector('.kpi');assert 'עכשיו באתר: 3' in await A.inner_text('body');assert not await A.query_selector('.bar img') and '<img' in await A.inner_text('body')
-    await A.click('[data-tab=accounts]');await A.wait_for_selector('text=friend@example.com');assert 'guy.bitan@gmail.com' not in await A.inner_text('main');assert 'חשבונות עם אימייל: 1' in await A.inner_text('main')
+    await A.click('[data-tab=accounts]');await A.wait_for_selector('text=friend@example.com');assert 'admin@example.com' not in await A.inner_text('main');assert 'חשבונות עם אימייל: 1' in await A.inner_text('main')
     for width,height in ((320,568),(390,844),(768,1024),(1024,768),(1440,900)):
       await A.set_viewport_size({'width':width,'height':height})
       for t in('crowd','games','perf','over','accounts'):
@@ -65,9 +65,17 @@ async def main():
       if width in (320,768):await A.screenshot(path=f'/tmp/st_admin_{width}.png')
     await A.set_viewport_size({'width':390,'height':844});await A.click('[data-tab=over]')
     for d in(1,7,90,365):await A.click(f'[data-days="{d}"]');await A.wait_for_selector('.plot')
-    await A.select_option('[data-f=device]','phone');await A.wait_for_selector('.plot');await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
+    await A.select_option('[data-f=device]','phone');await A.wait_for_selector('.plot');assert 'רק טלפון' in await A.inner_text('.say + p') and 'היו' in await A.inner_text('.say')
+    await A.click('[data-do=clear]');assert await A.input_value('[data-f=device]')=='' and not await A.query_selector('[data-do=clear]')
+    # מקלדת: החיצים עוברים בין הנקודות בגרף. רענון שומר את הטבלה הפתוחה ואת המקום
+    await A.focus('.plot');await A.keyboard.press('ArrowLeft');one=await A.inner_text('.plot + .sr');await A.keyboard.press('ArrowLeft');assert one and one!=await A.inner_text('.plot + .sr')
+    await A.click('[data-sum=line]');await A.click('[data-do=load]');await A.wait_for_timeout(600);assert await A.evaluate("document.querySelector('details').open&&document.activeElement.dataset.do==='load'");await A.click('[data-sum=line]')
+    await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
     async with A.expect_download() as d:await A.click('[data-do=csv]')
-    assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);await A.click('[data-do=out]');await A.wait_for_selector('#ps');assert await A.locator('#em').count()==0;print('admin ok')
+    assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);
+    # יציאה בזמן שהנתונים בדרך: התשובה שמגיעה אחריה לא מוצגת
+    async def late(r):x=await r.fetch();assert x.status==200;await asyncio.sleep(1);await r.fulfill(response=x)
+    await A.route('**/rpc/stats',late);await A.click('[data-do=load]');await A.click('[data-do=out]');await A.wait_for_selector('#ps');await A.wait_for_timeout(1600);assert not await A.query_selector('.kpi');assert await A.locator('#em').count()==0;print('admin ok')
     # הבדיקה שרצה מול האתר החי, כאן מול המסד המדומה: עוברת למנהל-על, נכשלת בכל מצב אחר, והסיסמה לא מודפסת
     async def live(pw,url=U):
       q=await asyncio.create_subprocess_exec(sys.executable,ROOT+'/e2e/live_admin.py',url,env={**os.environ,'ADMIN_PASSWORD':pw},stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT);out=(await asyncio.wait_for(q.communicate(),90))[0].decode();assert not pw or pw not in out,'הסיסמה הודפסה';assert '@' not in out and 'Traceback' not in out,out;return q.returncode,out
