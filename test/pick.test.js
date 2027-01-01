@@ -77,6 +77,7 @@ test('סדרה במדיה: רק השאלות שלה, מכל הרמות יחד, �
   assert.deepEqual([...new Set(media.map(q => q.topic).filter(Boolean))].sort(), [...SHOWS].sort());
   for (const show of SHOWS) {
     const own = media.filter(q => q.topic === show), got = perTopic(all, { ...pick(3, ['media', 'math']), show }, 100), l = got.filter(q => q.subject === 'media');
+    if (show === 'בני מצווה') { assert.equal(own.length, 100); assert.equal(new Set(own.map(q => q.text)).size, 100); assert.deepEqual([...new Set(own.map(q => q.grade))].sort(), [1, 2, 3, 4, 5, 6]); }
     assert.equal(l.length, Math.min(100, own.length)); assert.ok(l.every(q => q.topic === show)); validateQuiz({ title: 'x', questions: got });
     const some = fromBank(all, { ...pick(2, ['media', 'math']), show }, 10); assert.equal(some.length, 10); assert.ok(some.every(q => q.subject === 'media' ? q.topic === show : q.grade === 2)); assert.equal(some.filter(q => q.subject === 'media').length, 5);
   }

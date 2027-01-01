@@ -10,7 +10,7 @@ def of_show(text,show): return any(q['topic']==show and (text.strip()==q['text']
 # טלפון ברוחב 360: "חזרה" בשורה של הכותרת, שש הרמות בשורה אחת, הטקסט ברשימות לא נכנס מתחת לחץ, ואין גלילה לצד
 LOOK='''()=>{const bad=[],R=e=>e.getBoundingClientRect(),h=document.querySelector('.setup>.row>h1'),l=h&&h.parentElement.querySelector('.link'),g=[...document.querySelectorAll('.levels button')],cx=document.createElement('canvas').getContext('2d');
 if(document.documentElement.scrollWidth>innerWidth)bad.push('גלילה לצד');if(l&&(R(l).right>R(h).left+1||R(l).top>R(h).bottom||R(l).bottom<R(h).top))bad.push('"חזרה" לא ליד הכותרת');if(new Set(g.map(e=>R(e).top)).size>1)bad.push('הרמות לא בשורה אחת');
-for(const s of document.querySelectorAll('select')){const c=getComputedStyle(s);cx.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;const w=Math.max(...[...s.options].map(o=>cx.measureText(o.text).width));if(c.appearance!=='none'||parseFloat(c.paddingLeft)<40||w>s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight))bad.push('הטקסט מתחת לחץ: '+s.id)}return bad}'''
+for(const s of document.querySelectorAll('select:not(.choice-native)')){const c=getComputedStyle(s);cx.font=`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;const w=Math.max(...[...s.options].map(o=>cx.measureText(o.text).width));if(c.appearance!=='none'||parseFloat(c.paddingLeft)<40||w>s.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight))bad.push('הטקסט מתחת לחץ: '+s.id)}return bad}'''
 PEND=[{'grade':3,'subject':s,'topic':'','text':t,'options':['א','ב','ג','ד'],'correct':0,'explain':'','source':'','seconds':20,'id':s,'ai':True} for s,t in (('media','שאלת מדיה שמחכה'),('math','שאלת חשבון שמחכה'))]
 async def main():
   data=tempfile.mkdtemp(); json.dump({'pending':PEND},open(data+'/bank.json','w',encoding='utf8'))
@@ -23,7 +23,10 @@ async def main():
       c=await b.new_context(viewport={'width':w,'height':h});x=await c.new_page();x.on('pageerror',lambda e:errs.append(str(e)));x.on('console',lambda m:m.type=='error' and errs.append(m.text));return x
     H=await pg(1280,720); await H.goto(B+'/#host'); await H.fill('#pw','t'); await H.click('text=כניסה >> nth=-1'); await H.wait_for_selector('text=החידונים שלי')
     # סדרה אחת במדיה: הרשימה, הכמות שיש, וההחלפה לנושא אחר מאפסת אותה
-    await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.locator('#sh option').count()==12 and await H.input_value('#sh')=='' and not await H.query_selector('[data-do=grade]')
+    await H.click('[data-do=subject][data-v=media]'); await H.wait_for_selector('#sh'); assert await H.locator('#sh option').count()==1+len({q['topic'] for q in BANK if q['subject']=='media' and q['topic']}) and await H.input_value('#sh')=='' and not await H.query_selector('[data-do=grade]')
+    await H.set_viewport_size({'width':360,'height':640}); await H.click('.choice-control:has(#sh) summary'); await H.screenshot(path='/tmp/w_modern_picker.png'); await H.fill('.choice-control:has(#sh) .choice-search','דוד חיים'); assert await H.locator('.choice-control:has(#sh) [role=option]:visible').count()==1
+    await H.click('.choice-control:has(#sh) [role=option]:visible'); assert await H.input_value('#sh')=='דוד חיים' and 'דוד חיים' in await H.inner_text('.choice-control:has(#sh) summary')
+    await H.select_option('#sh',''); await H.set_viewport_size({'width':1280,'height':720})
     await H.click('[data-do=subj][data-v=math]'); await H.wait_for_selector('[data-do=grade]'); assert 'הרמה לא משפיעה על שאלות המדיה' in await H.inner_text('#app'); await H.click('[data-do=subj][data-v=math]'); await H.wait_for_selector('[data-do=grade]',state='detached')
     # שאלות שמחכות לאישור: רמה מוצגת רק בנושא שיש בו רמות. והתווית לפי מספר הנושאים
     assert await H.locator('.qcard:has-text("שאלת מדיה שמחכה") > small').inner_text()=='מדיה' and "רמה ג', חשבון" in await H.locator('.qcard:has-text("שאלת חשבון שמחכה") > small').inner_text(); assert await H.inner_text('label[for=ct]')=='כמה שאלות?'

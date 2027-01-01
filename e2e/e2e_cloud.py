@@ -48,7 +48,9 @@ async def main():
     # כשהשאלות החדשות כבר במסד, הוא הקובע: שאלה שהוסתרה בו לא מופיעה באתר
     ctl(odd=True);O=await pg();await O.goto(U);await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=odd]');await O.click('[data-do=grade][data-i="1"]');await O.wait_for_function("document.querySelectorAll('.qrow').length===104")
     for g in('2','6'):await O.click(f'[data-do=grade][data-i="{g}"]');assert await O.locator('.qrow').count()==105,g # רמות שעוד לא במסד מגיעות מהאתר
-    await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=math]');await O.click('[data-do=grade][data-i="2"]');assert await O.locator('.qrow:has-text("לפי זוגיות")').count()==1;ctl(odd=False);await O.close();print('odd from database')
+    await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=math]');await O.click('[data-do=grade][data-i="2"]');assert await O.locator('.qrow:has-text("לפי זוגיות")').count()==1
+    await O.click('[data-do=setup]');await O.click('[data-do=subject][data-v=media]');await O.select_option('#sh','בני מצווה');await O.wait_for_function("document.querySelectorAll('.qrow').length===100")
+    ctl(odd=False);await O.close();print('odd and new media from database')
     # תקלה בשירות: הודעה וניסיון נוסף, ולא רשימה ריקה שנראית כאילו הכול נמחק
     ctl(down=True);await A.reload();await A.click('[data-do=setup]');await A.wait_for_selector('.acct:has-text("לא זמין")');await A.click('[data-do=subject][data-v=math]');await A.click('[data-do=grade][data-i="1"]');assert '(30)' in await bank(A),await bank(A);await A.click('[data-do=setup]');assert not await A.query_selector('text=כאן יופיעו');ctl(down=False);await A.click('[data-do=reload]');await A.wait_for_selector('.quiz:has-text("ישן א")');print('outage')
     # התחברות שבוטלה באמצע עריכה: אחרי כניסה חוזרים לאותו חידון

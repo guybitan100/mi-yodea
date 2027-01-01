@@ -312,6 +312,20 @@ body.lasts::after{content:"";position:fixed;inset:0;z-index:40;pointer-events:no
 
 /* חץ אחיד ברשימות, ולא צמוד לשוליים */
 select{-webkit-appearance:none;appearance:none;padding-inline-end:42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%232a1420' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat left 16px center/12px 8px}
+/* בחירה מוכנה: כרטיס נפתח עם כפתורי מגע וחיפוש ברשימות ארוכות. ה-select נשמר לסנכרון הערך בלבד. */
+.choice-control{position:relative;display:grid;gap:8px}
+.choice-native{position:absolute;inset:0 auto auto 0;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}
+.choice-picker{position:relative;padding:0;border:0;background:none;border-radius:18px}
+.choice-picker>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:11px 16px;border:2px solid #2a14204d;border-radius:16px;background:#fffdfa;box-shadow:0 3px 0 #2a14201a;list-style:none;font-size:18px;font-weight:600;line-height:1.25;transition:border-color .18s,box-shadow .18s,transform .18s}
+.choice-picker>summary::-webkit-details-marker{display:none}.choice-picker>summary::marker{content:''}
+.choice-picker>summary svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.choice-picker[open]>summary{border-color:var(--c3);box-shadow:0 0 0 3px #5b379f24}.choice-picker[open]>summary svg{transform:rotate(180deg)}
+.choice-options{position:absolute;z-index:10;inset-inline:0;top:calc(100% + 8px);display:grid;gap:10px;padding:12px;border:1px solid #2a142033;border-radius:18px;background:var(--paper);box-shadow:0 16px 36px #2a142033}
+.choice-search{min-height:48px;background:#fff;border-color:#2a14204d}.choice-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;max-height:min(320px,48dvh);overflow:auto;overscroll-behavior:contain}
+.choice-list button{min-height:48px;padding:8px 12px;text-align:start;background:#fff3d2;border:2px solid transparent;border-radius:12px;font-size:16px;line-height:1.25;box-shadow:none!important}
+.choice-list button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.choice-list button[hidden]{display:none}
+@media(hover:hover){.choice-picker>summary:hover{border-color:var(--c3)}.choice-list button:not([aria-selected=true]):hover{background:#ffe6a0}}
+@media(max-width:760px){.choice-picker[open] .choice-options{position:static;margin-top:8px;box-shadow:0 6px 18px #2a14201f}.choice-list{max-height:min(320px,42dvh)}}
 /* בטלפון: "חזרה" ליד הכותרת, ושש הרמות בשורה אחת */
 @media(max-width:760px){.setup>.row:has(>h1+.link:last-child){flex-wrap:nowrap}.setup>.row:has(>h1+.link:last-child) h1{flex:1 1 0;min-width:0}}
 @media(max-width:480px){.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.levels button{padding-inline:0}}
@@ -437,20 +451,23 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .visual-odd .odd-label{font-size:clamp(15px,1.8vw,22px);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .show .tiles.visual-odd:has(>.on):has(>.dim):not(:has(>.on~.on))>.on{flex-direction:column;min-height:clamp(120px,18vh,185px)}
 .show .tiles.visual-odd:has(>.on):has(>.dim):not(:has(>.on~.on))>.dim{min-height:clamp(104px,16vh,170px)}
-/* בחירת דמות: כל האפשרויות וכפתור הכניסה נראים במסך טלפון אחד. */
-.phone.nick{gap:clamp(4px,.8vh,8px);padding-block:clamp(4px,.8vh,12px);justify-content:center}
-.nick-title{font-size:clamp(30px,7vw,48px);text-align:center}
-.nick .avatar{display:flex;align-items:center;justify-content:center;gap:10px}
-.nick .avatar .fruit{width:clamp(54px,10vh,96px);height:clamp(54px,10vh,96px)}
-.nick .avatar .small{min-height:44px;padding:4px 10px}
-.nick .tabs button{min-height:44px;padding:4px}
-.nick .pick{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-.nick .pick button{height:clamp(44px,7.5vh,62px);min-height:44px;padding:2px;border-width:3px;display:grid;place-items:center}
+/* בחירת דמות: שתי שורות נגללות לרוחב נותנות לדמויות מרחב, בלי לדחוק את הכינוי והאישור. */
+.phone.nick{gap:clamp(10px,1.6vh,16px);padding-block:16px 0;justify-content:flex-start}
+.nick-title{font-size:clamp(32px,7vw,48px);text-align:center}
+.nick .avatar{display:flex;align-items:center;justify-content:center;gap:14px}
+.nick .avatar .fruit{width:clamp(62px,11vh,100px);height:clamp(62px,11vh,100px)}
+.nick .avatar .small{min-height:44px;padding:6px 14px}
+.nick .tabs{gap:8px}.nick .tabs button{min-height:48px;padding:5px}
+.nick .pick{grid-template-rows:repeat(2,clamp(58px,10vh,80px));grid-auto-flow:column;grid-auto-columns:clamp(64px,18vw,86px);grid-template-columns:none;gap:8px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:3px 2px 8px}
+.nick .pick button{min-height:0;height:100%;padding:3px;border-width:3px;display:grid;place-items:center;scroll-snap-align:start}
 .nick .pick .fruit{width:auto;height:100%;max-width:100%}
-.nick .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.nick .chips button{min-height:44px;padding:3px 2px;font-size:clamp(13px,3.5vw,17px)}
-.nick-name{font-size:clamp(22px,5vw,36px);text-align:center}
-@media(min-width:600px){.nick .pick{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.nick .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.nick .chips button{min-height:46px;padding:4px 2px;font-size:clamp(12px,3.3vw,16px)}
+.nick-name{font-size:clamp(24px,5vw,36px);text-align:center}
+.nick-action{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--sun) 22%)}
+.nick-action .go{width:100%;min-height:56px;box-shadow:0 6px 0 #9b6b13,0 14px 24px #2a142026}
+@media(max-height:640px){.phone.nick{gap:8px}.nick-title{font-size:30px}.nick .avatar .fruit{width:58px;height:58px}.nick .pick{grid-template-rows:repeat(2,54px);gap:5px;padding-bottom:4px}.nick .chips{gap:5px}.nick .chips button{min-height:44px}.nick-action{padding-top:8px}.nick-action .go{min-height:48px}}
+@media(min-width:600px){.nick .pick{grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:row;grid-template-rows:repeat(2,80px);overflow:visible}}
 /* שיתוף האתר: כפתור משני בולט ומגירת שיתוף מותאמת למגע. */
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .home-actions button{width:100%;min-height:50px;padding:7px 5px;font-size:14px;line-height:1.2}
