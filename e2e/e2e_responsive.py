@@ -82,6 +82,7 @@ async def main():
                 if width <= 390:
                     await action_visible(host, '[data-do=shareOn]', f"share entry {width}")
                 await host.click('[data-do=shareOn]')
+                await host.evaluate("Promise.all(document.querySelector('.share-sheet').getAnimations().map(a=>a.finished)).then(()=>1)")  # measure where the sheet rests, not while it slides in
                 assert await host.locator('.share-target').count() == 5
                 assert await host.locator('.share-target svg').count() == 5
                 assert await host.locator('.share-preview img').is_visible()
@@ -91,8 +92,36 @@ async def main():
                 assert dialog['top'] >= -1 and dialog['bottom'] <= dialog['height'] + 1, dialog
                 if width == 320:
                     await host.screenshot(path="/tmp/quizzo-share-320.png")
+                assert await host.locator('.share-link bdi').evaluate('x=>x.scrollWidth<=x.clientWidth'), f"share link is cut at {width}"
+                labels = await host.locator('.share-target>span:last-child').evaluate_all('xs=>xs.map(x=>{const r=x.getBoundingClientRect();return [r.left,r.right]}).sort((a,b)=>a[0]-b[0])')
+                assert all(a[1] <= b[0] for a, b in zip(labels, labels[1:])), f"share labels collide at {width}: {labels}"
                 await host.keyboard.press('Escape')
                 assert await host.evaluate("document.activeElement.dataset.do") == 'shareOn'
+            # The fruits hop once per visit of the pointer, each with a sound, and stay still with reduced motion.
+            await host.evaluate("()=>{window.boings=0;const make=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){window.boings++;return make.call(this)}}")
+            fruit = host.locator('.home .stall .fruit')
+            async def over(n):
+                box = await fruit.nth(n).bounding_box()
+                await host.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] * .5)
+            await over(1)
+            await host.wait_for_selector('.stall .fruit.hop')
+            first = await host.evaluate('window.boings')
+            assert first > 0, 'hovering a fruit is silent'
+            await host.wait_for_function("!document.querySelector('.stall .fruit.hop')")
+            await host.wait_for_timeout(1200)
+            assert await host.evaluate('window.boings') == first, 'a fruit keeps hopping under a resting pointer'
+            await over(3)
+            await host.mouse.down()
+            await host.mouse.up()
+            assert await host.evaluate('window.boings') == first * 2, 'hover and click on one fruit must make one sound'
+            await host.wait_for_function("!document.querySelector('.stall .fruit.hop')")
+            await host.emulate_media(reduced_motion='reduce')
+            await host.mouse.move(5, 5)
+            await over(1)
+            assert await host.evaluate('window.boings') == first * 3
+            assert not await host.locator('.stall .fruit.hop').count(), 'fruits must not hop with reduced motion'
+            await host.emulate_media(reduced_motion='no-preference')
+            await host.mouse.move(5, 5)
             # An empty or short code is explained in Hebrew, not by the browser's own tooltip in its own language.
             for short in ('', '123'):
                 await host.fill('#pin', short)
@@ -116,6 +145,7 @@ async def main():
             await host.keyboard.press('Escape')
             await host.evaluate("()=>{Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedData=data}});Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true})}")
             await host.click('[data-do=shareOn]')
+            await host.evaluate("Promise.all(document.querySelector('.share-sheet').getAnimations().map(a=>a.finished)).then(()=>1)")  # measure where the sheet rests, not while it slides in
             await action_visible(host, '[data-do=shareNative]', 'native share at 320')
             await action_visible(host, '[data-do=shareCopy]', 'copy link at 320 with native share')
             await host.click('[data-do=shareNative]')
@@ -161,6 +191,42 @@ async def main():
                 assert gap >= 0, (width, height, gap)
             await host.set_viewport_size({"width": 1280, "height": 720})
 
+            # A room name is optional: one tap opens it, suggestions save at once, Escape cancels and a click elsewhere saves.
+            await host.click('[data-do=roomOn]')
+            assert await host.evaluate("document.activeElement.id") == 'rn'
+            assert await host.locator('.room-ideas button').count() == 3
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"room name editor {width}")
+                await host.screenshot(path=f"/tmp/quizzo-room-edit-{width}.png")
+            await host.keyboard.type('לא לשמור')
+            await host.keyboard.press('Escape')
+            assert await host.locator('.room-title').count() == 0
+            await host.focus('[data-do=roomOn]')
+            await host.keyboard.press('Enter')
+            await host.keyboard.type('החידון של סבתא')
+            await host.keyboard.press('Enter')
+            await host.wait_for_selector('.room-title:has-text("החידון של סבתא")')
+            assert await host.evaluate("document.activeElement.dataset.do") == 'roomOn'
+            await host.click('[data-do=roomOn]')
+            await host.fill('#rn', '')
+            await host.keyboard.press('Enter')
+            assert await host.locator('.room-title').count() == 0, 'an empty name removes the title'
+            await host.click('[data-do=roomOn]')
+            assert 'החידון של סבתא' in await host.locator('.room-ideas button').first.inner_text(), 'the last name comes first'
+            await host.click('.room-ideas button >> nth=1')
+            await host.wait_for_selector('.room-title')
+            await host.click('[data-do=roomOn]')
+            name = 'ערב משחקים של משפחת ישראלי-כהן'[:30]
+            await host.fill('#rn', name)
+            await host.click('[data-do=invite]')
+            assert await host.inner_text('.room-title') == name, 'a click elsewhere must save the typed name'
+            assert name in (await host.evaluate('window.sharedData'))['text']
+            for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
+                await host.set_viewport_size({"width": width, "height": height})
+                await fits(host, f"named lobby {width}")
+                await host.screenshot(path=f"/tmp/quizzo-room-{width}.png")
+
             # Inviting to the open room uses the same link as the QR, natively where possible and through WhatsApp otherwise.
             await host.click('[data-do=invite]')
             sent = await host.evaluate('window.sharedData')
@@ -179,6 +245,10 @@ async def main():
             player.on("pageerror", lambda error: errors.append(str(error)))
             await player.goto(URL + '#' + pin)
             await player.wait_for_selector('.pick button')
+            assert name in await player.inner_text('.room-tag'), 'the player sees the room name before joining'
+            await host.click('[data-do=roomOn]')
+            await host.fill('#rn', 'באמצע הקלדה')
+            await player.screenshot(path='/tmp/quizzo-room-nick.png')
             for width, height in [(320, 568), (375, 667), (390, 844), (414, 896), (768, 1024)]:
                 await player.set_viewport_size({"width": width, "height": height})
                 await fits(player, f"avatar {width}")
@@ -188,17 +258,29 @@ async def main():
             await player.click('text=זה אני')
             await player.wait_for_selector('text=אתם בפנים')
             await fits(player, "player lobby phone")
+            await host.wait_for_selector('.kid')
+            assert await host.evaluate("[document.activeElement.id,document.activeElement.value].join()") == 'rn,באמצע הקלדה', 'a joining player interrupted the typing'
+            await host.keyboard.press('Escape')
+            assert name in await player.inner_text('.top .room-line')
+            await player.screenshot(path='/tmp/quizzo-room-player.png')
             # Layout size, because the card is still scaling in and a bounding box would measure the animation.
             helper = await host.locator('.kid [data-do=easy]').evaluate('x=>[x.offsetWidth,x.offsetHeight]')
             assert min(helper) >= 44, helper
             await action_visible(player, '[data-do=leave]', "player lobby exit")
             await host.click('[data-do=next]')
             await player.wait_for_selector('.visual-odd .tile', timeout=15000)
+            assert await host.inner_text('.room-sign') == name and name in await player.inner_text('.top .room-line'), 'the room name stays during the game'
             assert await player.locator('.visual-odd .odd-art').count() == 4
             assert await host.locator('.visual-odd .odd-art').count() == 4
             for width, height in [(320, 568), (390, 844), (768, 1024), (1280, 720)]:
                 await host.set_viewport_size({"width": width, "height": height})
                 await fits(host, f"host answer {width}")
+                clear = await host.evaluate("()=>{const s=document.querySelector('.room-sign').getBoundingClientRect();return [...document.querySelectorAll('.ask,.time,.clock')].filter(x=>x.getClientRects().length).every(x=>{const r=x.getBoundingClientRect();return r.top>=s.bottom-1||r.right<=s.left||r.left>=s.right})}")
+                await host.screenshot(path=f"/tmp/quizzo-room-game-{width}.png")
+                if width == 1280:
+                    extra = await host.evaluate("()=>{const s=document.querySelector('.room-sign'),h=()=>document.documentElement.scrollHeight,a=h();next=s.nextSibling,box=s.parentNode;s.remove();const b=h();box.insertBefore(s,next);return a-b}")
+                    assert extra <= 0, f'the room sign adds {extra}px of scrolling'
+                assert clear, f"the room sign covers the question at {width}"
             for width, height in [(320, 568), (390, 844), (768, 1024)]:
                 await player.set_viewport_size({"width": width, "height": height})
                 await fits(player, f"player answer {width}")

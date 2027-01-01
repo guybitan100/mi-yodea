@@ -16,7 +16,7 @@ async def main():
     # דפדפן אוטומטי, ומי שביקש לא להיות במעקב, לא נשלחים
     for x in (await pg(track=False),await pg(more="Object.defineProperty(navigator,'globalPrivacyControl',{value:true});")):await x.goto(U);await x.click('[data-do=setup]');await x.wait_for_timeout(2500);await x.close()
     assert seen()==[];print('opt out ok')
-    H=await pg();await H.goto(U);assert 'גיא ביתן' in await H.inner_text('.foot');await H.click('[data-do=setup]');await H.click('[data-do=paste]');await H.fill('#js',json.dumps(QUIZ));await H.click('form .go');await H.wait_for_selector('text=מי משחק?');await H.click('[data-do=who][data-v=tweens]');await H.uncheck('#o-approve');await H.click('[data-do=open]');pin=await H.inner_text('.gate .big')
+    H=await pg();await H.goto(U);assert 'Guy Bitan. All rights reserved.' in await H.inner_text('.foot');await H.click('[data-do=setup]');await H.click('[data-do=paste]');await H.fill('#js',json.dumps(QUIZ));await H.click('form .go');await H.wait_for_selector('text=מי משחק?');await H.click('[data-do=who][data-v=tweens]');await H.uncheck('#o-approve');await H.click('[data-do=open]');pin=await H.inner_text('.gate .big')
     ks=[]
     for i in range(2):k=await pg(390,780,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1');await k.goto(U+'#'+pin);await k.click(f'.pick button >> nth={i}');await k.click('text=זה אני');await k.wait_for_selector('text=אתם בפנים');ks.append(k)
     await H.click('[data-do=next]')

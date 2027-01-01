@@ -137,6 +137,7 @@
     return { title, questions };
   }
 
+  const ROOM_NAME = 30; // תווים בשם החדר
   class Room {
     constructor(opts) {
       this.quiz = validateQuiz(opts.quiz, opts.max_questions); this.base = 0; // base: השאלה הראשונה של הנושא הנוכחי
@@ -150,7 +151,7 @@
       this.rand = opts.rand || Math.random;
       this.schedule = opts.schedule || ((fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); });
       this.onChange = opts.onChange || (() => {});
-      this.players = new Map(); this.seq = 0;
+      this.players = new Map(); this.seq = 0; this.label = '';
       this.phase = 'lobby'; this.index = -1; this.locked = false; this.over = false; this.report = [];
       this.startsAt = this.endsAt = 0; this.picks = null; this.span = 0; this.lead = 0; this.paused = null; this.cancel = null; this.autoAt = 0; this.holding = this.froze = false;
       this.touched = this.now(); this.onEmote = opts.onEmote || (() => {}); this.deal();
@@ -241,6 +242,8 @@
           if (p) { p.status = 'out'; if (!this.settings.approve) this.locked = true; this.maybeClose(); }
           break;
         case 'lock': this.locked = !!data.on; break;
+        /* שם לחדר: לא חובה, וריק מוחק. תווי בקרה וכיווניות יורדים כדי שלא ישבשו את השורה אצל המשתתפים */
+        case 'name': this.label = [...(typeof data.name === 'string' ? data.name : '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, ROOM_NAME).join('').trim(); break;
         case 'next': return this.next(data.from);
         case 'end': this.finish(); return;
         case 'again': this.again(); break;
@@ -550,7 +553,7 @@
     view(role, id) {
       const remote = role === 'remote'; if (remote) role = 'host'; // השלט הוא מארח שרואה גם את התשובה
       const v = {
-        role, pin: this.pin, title: this.quiz.title, phase: this.phase, index: this.index, total: this.isSecond ? this.queue.length - this.first : this.first,
+        role, pin: this.pin, label: this.label, title: this.quiz.title, phase: this.phase, index: this.index, total: this.isSecond ? this.queue.length - this.first : this.first,
         number: this.isSecond ? this.index - this.first + 1 : this.index + 1, second: this.isSecond || this.phase === 'second', settings: this.settings, survey: this.quiz.questions.every(q => q.type === 'poll'), goal: this.goal(),
         now: this.now(), endsAt: this.endsAt, span: this.span, paused: this.paused, autoAt: this.autoAt, locked: this.locked, step: this.phase + this.index
       };
@@ -601,8 +604,8 @@
     }
     /* שמירת חדר במכשיר של המארח, כדי שרענון של הדף לא ימחק משחק. שאלה פתוחה נפתחת מחדש */
     dump() {
-      const { quiz, base, settings, pin, seq, phase, index, locked, over, report, queue, first, shown, counts, rightCount, answered, best, picks, span } = this;
-      return { quiz, base, settings, pin, seq, phase, index, locked, over, report, queue, first, shown, counts, rightCount, answered, best, picks, span, players: [...this.players.values()].map(p => ({ ...p, missed: [...p.missed] })) };
+      const { quiz, label, base, settings, pin, seq, phase, index, locked, over, report, queue, first, shown, counts, rightCount, answered, best, picks, span } = this;
+      return { quiz, label, base, settings, pin, seq, phase, index, locked, over, report, queue, first, shown, counts, rightCount, answered, best, picks, span, players: [...this.players.values()].map(p => ({ ...p, missed: [...p.missed] })) };
     }
     static load(s, opts) {
       const r = new Room({ ...opts, ...s.settings, quiz: s.quiz, pin: s.pin, max_questions: Infinity }), { quiz, settings, players, ...rest } = s; Object.assign(r, rest);
@@ -611,5 +614,5 @@
       return r;
     }
   }
-  return { PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, leadMs, introMs, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
+  return { ROOM_NAME, PARSHIOT, SHOWS, leveled, BOOKS, isBook, bookOf, MAX_QUESTIONS, inPick, nearest, fromBank, perTopic, leadMs, introMs, Room, MODES, LIVES, GameError, validateQuiz, matches, isLook, scores, FRUITS, TIMES, MAX_SECS, TRAITS, TYPES, TEAMS, THEMES, EMOTES, MAX_PLAYERS };
 });

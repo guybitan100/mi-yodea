@@ -455,31 +455,61 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .home-actions button{width:100%;min-height:50px;padding:7px 5px;font-size:14px;line-height:1.2}
 .home-actions .how{background:#ffffff73;border:2px solid #2a142026;border-radius:14px;text-decoration:none}
-.share-trigger{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;background:#fffaf0;border:2px solid var(--ink);box-shadow:0 3px 0 #2a14203d}
-.share-trigger svg{width:29px;height:29px;padding:5px;flex:none;border-radius:9px;background:#eadff8;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.share-backdrop{position:fixed;inset:0;z-index:7;background:#21101ad9;display:grid;place-items:center;overflow:auto;backdrop-filter:blur(5px)}
-.share-sheet{width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);border:2px solid #fff;border-radius:26px;padding:22px;display:grid;gap:10px;box-shadow:0 24px 70px #160b1180;text-align:start}
-.share-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
-.share-eyebrow{display:block;margin-bottom:4px;color:#6b3c8a;font-size:13px;font-weight:800;letter-spacing:.015em}
-.share-sheet h2{font:800 clamp(24px,6vw,29px)/1.2 Rubik,"Arial Hebrew",Arial,sans-serif}
-.share-close{flex:none;width:44px;height:44px;min-height:44px;padding:12px;background:#f0e7da;border:1px solid #2a142026;border-radius:14px}
-.share-close svg,.share-native svg,.share-copy svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.share-desc{font-size:15px;line-height:1.4;color:#4e3a43}
-.share-preview{display:flex;align-items:center;gap:12px;min-height:76px;padding:8px;border:1px solid #dcae43;border-radius:16px;background:linear-gradient(120deg,#fff3c6,#fff9e8)}
-.share-preview img{width:58px;height:58px;flex:none;object-fit:contain;border-radius:10px;background:#ffca42}
-.share-preview div{display:grid;gap:2px;min-width:0}.share-preview strong{font-size:15px;line-height:1.2}.share-preview bdi{direction:ltr;overflow-wrap:anywhere;font-size:13px;color:#5c4552}
-.share-label{font-size:13px;font-weight:800;color:#634752}
-.share-native,.share-copy{width:100%;min-height:50px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:16px;font-weight:800}
-.share-native{background:#5b379f;color:#fff}.share-copy{background:var(--sun);border:2px solid var(--ink);box-shadow:0 3px 0 #2a142033}.share-copy.copied{background:#d5f2e2}
-.share-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.share-target{display:flex;align-items:center;gap:8px;min-height:50px;padding:5px 8px;border:1.5px solid #d8cbd1;border-radius:14px;background:#fff;color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}
-.share-target:last-child{grid-column:1/-1}
-.share-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;direction:ltr}
-.share-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.share-icon.whatsapp{background:#ddf7e8;color:#137d47}.share-icon.telegram{background:#ddf2fd;color:#1676a5}.share-icon.facebook{background:#e4ebff;color:#2556a4}.share-icon.x{background:#ece9ec;color:#231821}.share-icon.email{background:#fff0d8;color:#9b541a}
-@media(hover:hover){.share-target:hover{background:#fff3cc;border-color:#986d27;transform:translateY(-2px)}.share-trigger:hover{background:#fff}}
-@media(max-width:600px){.share-backdrop{place-items:end center}.share-sheet{width:100%;max-height:100dvh;border-radius:24px 24px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));gap:9px}}
-@media(max-width:350px){.share-target{font-size:13px;gap:6px;padding-inline:6px}.share-icon{width:30px;height:30px}.share-preview strong{font-size:14px}}
+.share-trigger{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;background:var(--paper)}
+.share-trigger svg{width:30px;height:30px;padding:7px;flex:none;border-radius:50%;background:#5b379f;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+@media(hover:hover){.share-trigger:hover svg{transform:translateY(-2px) rotate(-8deg)}}
+.share-backdrop{position:fixed;inset:0;z-index:7;background:#21101ab8;display:grid;place-items:center;overflow:auto;backdrop-filter:blur(5px);animation:veil .18s ease-out}
+.share-sheet{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);border-radius:28px;padding:20px;display:grid;gap:18px;box-shadow:0 24px 70px #160b1180;text-align:start;animation:sheet .26s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes veil{from{opacity:0}}@keyframes sheet{from{transform:translateY(28px);opacity:0}}
+.share-head{display:flex;align-items:start;justify-content:space-between;gap:10px}
+.share-preview{display:flex;align-items:center;gap:12px}
+.share-preview img{width:72px;height:54px;flex:none;object-fit:cover;border-radius:12px}
+.share-sheet h2{font:800 22px/1.2 Rubik,"Arial Hebrew",Arial,sans-serif}
+.share-preview p{margin-top:3px;font-size:14px;line-height:1.35;color:#5c4552}
+.share-close{flex:none;width:44px;height:44px;min-height:44px;padding:12px;background:#f0e7da;border-radius:50%}
+.share-sheet button svg{width:20px;height:20px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.share-native{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:16px;background:#5b379f;color:#fff;font-size:17px;font-weight:800}
+.share-targets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.share-target{display:grid;justify-items:center;gap:7px;padding:6px 0;border-radius:14px;color:var(--ink);font-size:13px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none}
+.share-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;direction:ltr;color:#fff;transition:transform .15s}
+.share-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.share-icon.whatsapp{background:#14804a}.share-icon.telegram{background:#1676a5}.share-icon.facebook{background:#2556a4}.share-icon.x{background:#231821}.share-icon.email{background:#94501a}
+.share-target:active .share-icon{transform:scale(.92)}
+.share-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:4px;border:2px solid #2a142033;border-radius:16px;background:#fff}
+.share-link bdi{direction:ltr;padding-inline:8px;font-size:15px;font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-copy{min-height:46px;display:flex;align-items:center;justify-content:center;gap:7px;padding-inline:14px;border-radius:11px;background:#eadff8;color:#43267c;font-size:15px;font-weight:700;white-space:nowrap}
+.share-copy.copied{background:#14804a;color:#fff}
+@media(hover:hover){.share-target:hover .share-icon{transform:translateY(-3px)}}
+@media(max-width:600px){.share-backdrop{place-items:end center}.share-sheet{width:100%;max-height:100dvh;border-radius:28px 28px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom))}@keyframes sheet{from{transform:translateY(100%)}}}
+@media(max-width:360px){.share-preview{gap:10px}.share-preview img{width:52px;height:40px}.share-sheet h2{font-size:19px}.share-preview p{font-size:13px}.share-target{font-size:11px}.share-icon{width:48px;height:48px}.share-link bdi{font-size:14px}}
+/* שם החדר: במסך רחב מעל המשתתפים, בטלפון מעל הקוד */
+.lobby{grid-template-rows:auto 1fr}.room{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0;padding:clamp(14px,2.4vw,32px) clamp(18px,3vw,40px) 0}
+.lobby>.gate{grid-column:1;grid-row:1/-1}.lobby>.crowd{grid-column:2}
+.room-title{min-width:0;font-size:clamp(40px,5vw,72px);overflow-wrap:anywhere}
+.room button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.room-add{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:6px 18px;border:2px dashed #2a142080;border-radius:16px;background:#fffaf066;font-size:17px;font-weight:700}
+.room-pen,.room-x{display:grid;place-items:center;flex:none;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;background:#fffaf0a6}
+.room label{flex:1 0 100%;font-weight:700}.room small{flex:1 0 100%;font-size:14px}
+.room-edit{display:flex;align-items:center;gap:6px;width:min(560px,100%);padding:5px;border:2px solid var(--ink);border-radius:18px;background:#fff}
+.room-edit:focus-within{outline:3px solid #1769c2;outline-offset:2px}
+.room-edit input{flex:1;min-width:0;min-height:48px;padding:4px 12px;border:0;outline:0;background:none;font-size:20px;font-weight:600}
+.room-edit .go{min-height:48px;padding:6px 18px;border-radius:13px;font-size:17px}.room-edit .room-x{background:none;width:44px}
+.room-ideas{display:flex;flex-wrap:wrap;gap:8px}.room-ideas button{min-height:44px;padding:5px 15px;border:0;border-radius:99px;background:#fffaf0;font-size:16px;font-weight:600}
+.lobby:has(.room-title) .crowd h1{font-size:clamp(30px,3.4vw,46px)}.room:has(.room-title){flex-wrap:nowrap}
+.room-sign{position:relative;z-index:1;align-self:center;flex:none;max-width:min(92%,900px);margin:0 auto clamp(-18px,-1.6vw,-8px);padding:3px clamp(18px,2.4vw,34px) 9px;overflow:hidden;border-radius:0 0 22px 22px;background:var(--ink);color:var(--sun);font:700 clamp(24px,2.7vw,40px)/1.15 Karantina,Rubik,"Arial Hebrew",Arial,sans-serif;text-align:center;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 5px 0 #2a14202e;pointer-events:none}
+@media(min-width:761px) and (max-height:820px){.room-sign{margin-bottom:-23px;padding-block:1px 5px;font-size:23px}.room-sign+.show{padding-bottom:8px}} /* במסך נמוך השלט לא דוחף את השאלה לגלילה */
+.enter .room-sign{animation:sign .45s cubic-bezier(.2,.9,.3,1.25)}.enter.still .room-sign{animation:none}@keyframes sign{from{transform:translateY(-100%)}}
+.bar.host{position:relative;z-index:2}
+.phone .top .grow{min-width:0}.room-line{display:block;overflow:hidden;font-size:13px;font-weight:600;line-height:1.25;opacity:.85;text-overflow:ellipsis;white-space:nowrap}
+.nick .room-tag{display:block;overflow:hidden;padding:0 12px;background:none;font-size:15px;line-height:20px;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.nick .room-tag+.nick-title{font-size:clamp(24px,6vw,44px)}@media(max-height:600px){.nick .room-tag~.avatar .fruit{width:46px;height:46px}}
+.room-tag{display:inline-flex;align-items:baseline;justify-content:center;gap:6px;align-self:center;max-width:100%;padding:4px 14px;border-radius:99px;background:#fffaf0;font-size:16px;line-height:1.4}
+.room-tag span{opacity:.75;flex:none}.room-tag bdi{font-weight:800;min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){.lobby{grid-template-rows:auto}.room,.lobby>.gate,.lobby>.crowd{grid-column:1;grid-row:auto}.room{justify-content:center;padding:12px 16px}.room-title{font-size:40px;text-align:center}.room-ideas{justify-content:center}.room small{text-align:center}}
+/* הפירות קופצים: מתכווצים, עפים ונוחתים רך */
+.home .stall .fruit{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.home .stall .fruit.hop{animation:hop .72s cubic-bezier(.3,.7,.4,1) 1 both}
+@keyframes hop{0%{transform:none}14%{transform:scale(1.12,.82)}42%{transform:translateY(-24%) scale(.93,1.1) rotate(-7deg)}56%{transform:translateY(-21%) scale(.97,1.05) rotate(6deg)}78%{transform:scale(1.13,.84)}90%{transform:translateY(-5%) scale(.98,1.03)}100%{transform:none}}
 /* מסך הבית באתר: משטח אחד. המארח פותח משחק בלי קוד, וזו הפעולה הראשית. מתחת לקו מצטרפים עם קוד */
 .entry.in{gap:clamp(10px,2vh,18px);padding-block:clamp(10px,2.4vh,24px)}
 .entry.in>.brand-logo{max-height:clamp(104px,25vh,240px)}
@@ -503,8 +533,8 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 .home .join-row .pin:focus-visible{outline:0}
 .home .join-row .pin::placeholder{font-size:16px;font-weight:400;color:#6b5560}
 .join-row button{min-height:46px;padding-inline:18px;border-radius:11px;background:#eadff8;color:#43267c;font-size:16px;font-weight:700}
-.entry .home-actions button{min-height:46px;border:0;border-radius:14px;background:#fffaf0a6;box-shadow:none;font-size:15px}
-.entry .share-trigger svg{width:20px;height:20px;padding:0;background:none}
+.entry .home-actions button{min-height:50px;border:0;border-radius:16px;box-shadow:0 2px 0 #2a14201f;font-size:15px}
+.entry .home-actions .how{background:#fffaf0a6;box-shadow:none}
 /* הזמנה לחדר פתוח, מתחת לקוד */
 .invite{display:flex;justify-content:center;gap:8px}.gate>svg{flex:none}
 .gate{justify-content:safe center} /* במסך נמוך גוללים, והכתובת וה-QR לא נחתכים למעלה */

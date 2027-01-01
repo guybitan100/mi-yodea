@@ -71,7 +71,7 @@ function createServer(opts = {}) {
 
   async function api(req, res, url) {
     const ip = ipOf(req), parts = url.pathname.split('/').slice(2);
-    if (req.method === 'POST' && parts[0] === 'host') { const b = await body(req); checkHost(req, ip, b.password); return json(res, 200, { mine: library ? library.list : null, rooms: [...rooms].map(([pin, e]) => ({ pin, title: e.room.quiz.title, players: e.room.active().length, phase: e.room.phase })) }); }
+    if (req.method === 'POST' && parts[0] === 'host') { const b = await body(req); checkHost(req, ip, b.password); return json(res, 200, { mine: library ? library.list : null, rooms: [...rooms].map(([pin, e]) => ({ pin, title: e.room.quiz.title, label: e.room.label, players: e.room.active().length, phase: e.room.phase })) }); }
     /* תרגול לבד: שאלות מהמאגר בלבד, בלי סיסמה. חידונים שהמנהל בנה לא נחשפים כאן */
     if (req.method === 'POST' && parts[0] === 'practice' && bank && opts.practice !== false) {
       if ([...rooms.values()].some(e => !['lobby', 'ended'].includes(e.room.phase))) throw refuse('busy', 'יש משחק באמצע. אפשר לתרגל אחרי שהוא נגמר', 409);
@@ -112,7 +112,7 @@ function createServer(opts = {}) {
     if (!entry || !inside) slow();
     if (!entry) { miss(ip); throw refuse('no_room', 'לא מצאנו חדר עם הקוד הזה', 404); }
     const { room } = entry;
-    if (req.method === 'GET' && parts.length === 2) return json(res, 200, { names: room.settings.names, taken: room.settings.names === 'list' ? [...room.players.values()].filter(p => p.status !== 'out').map(p => p.name) : [] });
+    if (req.method === 'GET' && parts.length === 2) return json(res, 200, { label: room.label, names: room.settings.names, taken: room.settings.names === 'list' ? [...room.players.values()].filter(p => p.status !== 'out').map(p => p.name) : [] });
     if (req.method === 'GET' && parts[2] === 'img') {
       const m = /^data:(image\/\w+);base64,(.+)$/.exec(room.image(Number(parts[3])) || ''); if (!m) throw refuse('not_found', 'לא נמצא', 404);
       res.writeHead(200, { 'content-type': m[1], 'cache-control': 'private, max-age=600' }); return res.end(Buffer.from(m[2], 'base64'));

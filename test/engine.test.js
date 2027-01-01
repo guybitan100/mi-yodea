@@ -321,3 +321,10 @@ test('בחירת נושא פתוחה: שום שלב לא מתקדם, ביטול 
   hold(true); room.host('swap', { quiz: T('ב', 1) }); assert.equal(room.holding, false); assert.equal(room.phase, 'ready');
   const o = setup({ quiz: T('א', 2), pace: 'open' }); o.open(); o.room.host('hold', { on: true }); o.room.host('next'); o.tick(600000); assert.equal(o.room.phase, 'reveal'); o.room.host('hold', { on: false }); o.tick(62000); assert.equal(o.room.phase, 'active');
 });
+test('שם לחדר: לא חובה, נקי ומוגבל, מגיע לכל הצדדים ונשמר ברענון', () => {
+  const { room, p } = setup({ quiz: T('א', 1) }), name = n => { room.host('name', { name: n }); return room.view('player', p[0]).label; };
+  assert.equal(room.view('host').label, ''); assert.equal(name('  החידון   של\nסבתא '), 'החידון של סבתא'); assert.equal(room.view('remote').label, 'החידון של סבתא');
+  assert.equal(Room.load(JSON.parse(JSON.stringify(room.dump())), { schedule: () => () => {} }).label, 'החידון של סבתא');
+  const old = JSON.parse(JSON.stringify(room.dump())); delete old.label; assert.equal(Room.load(old, { schedule: () => () => {} }).label, ''); // חדר שנשמר בגרסה קודמת
+  assert.equal(name('\u202eאבג\u2066'), 'אבג'); assert.equal(name('😀'.repeat(40)), '😀'.repeat(30)); for (const bad of ['', '   ', null, 7, {}]) { name('שם'); assert.equal(name(bad), ''); }
+});

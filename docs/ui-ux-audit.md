@@ -82,6 +82,24 @@ Hosting is now the primary home action, with “ללא צורך בקוד” insi
 | Opening a room right after preparing a ready-made quiz waited for the matchmaking service (about 0.4 to 0.7 seconds here; slower networks take longer), and the button did not react at first. | The connection is prepared while the topic is being chosen, and the button says “פותחים חדר…” at once. | Browser test with a service delayed by 1.5 seconds. |
 | In “ניסיון מול המחשב” the six computer players took about four seconds to arrive. | They arrive within about 1.4 seconds. | Code change; existing game tests. |
 
+## Sharing and playful fruits in v3.9.19
+
+| Finding | Change | Acceptance measure |
+| --- | --- | --- |
+| The share dialog repeated itself: a label, a title, a description, a preview card and a second label came before the first action. | One short header, then device sharing, five round targets in one row, and the address with its copy button. On phones it opens from the bottom, near the thumb. | The responsive test checks that it fits from 320 to 1440px, that labels do not collide and that the address is not cut. |
+| The share button looked the same as the guide button. | A solid button with a purple icon; the guide button stays quieter. | Screenshots at 320, 390 and 1440px. |
+| The fruits at the bottom were only decoration. | They hop with a short springy sound when the pointer reaches them or when tapped. Browsers allow sound only after the first click or tap on the page. The sound setting and reduced motion are respected. | Browser test: one hop and one sound per visit, none while the pointer rests, no hop with reduced motion. |
+
+## Room name in v3.9.19
+
+| Decision | Reason | Acceptance measure |
+| --- | --- | --- |
+| The name is optional and is given inside the open room, not in a step before it. | Opening a room stays one click, and players can already join while the host types. | Browser test: a player joins while the field is open and the typed text and focus stay. |
+| Three one-tap suggestions: names used before on this device, then the audience and the day. | Most hosts run the same family, class or group again. | Browser test. Previous names are kept only in this browser. |
+| A click elsewhere saves the name; Escape cancels; an empty name removes it. | A typed name is never lost when the host goes straight to “מתחילים” or to the invitation. | Browser test. |
+| The name stays at the top for the whole game: a small sign hanging from the bar on the big screen, and a second line beside the character on phones. | It gives the game an identity without taking a row from the question on a phone. | Browser test in the lobby and on a question: no overlap with the clock or question, and no added scrolling at 1280×720. The end screen was checked by eye. |
+| Players see the name before choosing a character, and the host's invitation text includes it. | It confirms they entered the right room. | Browser test on a 320px phone. |
+
 ## Deliberately deferred
 
 - The seven host tools on a phone use 12px labels. Larger labels would clip, so this needs a design that moves some tools into a menu.
