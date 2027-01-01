@@ -16,3 +16,15 @@ jobs:
       - run: pip install playwright && playwright install --with-deps chromium webkit firefox
       - name: Cross-browser game against live signaling service
         run: python3 e2e/live.py "https://www.quizzo.co.il/"
+  # הסיסמה מגיעה רק לשלב שמשתמש בה. היומן ציבורי, ולכן אין צילומי מסך ואין פלט מהדף
+  admin:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install playwright==1.66.1 && playwright install --with-deps chromium
+      - name: Admin dashboard sign-in, read only
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: python3 e2e/live_admin.py "https://www.quizzo.co.il/"

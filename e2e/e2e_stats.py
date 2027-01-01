@@ -68,6 +68,12 @@ async def main():
     await A.select_option('[data-f=device]','phone');await A.wait_for_selector('.plot');await A.click('[data-line=games]');await A.hover('.plot');assert await A.evaluate('+document.querySelector(".tip").style.opacity')==1
     async with A.expect_download() as d:await A.click('[data-do=csv]')
     assert 'מבקרים' in open(await (await d.value).path(),encoding='utf-8-sig').read();await A.screenshot(path='/tmp/st_admin.png',full_page=True);await A.click('[data-do=out]');await A.wait_for_selector('#ps');assert await A.locator('#em').count()==0;print('admin ok')
+    # הבדיקה שרצה מול האתר החי, כאן מול המסד המדומה: עוברת למנהל-על, נכשלת בכל מצב אחר, והסיסמה לא מודפסת
+    async def live(pw,url=U):
+      q=await asyncio.create_subprocess_exec(sys.executable,ROOT+'/e2e/live_admin.py',url,env={**os.environ,'ADMIN_PASSWORD':pw},stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT);out=(await asyncio.wait_for(q.communicate(),90))[0].decode();assert not pw or pw not in out,'הסיסמה הודפסה';assert '@' not in out and 'Traceback' not in out,out;return q.returncode,out
+    c,o=await live('secret-123');assert c==0 and 'עבר' in o,o
+    for pw,why in (('','חסר ADMIN_PASSWORD'),('wrong-pass-77','הסיסמה נדחתה')):c,o=await live(pw);assert c==1 and why in o,(c,o)
+    seen(admin='nobody@example.com');c,o=await live('secret-123');assert c==1 and 'לא רשום כמנהל-על' in o,(c,o);print('live admin ok')
     print('errors',set(errs));assert not errs;await b.close()
   finally:
     for s in srv:s.terminate()
