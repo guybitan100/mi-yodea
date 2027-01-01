@@ -73,6 +73,15 @@ Hosting is now the primary home action, with “ללא צורך בקוד” insi
 | “פרטיות” in the footer was 36px high and “עזרה” in the lobby was 41px wide. | Both are at least 44px. | Measured in the same automated pass. |
 | The account screen called hosts “מנהלים”, while the home screen calls them “מארחים”. | The account screen now says “מארחים”. | Text review. |
 
+## Home panel and faster room opening in v3.9.18
+
+| Finding | Change | Acceptance measure |
+| --- | --- | --- |
+| On the home screen, helper text sat directly on the sunburst pattern and four outlined boxes competed for attention. | One solid panel holds both choices: the host button with an icon, a divider, and a single joined code field. Share and guide are equal, quieter buttons below it. | The responsive test checks order, relative size and visibility from 320 to 1440px. |
+| Submitting an empty code showed the browser's own message, in the browser's language. | A Hebrew message, and focus returns to the field. | Browser test with an empty and a short code. |
+| Opening a room right after preparing a ready-made quiz waited for the matchmaking service (about 0.4 to 0.7 seconds here; slower networks take longer), and the button did not react at first. | The connection is prepared while the topic is being chosen, and the button says “פותחים חדר…” at once. | Browser test with a service delayed by 1.5 seconds. |
+| In “ניסיון מול המחשב” the six computer players took about four seconds to arrive. | They arrive within about 1.4 seconds. | Code change; existing game tests. |
+
 ## Deliberately deferred
 
 - The seven host tools on a phone use 12px labels. Larger labels would clip, so this needs a design that moves some tools into a menu.

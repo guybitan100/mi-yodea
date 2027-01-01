@@ -480,22 +480,31 @@ button.tile,.show .tile{box-shadow:0 5px 0 #2a142040}button.tile.on{box-shadow:0
 @media(hover:hover){.share-target:hover{background:#fff3cc;border-color:#986d27;transform:translateY(-2px)}.share-trigger:hover{background:#fff}}
 @media(max-width:600px){.share-backdrop{place-items:end center}.share-sheet{width:100%;max-height:100dvh;border-radius:24px 24px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));gap:9px}}
 @media(max-width:350px){.share-target{font-size:13px;gap:6px;padding-inline:6px}.share-icon{width:30px;height:30px}.share-preview strong{font-size:14px}}
-/* מסך הבית באתר: המארח פותח משחק בלי קוד, וזו הפעולה הראשית. הצטרפות עם קוד היא כרטיס משני מתחתיה */
+/* מסך הבית באתר: משטח אחד. המארח פותח משחק בלי קוד, וזו הפעולה הראשית. מתחת לקו מצטרפים עם קוד */
 .entry.in{gap:clamp(10px,2vh,18px);padding-block:clamp(10px,2.4vh,24px)}
-.entry.in>.brand-logo{max-height:clamp(112px,26vh,250px)}
-.host-start{display:grid;gap:14px}
-.host-start .go{display:grid;justify-items:center;align-content:center;gap:4px;width:100%;min-height:clamp(84px,13vh,112px);padding:10px 16px;border-radius:22px;background:#5b379f;box-shadow:0 6px 0 #36206a}
-.host-start .go:not(:disabled):active{box-shadow:0 2px 0 #36206a}
-.host-start b{font-size:clamp(28px,8vw,36px);font-weight:800;line-height:1.1}
-.host-start .go span{font-size:17px;font-weight:600;line-height:1.3}
-.host-start p{font-size:15px;font-weight:600;line-height:1.35;text-wrap:balance}
-.join-card{display:grid;gap:8px;padding:12px;border:1.5px solid #2a142033;border-radius:18px;background:#fffaf099}
-.join-card label{font-size:15px;line-height:1.3;text-wrap:balance}
-.join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.home .join-row .pin{min-height:48px;padding:4px 8px;border-width:1.5px;font-size:22px}
-.home .join-row .pin::placeholder{font-size:15px;color:#2a1420b3}
-.join-row button{padding-inline:16px;border:1.5px solid var(--ink);font-size:16px}
-.entry .share-trigger{border-color:#2a142040;box-shadow:none}
+.entry.in>.brand-logo{max-height:clamp(104px,25vh,240px)}
+.panel{display:grid;gap:clamp(8px,1.5vh,14px);padding:clamp(12px,2vh,18px);border-radius:28px;background:var(--paper);box-shadow:0 2px 0 #2a14201f,0 18px 40px -12px #6e2d2659}
+.host-start{display:grid;gap:12px}
+.host-start .go{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;min-height:clamp(80px,12vh,104px);padding:10px 16px;border-radius:20px;background:linear-gradient(#6a43b3,#55319a);box-shadow:inset 0 1px 0 #ffffff40,0 5px 0 #36206a;text-align:start}
+.host-start .go:not(:disabled):active{box-shadow:inset 0 1px 0 #ffffff40,0 1px 0 #36206a}
+.host-start svg{width:48px;height:48px;padding:11px;flex:none;border-radius:50%;background:var(--sun);fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.host-start b,.host-start small{display:block}
+.host-start b{font-size:clamp(26px,7.4vw,34px);font-weight:800;line-height:1.1}
+.host-start small{margin-top:3px;font-size:16px;font-weight:600;line-height:1.3}
+@media(max-width:360px){.host-start .go{gap:10px;padding-inline:8px}.host-start svg{width:42px;height:42px}.host-start small{font-size:15px}}
+.host-start p{font-size:15px;line-height:1.35;color:#5c4552;text-wrap:balance}
+.or{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;line-height:1;color:#6b5560}
+.or::before,.or::after{content:"";flex:1;height:1px;background:#2a142029}
+.join-card{display:grid;gap:8px}
+.join-card label{font-size:16px;line-height:1.3;text-wrap:balance}
+.join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:4px;border:2px solid #2a142066;border-radius:16px;background:#fff;transition:border-color .15s}
+.join-row:focus-within{border-color:#5b379f;box-shadow:0 0 0 3px #5b379f40}
+.home .join-row .pin{min-height:46px;padding:4px 8px;border:0;border-radius:11px;background:none;font-size:22px;line-height:1.2}
+.home .join-row .pin:focus-visible{outline:0}
+.home .join-row .pin::placeholder{font-size:16px;font-weight:400;color:#6b5560}
+.join-row button{min-height:46px;padding-inline:18px;border-radius:11px;background:#eadff8;color:#43267c;font-size:16px;font-weight:700}
+.entry .home-actions button{min-height:46px;border:0;border-radius:14px;background:#fffaf0a6;box-shadow:none;font-size:15px}
+.entry .share-trigger svg{width:20px;height:20px;padding:0;background:none}
 /* הזמנה לחדר פתוח, מתחת לקוד */
 .invite{display:flex;justify-content:center;gap:8px}.gate>svg{flex:none}
 .gate{justify-content:safe center} /* במסך נמוך גוללים, והכתובת וה-QR לא נחתכים למעלה */

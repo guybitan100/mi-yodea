@@ -63,6 +63,12 @@ async def main():
       # לחיצה לפני שהחיבור מוכן, מסך אחד ויציאה: החיבור משתחרר
       await H.click('[data-do=open]');await H.wait_for_selector('text=מתחברים');await H.wait_for_selector('.gate .big');await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?');await H.wait_for_timeout(1900)
       await H.click('[data-do=where][data-v=couch]');await H.wait_for_timeout(1700);await alive(0);await H.click('[data-do=where][data-v=room]');await H.wait_for_timeout(1900);await alive(1)
+      # נושא מוכן: החיבור מתחיל כבר בבחירת הנושא, ולכן לחיצה מיד אחרי "הכנת החידון" לא מחכה
+      await H.click('[data-do=subject][data-v=math]');await H.wait_for_timeout(1900);await alive(1);n=await H.evaluate('socks.length');await H.click('[data-do=compose]');await H.wait_for_selector('.dock [data-do=open]')
+      ms3,link=await H.evaluate(T);assert ms3<700 and not link and await H.evaluate('socks.length')==n,(ms3,link);await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?')
+      # לחיצה לפני שהחיבור מוכן: הכפתור מגיב מיד, בלי לחכות למסך "מתחברים"
+      await H.click('[data-do=where][data-v=couch]');await H.click('[data-do=where][data-v=room]');said=await H.evaluate("()=>{const b=document.querySelector('.dock [data-do=open]');b.click();return [b.textContent,b.getAttribute('aria-busy')]}");assert said==['פותחים חדר…','true'],said
+      await H.wait_for_selector('.gate .big');await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?');await H.wait_for_timeout(1900);await alive(1)
       # החיבור נפל בזמן ההמתנה: החדר בכל זאת נפתח, עם קוד שאפשר להיכנס איתו
       await H.evaluate('socks.at(-1).close()');await H.wait_for_timeout(100);await H.click('[data-do=open]');await H.wait_for_selector('.gate .big');k2=await page();await join(k2,await H.inner_text('.gate .big'));await H.dblclick('[data-do=end]');await H.click('[data-do=close]');await H.wait_for_selector('text=איך משחקים?')
       # שירות שלא עונה: מעבר בין מצבים לא משאיר חיבורים, ומי שלחץ מקבל הודעה ולא נתקע

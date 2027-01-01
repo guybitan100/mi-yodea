@@ -76,6 +76,7 @@ async def main():
                 assert start['y'] + start['height'] <= join['y'] and start['height'] > button['height'] * 1.5 and start['width'] > button['width'] * 2, (width, start, join, button)
                 assert 'ללא צורך בקוד' in await host.inner_text('.home [data-do=setup]')
                 assert await host.locator('.home form[data-form=pin] [data-do=setup]').count() == 0
+                assert await host.locator('.host-start small').evaluate("e=>e.getClientRects()[0].height<30"), f"host label wraps at {width}"
                 await action_visible(host, '.home [data-do=setup]', f"host entry {width}")
                 await action_visible(host, '.home form[data-form=pin]', f"join entry {width}")
                 if width <= 390:
@@ -92,6 +93,14 @@ async def main():
                     await host.screenshot(path="/tmp/quizzo-share-320.png")
                 await host.keyboard.press('Escape')
                 assert await host.evaluate("document.activeElement.dataset.do") == 'shareOn'
+            # An empty or short code is explained in Hebrew, not by the browser's own tooltip in its own language.
+            for short in ('', '123'):
+                await host.fill('#pin', short)
+                await host.click('.home form[data-form=pin] button')
+                await host.wait_for_selector('#toast.on:has-text("הקוד הוא 6 ספרות")')
+                assert await host.evaluate("document.activeElement.id") == 'pin'
+            assert await host.locator('.home form[data-form=pin]').evaluate('f=>f.noValidate && !f.pin.required')
+            await host.fill('#pin', '')
             await host.set_viewport_size({"width": 320, "height": 568})
             await host.evaluate("()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}})")
             await host.click('[data-do=shareOn]')
